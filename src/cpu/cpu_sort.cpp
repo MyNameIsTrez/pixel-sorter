@@ -350,31 +350,47 @@ static void horizontal_pass(std::vector<uint64_t> &neighbor_totals, const std::v
 // 4 [5 6]
 void get_neighbor_totals(std::vector<uint64_t> &neighbor_totals, std::vector<uint64_t> &neighbor_totals_copy, const std::vector<uint16_t> &pixels, int width, int height, int kernel_radius)
 {
-	std::fill(neighbor_totals.begin(), neighbor_totals.end(), 0);
-
-	horizontal_pass(neighbor_totals, pixels, width, height, kernel_radius);
-
-	// This is used in vertical_pass for subtracting old neighbor_totals that have shifted out of the kernel's radius
-	// TODO: Check using the assembly whether this isn't doing useless bounds/resize checks
-	neighbor_totals_copy = neighbor_totals;
-
+	// The vertical pass reads rows it has already overwritten, so the row sums need their own buffer
+	horizontal_pass(neighbor_totals_copy, pixels, width, height, kernel_radius);
 	vertical_pass(neighbor_totals, neighbor_totals_copy, width, height, kernel_radius);
+}
+
+// Draws pairs of positions ahead of when they are used, and prefetches what judging them reads, since the random
+// loads from memory are what the swap loops would otherwise wait for. The pairs and their order are the same as
+// when drawing them one at a time.
+template <typename Function>
+static void for_random_pairs(const std::vector<uint16_t> &pixels, const std::vector<uint64_t> &neighbor_totals, const std::vector<float> &neighbor_counts, const std::vector<int> &normal_to_opaque_index_lut, int pair_count, std::uniform_int_distribution<std::mt19937::result_type> &get_rand, std::mt19937 &rng, bool transparent, Function function)
+{
+	static const int LOOKAHEAD = 16;
+	int upcoming[LOOKAHEAD][2];
+
+	const int pairs = (pair_count + 1) / 2;
+	for (int drawn = 0, used = 0; used < pairs; used++)
+	{
+		for (; drawn < pairs && drawn < used + LOOKAHEAD; drawn++)
+		{
+			for (int &index : upcoming[drawn % LOOKAHEAD])
+			{
+				index = get_rand(rng);
+				if (transparent)
+				{
+					index = normal_to_opaque_index_lut[index];
+				}
+				__builtin_prefetch(&pixels[static_cast<size_t>(index) * 4], 1);
+				__builtin_prefetch(&neighbor_totals[static_cast<size_t>(index) * 4]);
+				__builtin_prefetch(&neighbor_counts[index]);
+			}
+		}
+
+		function(upcoming[used % LOOKAHEAD][0], upcoming[used % LOOKAHEAD][1]);
+	}
 }
 
 void sort_minority(std::vector<uint16_t> &pixels, std::vector<uint64_t> &neighbor_totals, const std::vector<float> &neighbor_counts, const std::vector<int> &normal_to_opaque_index_lut, int width, int height, int pair_count, int kernel_radius, uint64_t &swaps, uint64_t &attempted_swaps, std::uniform_int_distribution<std::mt19937::result_type> &get_rand, std::mt19937 &rng, bool transparent)
 {
 	// TODO: Use a C++ parallel-loop here, to get it closer to sort.cl
-	for (int i = 0; i < pair_count; i += 2)
+	for_random_pairs(pixels, neighbor_totals, neighbor_counts, normal_to_opaque_index_lut, pair_count, get_rand, rng, transparent, [&](int rand_i1, int rand_i2)
 	{
-		int rand_i1 = get_rand(rng);
-		int rand_i2 = get_rand(rng);
-
-		if (transparent)
-		{
-			rand_i1 = normal_to_opaque_index_lut[rand_i1];
-			rand_i2 = normal_to_opaque_index_lut[rand_i2];
-		}
-
 		xy pos1 = get_pos(rand_i1, width);
 		xy pos2 = get_pos(rand_i2, width);
 
@@ -393,23 +409,14 @@ void sort_minority(std::vector<uint16_t> &pixels, std::vector<uint64_t> &neighbo
 		}
 
 		attempted_swaps++;
-	}
+	});
 }
 
 void sort_majority(std::vector<uint16_t> &pixels, std::vector<uint64_t> &neighbor_totals, const std::vector<float> &neighbor_counts, const std::vector<int> &normal_to_opaque_index_lut, int width, int pair_count, uint64_t &swaps, uint64_t &attempted_swaps, std::uniform_int_distribution<std::mt19937::result_type> &get_rand, std::mt19937 &rng, bool transparent)
 {
 	// TODO: Use a C++ parallel-loop here, to get it closer to sort.cl
-	for (int i = 0; i < pair_count; i += 2)
+	for_random_pairs(pixels, neighbor_totals, neighbor_counts, normal_to_opaque_index_lut, pair_count, get_rand, rng, transparent, [&](int rand_i1, int rand_i2)
 	{
-		int rand_i1 = get_rand(rng);
-		int rand_i2 = get_rand(rng);
-
-		if (transparent)
-		{
-			rand_i1 = normal_to_opaque_index_lut[rand_i1];
-			rand_i2 = normal_to_opaque_index_lut[rand_i2];
-		}
-
 		xy pos1 = get_pos(rand_i1, width);
 		xy pos2 = get_pos(rand_i2, width);
 
@@ -424,5 +431,5 @@ void sort_majority(std::vector<uint16_t> &pixels, std::vector<uint64_t> &neighbo
 		}
 
 		attempted_swaps++;
-	}
+	});
 }
