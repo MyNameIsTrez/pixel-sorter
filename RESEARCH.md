@@ -535,6 +535,20 @@ Seed 2, last stage only (radius 128, 510 s) from the saved image after the 512 a
 
 The palette input's temperature was too hot for this one. The best gain is about 1%, from one seed.
 
+Proxy result, 2048x2048, radii 256/128/64, judged at 64, seed 2 (script: quarter attempts and half lives, stopped by attempts; each run about 2 to 2.3 minutes):
+
+| temperature, full size half life | full size | proxy |
+| --- | --- | --- |
+| 1,000,000, 2e10 | 16.89 | 16.36 |
+| 300,000, 2e10 | 16.95 | 16.21 |
+| 100,000, 2e10 | 17.03 | 16.25 |
+| none | 17.06 | 16.36 |
+| 3,000,000, 5e9 | 17.19 | 16.21 |
+| 3,000,000, 2e10 | 18.14 | 16.77 |
+| greedy | 24.41 | 22.70 |
+
+Large differences carry over (greedy, the hottest setting). The settings within 1% do not keep their order. One seed each, so noise and a real size effect cannot be told apart yet; seed 1 of the proxy is next.
+
 Image size is part of the configuration (user, 2026-12-02): a different ranking at a small size is a result about that size. Tune at 1024, 2048 and 4096, see whether the best settings move smoothly with size, and fit that trend. Radius relative to image size and the cache fit both change with size.
 
 ## Idea: distance weighted kernel (user, 2026-12-02, not tried)
