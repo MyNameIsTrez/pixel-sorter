@@ -616,6 +616,17 @@ Without annealing: 22.4 / 23.0. Temperature 100,000 is the same as none. So anne
 
 Confirmed at full size (seed 2, one run): radius 128 only, from unsorted, 27,000 attempts per pixel (598 s), temperature 1,000,000, half life 3,000 attempts per pixel: 15.99, the best so far (previous 16.89; three step 17.06). The other two full size schedules were stopped in favour of screening small.
 
+Finer grid at 512 (seeds 1 and 2, radius 16 score):
+
+| temperature \ half life per pixel | 1,000 | 2,000 | 4,000 | 7,000 |
+| --- | --- | --- | --- | --- |
+| 500,000 | 20.3 / 19.3 | 18.3 / 17.8 | 15.9 / 15.8 | 14.2 / 15.1 |
+| 1,000,000 | 15.8 / 16.7 | 14.0 / 14.4 | 13.2 / 13.1 | 13.4 / 12.7 |
+| 2,000,000 | 13.1 / 14.0 | 13.0 / 13.6 | 13.7 / 14.6 | 15.3 / 16.7 |
+| 3,000,000 | 13.6 / 14.0 | 14.7 / 15.5 | 16.5 / 16.5 | 17.6 / 17.8 |
+
+A ridge of near equal settings bottoms out around 13.0 to 13.2: exponential cooling seems tuned out here (seed spread up to 8%). Hotter wants shorter half lives. Hypothesis: only a band of temperatures matters, and time spent in it decides. Test: hold one temperature, then quench greedily, to locate the band, and then cool slowly through just that band.
+
 ## Experiment records for autotuning (user, 2026-12-03)
 
 `tools/experiment.py` runs one config and appends config, score, time and commit hash to `results/runs.jsonl`, which an autotuner (for example Kernel Tuner) can read; a record is stale if `git diff <commit> -- src CMakeLists.txt` shows relevant changes (the runner refuses uncommitted code). Lines marked backfilled were imported from the screen above without times.
