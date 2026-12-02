@@ -375,7 +375,7 @@ Outputs are no longer byte identical with the old binary, since the totals lose 
 
 ## Three steps with annealing, 600 s (2026-12-02)
 
-512 for 30 s, 256 for 60 s, then 128 for 510 s annealing from 1000000 with a half life of 3.5e10 attempts: 23.98 and 24.07 (seeds 1 and 2), against 25.00 and 24.89 without annealing. The annealed runs used the 16 byte record binary, which is 12% faster, so a control without annealing on that binary is needed before crediting annealing with the 3.7%.
+512 for 30 s, 256 for 60 s, then 128 for 510 s annealing from 1000000 with a half life of 3.5e10 attempts: 23.98 and 24.07 (seeds 1 and 2), against 25.00 and 24.89 without annealing. The annealed runs used the 16 byte record binary, which is 12% faster, so a control without annealing on that binary was run: 24.97 and 24.98. The faster binary alone changes nothing at 600 s, and annealing gives 3.8% (more than the 1.5% it gave at 120 s).
 
 ## C++ sorter speed (2026-12-02)
 
