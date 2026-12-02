@@ -508,6 +508,18 @@ Two 30 s rounds each, one sorter at a time. GPU attempts per second: 741/756 mil
 
 120 s: greedy 28.16, annealed 1e5 28.06, annealed 3e5 27.85 (half life 4e9). 600 s greedy 27.30. From the unsorted image greedy reaches about 41 at 120 s and 37 at 600 s, and three step annealing about 26 and 23.6. So a good starting layout helps greedy a lot, but did not beat the annealed runs from the unsorted image.
 
+## Baselines on the all colors input (2026-12-02)
+
+Radius 128 score, 600 s, `pixel-convert --all-colors`. Three step is 512 for 30 s, 256 for 60 s, 128 for 510 s. Annealed adds `--cuda-anneal-temperature 3000000 --cuda-anneal-half-life 20000000000` (tuned on the palette input) to the last stage.
+
+| method | seed 1 |
+| --- | --- |
+| greedy | 24.53 |
+| three step | 17.08 |
+| three step annealed | 18.06 |
+
+Annealing hurts slightly here. Hypothesis, not tested: the temperature and half life do not suit this input. Sweep them.
+
 ## Queue (in order)
 
 1. Done: nvcc warnings as errors (the code was already clean), compute-sanitizer memcheck and racecheck found nothing, ASan and UBSan step in CI.
