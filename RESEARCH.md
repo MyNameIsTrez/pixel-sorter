@@ -327,6 +327,22 @@ Scored at radius 128, seeds 1 / 2.
 
 120 s runs rank greedy against large to small the same way as 600 s runs (which gave 37.3 / 38.3 and 25.25 / 25.23), and agree across seeds within 0.1 for large to small, so they are used for screening. Three steps are about 1% better than two on both seeds.
 
+## First memory model of a CUDA step (2026-12-02, estimate, not yet profiled)
+
+4096x4096 (16.8M pixels), radius 128, RTX 4060 Laptop. Peak DRAM about 256 GB/s (225 GB/s was reported as 88%). Measured rate: about 19.2e9 attempts in 30 s, so a step of 8.4M pairs takes about 13 ms. Bytes per step, counted from the code, assuming every access misses L2:
+
+| part | bytes per pixel | MB per step |
+| --- | --- | --- |
+| swap kernel, one 32 byte record read per pixel (writes of accepted swaps not counted) | 32 | 537 |
+| horizontal pass: pixels in (times 1.14 window overlap), row sums out | 17 | 290 |
+| vertical pass: two row sums and one pixel in | 24 | 403 |
+| vertical pass: records out | 32 | 537 |
+| total | 105 | about 1770 |
+
+That is at least 6.9 ms at peak bandwidth against 13 ms measured, so about half of a step is not explained by bandwidth. The earlier profile (1080x2340, radius 100) found the swap kernel latency bound, which would fit. To do: measure per kernel time and bytes with `ncu` at this size and plot both against the roofline (bytes and integer operations), and fix the table where it is wrong.
+
+Lead from the table: a record is 32 bytes but uses 20 (`totals.w` and 8 bytes of padding are idle). Packing the three totals into 64 bits with a larger shift would allow 16 byte records and save about 270 MB of vertical pass writes per step (15%). It should not speed up the unpaired swap kernel's loads, which fetch a 32 byte sector per pixel either way.
+
 ## Planned investigations (as of 2026-12-02)
 
 None of these have results yet. Expected effects are guesses.
