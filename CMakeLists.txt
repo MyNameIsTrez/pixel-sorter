@@ -37,11 +37,14 @@ target_include_directories(core PUBLIC src)
 target_link_libraries(core PUBLIC ZLIB::ZLIB)
 
 # The CPU sorting kernels, which the judge reuses
-add_library(cpu_kernels STATIC src/cpu/cpu_sort.cpp)
+add_library(cpu_kernels STATIC src/cpu/cpu_sort.cpp src/score.cpp)
 target_link_libraries(cpu_kernels PUBLIC core)
 
-add_executable(pixel-sorter src/cpu/main.cpp src/cpu/cpu_sorter.cpp)
-target_link_libraries(pixel-sorter PRIVATE cpu_kernels)
+add_library(cpu_sorter STATIC src/cpu/cpu_sorter.cpp)
+target_link_libraries(cpu_sorter PUBLIC cpu_kernels)
+
+add_executable(pixel-sorter src/cpu/main.cpp)
+target_link_libraries(pixel-sorter PRIVATE cpu_sorter)
 
 add_executable(judge src/judge/main.cpp)
 target_link_libraries(judge PRIVATE cpu_kernels)
@@ -57,8 +60,25 @@ if(CMAKE_CUDA_COMPILER)
 	enable_language(CUDA)
 	set(CMAKE_CUDA_STANDARD 17)
 
-	add_executable(pixel-sorter-cuda src/cuda/main.cpp src/cuda/cuda_sorter.cu)
-	target_link_libraries(pixel-sorter-cuda PRIVATE core)
+	add_library(cuda_sorter STATIC src/cuda/cuda_sorter.cu)
+	target_link_libraries(cuda_sorter PUBLIC core)
+
+	add_executable(pixel-sorter-cuda src/cuda/main.cpp)
+	target_link_libraries(pixel-sorter-cuda PRIVATE cuda_sorter)
 else()
 	message(STATUS "No CUDA compiler found, so pixel-sorter-cuda won't be built")
+endif()
+
+# The live camera demo is only built when OpenCV, which it uses for the camera and the window, is installed
+find_package(OpenCV QUIET COMPONENTS core imgproc videoio highgui)
+if(OpenCV_FOUND)
+	add_executable(pixel-sorter-demo src/demo/main.cpp)
+	target_include_directories(pixel-sorter-demo PRIVATE ${OpenCV_INCLUDE_DIRS})
+	target_link_libraries(pixel-sorter-demo PRIVATE cpu_sorter ${OpenCV_LIBS})
+	if(TARGET cuda_sorter)
+		target_compile_definitions(pixel-sorter-demo PRIVATE PIXEL_SORTER_HAS_CUDA)
+		target_link_libraries(pixel-sorter-demo PRIVATE cuda_sorter)
+	endif()
+else()
+	message(STATUS "OpenCV not found, so pixel-sorter-demo won't be built")
 endif()

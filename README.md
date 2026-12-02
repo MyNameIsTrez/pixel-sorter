@@ -48,7 +48,18 @@ The sorter repeatedly picks two random pixels and swaps them if that puts both n
 | `tools/generate_input.py` | Generates big inputs: `palette 3440 1440` tiles `input/palette.png`, and `all-colors` writes every RGB color once. |
 | `tools/lab_uint.py` | Proves that the unsigned integer encoding of CIELAB loses no information. |
 | `tools/cheat_sort.py` | Sorts with hacks like global hex order, a Hilbert curve layout or independent tiles. The judge accepts them (the pixels are only moved) but scores them far worse than the real sorters, which proves it can't be fooled. |
+| `build/pixel-sorter-demo` | The live camera demo above. |
 | `build/judge` | Scores `.npy` files with the mean squared CIELAB difference between each pixel and the average of its surroundings. Lower is better sorted. With `--reference in.npy` it also fails unless the pixels are exactly the same as in the input, the same number of times. |
+
+### Live camera demo
+
+`make demo` builds `build/pixel-sorter-demo` when OpenCV is installed. It sorts your camera image live, next to the original, with the score and FPS on top:
+
+```bash
+make demo && build/pixel-sorter-demo --fps 30
+```
+
+`--fps` sets the time budget of every frame (1000 / FPS milliseconds), so the faster the sorter, the more sorted the image gets within it: on an RTX 4060 at 30 FPS the CUDA sorter reaches an average score of about 13 on the default 320x180 image, against about 51 on the CPU (`--cpu`). `--width`, `--height` and `--kernel-radius` change the image size and the sorting, and `--frames N` quits after N frames and prints the averages.
 
 ### Benchmarking
 

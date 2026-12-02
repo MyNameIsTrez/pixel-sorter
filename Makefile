@@ -17,10 +17,15 @@ BENCH_KERNEL_RADIUS ?= 100
 BENCH_TARGET ?=
 BENCH_ARGS ?=
 
-.PHONY: all pgo bench clean
+.PHONY: all pgo bench demo clean
 all:
 	cmake -S . -B build -DPIXEL_SORTER_PGO=OFF $(CMAKE_ARGS)
 	cmake --build build --parallel 4
+
+# The live camera demo, which needs OpenCV; for example: make demo && build/pixel-sorter-demo --fps 30
+demo:
+	cmake -S . -B build -DPIXEL_SORTER_PGO=OFF $(CMAKE_ARGS)
+	cmake --build build --parallel 4 --target pixel-sorter-demo
 
 # Rebuilds the sorter using a profile recorded from a short run on $(PGO_INPUT)
 pgo: $(PGO_INPUT)
