@@ -1,0 +1,392 @@
+// The CUDA backend. Every step does the following on the GPU:
+//
+// 1. Every thread takes a pair of pixels, and swaps them if that puts both of them closer to the average
+//    color of their neighbors. The pairs are the consecutive elements of a random permutation of all of
+//    the pixels, so no two threads ever touch the same pixel. The averages come from the previous step,
+//    just like the CPU backend's sort_majority(), which has the same trade-off of being slightly stale.
+// 2. The neighbor totals are recalculated with a horizontal and a vertical sliding-window pass.
+
+#include "cuda/cuda_sorter.h"
+
+#include <cuda_runtime.h>
+
+#include <algorithm>
+#include <cstdlib>
+#include <iostream>
+#include <random>
+
+#define CUDA_CHECK(call)                                                                                 \
+	do                                                                                                   \
+	{                                                                                                    \
+		const cudaError_t cuda_check_error = (call);                                                     \
+		if (cuda_check_error != cudaSuccess)                                                             \
+		{                                                                                                \
+			std::cerr << "CUDA error: " << cudaGetErrorString(cuda_check_error) << " (" << __FILE__ << ":" << __LINE__ << ")" << std::endl; \
+			exit(EXIT_FAILURE);                                                                          \
+		}                                                                                                \
+	} while (0)
+
+static const int BLOCK_SIZE = 256;
+// Enough threads in the passes to keep the GPU busy, even on images with few rows or columns
+static const int PASS_TARGET_THREADS = 1 << 16;
+static const int PASS_MIN_CHUNK = 64;
+
+// A random permutation of [0, n), made with a Feistel network, which is a bijection however its round function looks,
+// and cycle walking, which skips the outputs that are >= n
+struct Permutation
+{
+	uint32_t n;
+	int half_bits;
+	uint32_t keys[4];
+};
+
+__device__ __forceinline__ uint32_t mix(uint32_t x)
+{
+	x ^= x >> 16;
+	x *= 0x7feb352dU;
+	x ^= x >> 15;
+	x *= 0x846ca68bU;
+	x ^= x >> 16;
+	return x;
+}
+
+__device__ __forceinline__ uint32_t permute(Permutation perm, uint32_t i)
+{
+	const uint32_t mask = (1u << perm.half_bits) - 1;
+
+	do
+	{
+		uint32_t left = i >> perm.half_bits;
+		uint32_t right = i & mask;
+
+		for (int round = 0; round < 4; round++)
+		{
+			const uint32_t new_right = left ^ (mix(right ^ perm.keys[round]) & mask);
+			left = right;
+			right = new_right;
+		}
+
+		i = (left << perm.half_bits) | right;
+	} while (i >= perm.n);
+
+	return i;
+}
+
+__device__ __forceinline__ int neighbor_count(int x, int y, int width, int height, int kernel_radius)
+{
+	return (min(x, kernel_radius) + min(width - 1 - x, kernel_radius) + 1) * (min(y, kernel_radius) + min(height - 1 - y, kernel_radius) + 1);
+}
+
+struct Lab
+{
+	int l;
+	int a;
+	int b;
+};
+
+__device__ __forceinline__ Lab get_neighbor_average(uint4 total, int count)
+{
+	const float c = static_cast<float>(count);
+	return {static_cast<uint16_t>(static_cast<float>(total.x) / c),
+			static_cast<uint16_t>(static_cast<float>(total.y) / c),
+			static_cast<uint16_t>(static_cast<float>(total.z) / c)};
+}
+
+// Integers are exact here, unlike floats, and make the same decisions as the CPU backend's doubles
+__device__ __forceinline__ long long get_color_difference(ushort4 pixel, Lab other)
+{
+	const long long l = static_cast<int>(pixel.x) - other.l;
+	const long long a = static_cast<int>(pixel.y) - other.a;
+	const long long b = static_cast<int>(pixel.z) - other.b;
+	return l * l + a * a + b * b;
+}
+
+__global__ void swap_kernel(ushort4 *pixels, const uint4 *neighbor_totals, const int *normal_to_opaque_index_lut, Permutation perm, int pair_count, int width, int height, int kernel_radius, unsigned long long *swaps)
+{
+	const int thread = blockIdx.x * blockDim.x + threadIdx.x;
+	bool swapped = false;
+
+	if (thread < pair_count)
+	{
+		uint32_t i1 = permute(perm, 2 * thread);
+		uint32_t i2 = permute(perm, 2 * thread + 1);
+
+		if (normal_to_opaque_index_lut)
+		{
+			i1 = normal_to_opaque_index_lut[i1];
+			i2 = normal_to_opaque_index_lut[i2];
+		}
+
+		const ushort4 pixel1 = pixels[i1];
+		const ushort4 pixel2 = pixels[i2];
+
+		const Lab average1 = get_neighbor_average(neighbor_totals[i1], neighbor_count(i1 % width, i1 / width, width, height, kernel_radius));
+		const Lab average2 = get_neighbor_average(neighbor_totals[i2], neighbor_count(i2 % width, i2 / width, width, height, kernel_radius));
+
+		const long long score_difference =
+			-get_color_difference(pixel1, average1) + get_color_difference(pixel2, average1) +
+			-get_color_difference(pixel2, average2) + get_color_difference(pixel1, average2);
+
+		if (score_difference < 0)
+		{
+			// Like on the CPU, the alpha stays with the position
+			pixels[i1] = make_ushort4(pixel2.x, pixel2.y, pixel2.z, pixel1.w);
+			pixels[i2] = make_ushort4(pixel1.x, pixel1.y, pixel1.z, pixel2.w);
+			swapped = true;
+		}
+	}
+
+	// Count the swaps per warp, so there is one atomic per 32 threads
+	const unsigned warp_swaps = __ballot_sync(0xffffffffu, swapped);
+	if ((threadIdx.x & 31) == 0 && warp_swaps != 0)
+	{
+		atomicAdd(swaps, static_cast<unsigned long long>(__popc(warp_swaps)));
+	}
+}
+
+// Every thread slides a window along a chunk of a row. Neighboring threads are on neighboring rows.
+__global__ void horizontal_pass(const ushort4 *pixels, uint4 *out, int width, int height, int kernel_radius, int chunk)
+{
+	const int thread = blockIdx.x * blockDim.x + threadIdx.x;
+	const int chunks_per_row = (width + chunk - 1) / chunk;
+	if (thread >= height * chunks_per_row)
+	{
+		return;
+	}
+
+	const int row = thread % height;
+	const int x_start = (thread / height) * chunk;
+	const int x_end = min(x_start + chunk, width);
+
+	const ushort4 *in_row = pixels + static_cast<size_t>(row) * width;
+	uint4 *out_row = out + static_cast<size_t>(row) * width;
+
+	uint32_t l = 0;
+	uint32_t a = 0;
+	uint32_t b = 0;
+	for (int x = max(0, x_start - kernel_radius); x <= min(width - 1, x_start + kernel_radius); x++)
+	{
+		const ushort4 p = in_row[x];
+		l += p.x;
+		a += p.y;
+		b += p.z;
+	}
+
+	for (int x = x_start; x < x_end; x++)
+	{
+		out_row[x] = make_uint4(l, a, b, 0);
+
+		if (x + 1 + kernel_radius < width)
+		{
+			const ushort4 p = in_row[x + 1 + kernel_radius];
+			l += p.x;
+			a += p.y;
+			b += p.z;
+		}
+		if (x - kernel_radius >= 0)
+		{
+			const ushort4 p = in_row[x - kernel_radius];
+			l -= p.x;
+			a -= p.y;
+			b -= p.z;
+		}
+	}
+}
+
+// Every thread slides a window along a chunk of a column. Neighboring threads are on neighboring columns, so the loads are coalesced.
+__global__ void vertical_pass(const uint4 *in, uint4 *out, int width, int height, int kernel_radius, int chunk)
+{
+	const int thread = blockIdx.x * blockDim.x + threadIdx.x;
+	const int chunks_per_column = (height + chunk - 1) / chunk;
+	if (thread >= width * chunks_per_column)
+	{
+		return;
+	}
+
+	const int column = thread % width;
+	const int y_start = (thread / width) * chunk;
+	const int y_end = min(y_start + chunk, height);
+
+	uint32_t l = 0;
+	uint32_t a = 0;
+	uint32_t b = 0;
+	for (int y = max(0, y_start - kernel_radius); y <= min(height - 1, y_start + kernel_radius); y++)
+	{
+		const uint4 p = in[static_cast<size_t>(y) * width + column];
+		l += p.x;
+		a += p.y;
+		b += p.z;
+	}
+
+	for (int y = y_start; y < y_end; y++)
+	{
+		out[static_cast<size_t>(y) * width + column] = make_uint4(l, a, b, 0);
+
+		if (y + 1 + kernel_radius < height)
+		{
+			const uint4 p = in[static_cast<size_t>(y + 1 + kernel_radius) * width + column];
+			l += p.x;
+			a += p.y;
+			b += p.z;
+		}
+		if (y - kernel_radius >= 0)
+		{
+			const uint4 p = in[static_cast<size_t>(y - kernel_radius) * width + column];
+			l -= p.x;
+			a -= p.y;
+			b -= p.z;
+		}
+	}
+}
+
+static int get_chunk(int length, int lines)
+{
+	const int chunks_wanted = std::max(1, (PASS_TARGET_THREADS + lines - 1) / lines);
+	return std::max(PASS_MIN_CHUNK, (length + chunks_wanted - 1) / chunks_wanted);
+}
+
+static int get_block_count(int thread_count)
+{
+	return (thread_count + BLOCK_SIZE - 1) / BLOCK_SIZE;
+}
+
+class CudaSorter : public Sorter
+{
+public:
+	CudaSorter(SortProblem &problem, uint32_t seed)
+		: host_pixels(std::move(problem.pixels)),
+		  width(problem.width),
+		  height(problem.height),
+		  kernel_radius(problem.kernel_radius),
+		  pair_count(problem.pair_count),
+		  opaque_pixel_count(problem.opaque_pixel_count),
+		  rng(seed)
+	{
+		check_totals_fit_in_32_bits();
+
+		const size_t pixel_count = static_cast<size_t>(width) * height;
+
+		int device = 0;
+		cudaDeviceProp properties;
+		CUDA_CHECK(cudaGetDevice(&device));
+		CUDA_CHECK(cudaGetDeviceProperties(&properties, device));
+		std::cout << "Using " << properties.name << std::endl;
+
+		CUDA_CHECK(cudaMalloc(&d_pixels, pixel_count * sizeof(ushort4)));
+		CUDA_CHECK(cudaMalloc(&d_neighbor_totals, pixel_count * sizeof(uint4)));
+		CUDA_CHECK(cudaMalloc(&d_totals_scratch, pixel_count * sizeof(uint4)));
+		CUDA_CHECK(cudaMalloc(&d_swaps, sizeof(unsigned long long)));
+		CUDA_CHECK(cudaMemcpy(d_pixels, host_pixels.data(), pixel_count * sizeof(ushort4), cudaMemcpyHostToDevice));
+
+		if (problem.transparent)
+		{
+			std::cout << "Calculating normal_to_opaque_index_lut" << std::endl;
+			std::vector<int> lut;
+			for (size_t i = 0; i < pixel_count; i++)
+			{
+				if (host_pixels[i * 4 + 3] != 0)
+				{
+					lut.push_back(static_cast<int>(i));
+				}
+			}
+			CUDA_CHECK(cudaMalloc(&d_normal_to_opaque_index_lut, lut.size() * sizeof(int)));
+			CUDA_CHECK(cudaMemcpy(d_normal_to_opaque_index_lut, lut.data(), lut.size() * sizeof(int), cudaMemcpyHostToDevice));
+		}
+
+		std::cout << "Calculating neighbor_totals" << std::endl;
+		calculate_neighbor_totals();
+		CUDA_CHECK(cudaDeviceSynchronize());
+
+		std::cout << "\nRunning the CUDA sorter" << std::endl;
+	}
+
+	~CudaSorter() override
+	{
+		cudaFree(d_pixels);
+		cudaFree(d_neighbor_totals);
+		cudaFree(d_totals_scratch);
+		cudaFree(d_swaps);
+		cudaFree(d_normal_to_opaque_index_lut);
+	}
+
+	void step() override
+	{
+		Permutation perm;
+		perm.n = opaque_pixel_count;
+		int bits = 1;
+		while ((1ull << bits) < perm.n)
+		{
+			bits++;
+		}
+		perm.half_bits = (bits + 1) / 2;
+		for (uint32_t &key : perm.keys)
+		{
+			key = rng();
+		}
+
+		CUDA_CHECK(cudaMemset(d_swaps, 0, sizeof(unsigned long long)));
+
+		swap_kernel<<<get_block_count(pair_count), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, d_normal_to_opaque_index_lut, perm, pair_count, width, height, kernel_radius, d_swaps);
+		CUDA_CHECK(cudaGetLastError());
+
+		calculate_neighbor_totals();
+
+		// This waits for all of the above to finish
+		unsigned long long step_swaps = 0;
+		CUDA_CHECK(cudaMemcpy(&step_swaps, d_swaps, sizeof(step_swaps), cudaMemcpyDeviceToHost));
+
+		swaps += step_swaps;
+		attempted_swaps += pair_count;
+	}
+
+	const std::vector<uint16_t> &get_pixels() override
+	{
+		CUDA_CHECK(cudaMemcpy(host_pixels.data(), d_pixels, host_pixels.size() * sizeof(uint16_t), cudaMemcpyDeviceToHost));
+		return host_pixels;
+	}
+
+private:
+	void check_totals_fit_in_32_bits()
+	{
+		const uint16_t max_value = *std::max_element(host_pixels.begin(), host_pixels.end());
+		const unsigned long long max_count = static_cast<unsigned long long>(std::min(width, 2 * kernel_radius + 1)) * std::min(height, 2 * kernel_radius + 1);
+
+		if (max_count * max_value > 0xffffffffull)
+		{
+			std::cerr << "The CUDA backend stores neighbor totals in 32 bits, which a kernel radius of " << kernel_radius << " overflows; use a smaller one" << std::endl;
+			exit(EXIT_FAILURE);
+		}
+	}
+
+	void calculate_neighbor_totals()
+	{
+		const int horizontal_chunk = get_chunk(width, height);
+		const int horizontal_threads = height * ((width + horizontal_chunk - 1) / horizontal_chunk);
+		horizontal_pass<<<get_block_count(horizontal_threads), BLOCK_SIZE>>>(d_pixels, d_totals_scratch, width, height, kernel_radius, horizontal_chunk);
+		CUDA_CHECK(cudaGetLastError());
+
+		const int vertical_chunk = get_chunk(height, width);
+		const int vertical_threads = width * ((height + vertical_chunk - 1) / vertical_chunk);
+		vertical_pass<<<get_block_count(vertical_threads), BLOCK_SIZE>>>(d_totals_scratch, d_neighbor_totals, width, height, kernel_radius, vertical_chunk);
+		CUDA_CHECK(cudaGetLastError());
+	}
+
+	std::vector<uint16_t> host_pixels;
+	int width;
+	int height;
+	int kernel_radius;
+	int pair_count;
+	int opaque_pixel_count;
+	std::mt19937 rng;
+
+	ushort4 *d_pixels = nullptr;
+	uint4 *d_neighbor_totals = nullptr;
+	uint4 *d_totals_scratch = nullptr;
+	int *d_normal_to_opaque_index_lut = nullptr;
+	unsigned long long *d_swaps = nullptr;
+};
+
+std::unique_ptr<Sorter> make_cuda_sorter(SortProblem &problem, uint32_t seed)
+{
+	return std::make_unique<CudaSorter>(problem, seed);
+}

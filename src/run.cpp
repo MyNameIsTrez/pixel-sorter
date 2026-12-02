@@ -61,7 +61,7 @@ int run(int argc, char *argv[], SorterFactory make_sorter)
 		loops++;
 
 		try_print(last_printed_time, args.seconds_between_prints, saved_results, prev_now, loops, sorter->swaps, prev_swaps, sorter->attempted_swaps, prev_attempted_swaps, prev_attempted_swaps_per_second, prev_attempted_swaps_per_swap, start_time);
-		try_save(last_saved_time, args, saved_results, sorter->get_pixels(), arr.shape, start_time, sorter->attempted_swaps);
+		try_save(last_saved_time, args, saved_results, [&]() -> const std::vector<uint16_t> & { return sorter->get_pixels(); }, arr.shape, start_time, sorter->attempted_swaps);
 
 		sorter->step();
 	}

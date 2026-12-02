@@ -45,3 +45,20 @@ target_link_libraries(pixel-sorter PRIVATE cpu_kernels)
 
 add_executable(judge src/judge/main.cpp)
 target_link_libraries(judge PRIVATE cpu_kernels)
+
+# The CUDA backend is only built when a CUDA compiler is installed
+include(CheckLanguage)
+check_language(CUDA)
+if(CMAKE_CUDA_COMPILER)
+	if(NOT CMAKE_CUDA_ARCHITECTURES)
+		# The GPU in this machine
+		set(CMAKE_CUDA_ARCHITECTURES native)
+	endif()
+	enable_language(CUDA)
+	set(CMAKE_CUDA_STANDARD 17)
+
+	add_executable(pixel-sorter-cuda src/cuda/main.cpp src/cuda/cuda_sorter.cu)
+	target_link_libraries(pixel-sorter-cuda PRIVATE core)
+else()
+	message(STATUS "No CUDA compiler found, so pixel-sorter-cuda won't be built")
+endif()

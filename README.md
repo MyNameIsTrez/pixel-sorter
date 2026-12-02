@@ -26,6 +26,8 @@ python lab2rgb.py output_npy/heart.npy output/heart.png
 
 The sorter runs until you press Ctrl+C. It saves the result periodically and on exit, so you can run `lab2rgb.py` in another terminal to watch its progress.
 
+`build/pixel-sorter-cuda` takes the same arguments and sorts on an NVIDIA GPU, which is far faster. It is only built when CUDA is installed.
+
 Run `build/pixel-sorter --help` for all options. The one that matters most is `--kernel-radius`, which is how far away the neighbors that a pixel is compared against can be. A larger radius sorts better but is quadratically slower, and it should be much smaller than the image: the default of 100 sorts nothing on a tiny image like the 39x39 heart.
 
 ## How it works
@@ -55,7 +57,7 @@ The sorter repeatedly picks two random pixels and swaps them if that puts both n
 make bench BENCH_INPUT=input_npy/3440x1440_palette.npy BENCH_TARGET=500
 ```
 
-`BENCH_TARGET` also prints how long the sorter took to get below that score. `tools/plot_progress.py` can put several runs in one graph.
+Set `BENCH_BIN=build/pixel-sorter-cuda BENCH_NAME=cuda` to benchmark the GPU backend. `BENCH_TARGET` also prints how long the sorter took to get below that score. `tools/plot_progress.py` can put several runs in one graph.
 
 ### Profiling
 

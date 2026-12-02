@@ -158,7 +158,7 @@ void record_frame(const Args &args, int saved_results, double seconds, uint64_t 
 	csv << saved_results << "," << seconds << "," << attempted_swaps << "," << npy_path.string() << "\n";
 }
 
-void try_save(std::chrono::steady_clock::time_point &last_saved_time, const Args &args, int &saved_results, const std::vector<uint16_t> &pixels, const std::vector<size_t> &shape, const std::chrono::steady_clock::time_point &start_time, uint64_t attempted_swaps)
+void try_save(std::chrono::steady_clock::time_point &last_saved_time, const Args &args, int &saved_results, const std::function<const std::vector<uint16_t> &()> &get_pixels, const std::vector<size_t> &shape, const std::chrono::steady_clock::time_point &start_time, uint64_t attempted_swaps)
 {
 	const auto now = std::chrono::steady_clock::now();
 
@@ -170,7 +170,7 @@ void try_save(std::chrono::steady_clock::time_point &last_saved_time, const Args
 			args.saved_image_leading_zero_count,
 			saved_results);
 
-		save_result(pixels, shape, output_npy_path);
+		save_result(get_pixels(), shape, output_npy_path);
 		record_frame(args, saved_results, std::chrono::duration<double>(now - start_time).count(), attempted_swaps, output_npy_path);
 		saved_results++;
 
