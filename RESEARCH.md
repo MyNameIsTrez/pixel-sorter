@@ -512,11 +512,11 @@ Two 30 s rounds each, one sorter at a time. GPU attempts per second: 741/756 mil
 
 Radius 128 score, 600 s, `pixel-convert --all-colors`. Three step is 512 for 30 s, 256 for 60 s, 128 for 510 s. Annealed adds `--cuda-anneal-temperature 3000000 --cuda-anneal-half-life 20000000000` (tuned on the palette input) to the last stage.
 
-| method | seed 1 |
-| --- | --- |
-| greedy | 24.53 |
-| three step | 17.08 |
-| three step annealed | 18.06 |
+| method | seed 1 | seed 2 |
+| --- | --- | --- |
+| greedy | 24.53 | 24.41 |
+| three step | 17.08 | 17.06 |
+| three step annealed | 18.06 | 18.14 |
 
 Annealing hurts slightly here. Hypothesis, not tested: the temperature and half life do not suit this input. Sweep them.
 
