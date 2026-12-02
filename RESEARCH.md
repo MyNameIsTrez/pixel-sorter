@@ -555,6 +555,10 @@ Image size is part of the configuration (user, 2026-12-02): a different ranking 
 
 The 2023 OpenCL code (commit 86033e6) weighted neighbors by 1 / (distance squared + 1); today's sorters and judge use a flat square box. Weights keep the score meaningful when the radius covers the image. Options: cuFFT convolution (any weights, cost nearly independent of size; unmeasured), sum or repetition of box blurs (cheap, approximate), NPP nppiFilterBorder (direct, too slow at radius 128). Thrust and CUB have no convolution. The judge must change with it, so all baselines would need redoing. cuFFT may well be slower than our own implementation (user): it is general purpose, and we know things it cannot use, such as a fixed symmetric real kernel, uint16 input, that only a truncated average is needed, that stale or approximate results are acceptable, and that few pixels change per step late in a run. Measure cuFFT as the baseline to beat.
 
+## Small images are a goal too (user, 2026-12-02)
+
+The user's personal goal is highly sorted camera frames at 60 FPS, and 1024x1024 and 512x512 are interesting in themselves. Hypothesis (user): most optimizations that work small also work large, so experiment at about 10 s per run and confirm winners large. Next: the proxy settings at 1024 and 512, and the GPU's attempt rate at those sizes. Live use is another regime: about 48 attempts per pixel per frame at 512x512 (at 760 M attempts/s) against about 27,000 in the 600 s benchmark, and it can start from the previous frame's result.
+
 ## Idea: other acceptance and cooling curves (prompted by the user, 2026-12-02, not tried)
 
 The current rule accepts a swap that is worse by d with probability exp(-d / temperature) (Metropolis, drawn as a random threshold). Nothing known to us says that is best for a run of limited length. Try: heat bath (logistic) acceptance, threshold accepting (hard cutoff at the temperature), a curve fitted to data, and cooling shapes other than exponential halving.
