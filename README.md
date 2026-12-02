@@ -28,7 +28,7 @@ The sorter runs until you press Ctrl+C. It saves the result periodically and on 
 
 `build/pixel-sorter-cuda` takes the same arguments and sorts on an NVIDIA GPU, which is far faster. It is only built when CUDA is installed.
 
-Run `build/pixel-sorter --help` for all options. `--cheat-tile-size N` (CUDA only) restricts swaps to N x N tiles, as an experiment: on shuffled 2560x1600 noise with the same budget, tiles of 32 score 1702, tiles of 256 score 599, and swapping across the whole image scores 59 (lower is better). The one that matters most is `--kernel-radius`, which is how far away the neighbors that a pixel is compared against can be. A larger radius sorts better but is quadratically slower, and it should be much smaller than the image: the default of 100 sorts nothing on a tiny image like the 39x39 heart.
+Run `build/pixel-sorter --help` for all options. `--cheat-tile-size N` (CUDA only) restricts swaps to N x N tiles, as an experiment: on shuffled 2560x1600 noise with the same budget, tiles of 32 score 1702, tiles of 256 score 599, and swapping across the whole image scores 59 (lower is better). The one that matters most is `--kernel-radius`, which is how far away the neighbors that a pixel is compared against can be. A larger radius sorts better but is quadratically slower, and it should be much smaller than the image: the default of 128 sorts nothing on a tiny image like the 39x39 heart.
 
 ## How it works
 
