@@ -90,6 +90,13 @@ Puts the opaque pixels of an input image into the white pixels of an input mask,
 
 The heart shape was created using this program, from `input/heart.png` and the heart-shaped mask `masks/heart_1024.png`.
 
+### tools/generate_input.py
+
+Generates large input images into `input/`, which are too big to commit:
+
+- `python tools/generate_input.py palette 3440 1440` tiles `input/palette.png` into `input/3440x1440_palette.png`.
+- `python tools/generate_input.py all-colors` writes `input/all_colors.png`, which contains every one of the 16.7 million RGB colors once.
+
 ### shuffle.py
 
 Shuffles the opaque pixels of an input image, and writes the result to an output image.

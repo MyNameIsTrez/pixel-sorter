@@ -9,6 +9,8 @@ cnpy.gcda
 main.gcda
 sort.log
 
-# Large generated images; recreate with shuffle.py and tools/generate_*.py
+# Generated images; recreate with shuffle.py and tools/generate_input.py
 input/*_shuffled.png
+input/[0-9]*x[0-9]*_palette.png
+input/all_colors.png
 input/big_palette.png
