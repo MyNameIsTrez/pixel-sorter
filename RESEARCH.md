@@ -60,4 +60,17 @@ Ideas this suggests:
 
 ## Results of the ideas
 
-None run yet.
+### Block pairing (`--cuda-block-pairing 1`, now the default)
+
+Runs of 32 consecutive opaque pixels are paired through the Feistel permutation (of the run indices), and the second run is rotated by a random amount per pair. A warp reads two contiguous runs instead of 64 scattered pixels. Every pair of pixels in different runs is equally likely per step; only pairs inside one run never occur in a step.
+
+| Measure | Single pixel pairing | Block pairing |
+| --- | --- | --- |
+| `swap_kernel` time per step | 1.74 ms | 0.27 ms (6.4x) |
+| Sectors per load request | 32 | 12 |
+| Memory throughput of `swap_kernel` | 39% | 95% (now bandwidth bound) |
+| Time for 2e9 attempted swaps | 4.6 s | 2.5 s (1.85x) |
+| Judge score at 5e9 attempts, seeds 1 to 3 (1080x2340, radius 100) | 75.7 (75.4, 74.3, 76.8) | 75.5 (75.6, 74.9, 76.7) |
+| Judge score, 600x700 image with transparency, radius 20, 3e8 attempts, 6 seeds | mean 816 | mean 833 (inside the seed spread) |
+
+Quality per attempt is unchanged within the noise and the histogram check passes, so it is a pure speedup. The per-step time is now about 1.3 ms, of which the totals recompute (about 1.04 ms) is 78%. That is the next target.

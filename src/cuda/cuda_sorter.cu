@@ -102,7 +102,7 @@ __device__ __forceinline__ long long get_color_difference(ushort4 pixel, Lab oth
 	return l * l + a * a + b * b;
 }
 
-__global__ void swap_kernel(ushort4 *pixels, const uint4 *neighbor_totals, const int *normal_to_opaque_index_lut, Permutation perm, int pair_count, int width, int height, int kernel_radius, int tile_size, unsigned long long *swaps)
+__global__ void swap_kernel(ushort4 *pixels, const uint4 *neighbor_totals, const int *normal_to_opaque_index_lut, Permutation perm, int pair_count, int width, int height, int kernel_radius, int tile_size, int block_pairing, int opaque_count, unsigned long long *swaps)
 {
 	const int thread = blockIdx.x * blockDim.x + threadIdx.x;
 	bool swapped = false;
@@ -127,6 +127,24 @@ __global__ void swap_kernel(ushort4 *pixels, const uint4 *neighbor_totals, const
 		valid = x1 < width && y1 < height && x2 < width && y2 < height;
 		i1 = y1 * width + x1;
 		i2 = y2 * width + x2;
+	}
+	else if (valid && block_pairing)
+	{
+		// Runs of 32 consecutive pixels are paired up through the permutation, and the pixels of the second run
+		// are rotated by a random amount. Every pair of pixels is still equally likely, but a warp reads two
+		// contiguous runs instead of 64 scattered pixels.
+		const uint32_t pair = thread / 32;
+		const uint32_t lane = thread % 32;
+		const uint32_t rotation = mix(perm.keys[0] ^ pair) & 31;
+		i1 = permute(perm, 2 * pair) * 32 + lane;
+		i2 = permute(perm, 2 * pair + 1) * 32 + ((lane + rotation) & 31);
+		// The last run can stick out
+		valid = i1 < static_cast<uint32_t>(opaque_count) && i2 < static_cast<uint32_t>(opaque_count);
+		if (valid && normal_to_opaque_index_lut)
+		{
+			i1 = normal_to_opaque_index_lut[i1];
+			i2 = normal_to_opaque_index_lut[i2];
+		}
 	}
 	else if (valid)
 	{
@@ -288,9 +306,16 @@ public:
 		  opaque_pixel_count(problem.opaque_pixel_count),
 		  tile_size(problem.args.cheat_tile_size),
 		  swap_passes(std::max(1, problem.args.cuda_swap_passes)),
+		  block_pairing(problem.args.cuda_block_pairing),
 		  rng(seed)
 	{
 		check_totals_fit_in_32_bits();
+
+		if (block_pairing)
+		{
+			// Whole runs of 32 pixels are paired, so an odd last run is left out of the step, which a different permutation includes the next time
+			pair_count = ((opaque_pixel_count + 31) / 32 / 2) * 32;
+		}
 
 		if (tile_size > 0)
 		{
@@ -357,7 +382,7 @@ public:
 		for (int pass = 0; pass < swap_passes; pass++)
 		{
 			Permutation perm;
-			perm.n = tile_size > 0 ? tile_size * tile_size : opaque_pixel_count;
+			perm.n = tile_size > 0 ? tile_size * tile_size : block_pairing ? (opaque_pixel_count + 31) / 32 : opaque_pixel_count;
 			int bits = 1;
 			while ((1ull << bits) < perm.n)
 			{
@@ -369,7 +394,7 @@ public:
 				key = rng();
 			}
 
-			swap_kernel<<<get_block_count(pair_count), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, d_normal_to_opaque_index_lut, perm, pair_count, width, height, kernel_radius, tile_size, d_swaps);
+			swap_kernel<<<get_block_count(pair_count), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, d_normal_to_opaque_index_lut, perm, pair_count, width, height, kernel_radius, tile_size, block_pairing, opaque_pixel_count, d_swaps);
 			CUDA_CHECK(cudaGetLastError());
 		}
 
@@ -423,6 +448,7 @@ private:
 	int opaque_pixel_count;
 	int tile_size;
 	int swap_passes;
+	int block_pairing;
 	std::mt19937 rng;
 
 	ushort4 *d_pixels = nullptr;
