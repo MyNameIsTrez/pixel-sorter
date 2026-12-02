@@ -245,7 +245,7 @@ None of these have results yet. Expected effects are guesses.
 **Judge and sorter objective.** The scoring function may be changed freely.
 - Several radii scored together (try first).
 - Kernel weights falling off with distance (Gaussian-like, by repeated box passes), round and diamond shapes.
-- Color space: Oklab first, also linear RGB. Neighbor averaging in linear light.
+- Color space: Oklab first. Neighbor averaging in linear light. Observed earlier by the repo owner: comparing colors directly in RGB gave ugly blobs in the sorted images, while CIELAB looks much more correct. Whether another space is perceptibly better than CIELAB is unknown.
 - Color difference: unsquared distance, CIEDE2000.
 - Sorter and judge need not use the same objective.
 
