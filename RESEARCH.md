@@ -92,3 +92,27 @@ Asked whether a lower bound exists that could be an asymptote in the graph. Find
 - Convexity gives another weak bound: a pixel whose color is inside the convex hull of its neighbors' colors can in principle have distance 0.
 - An upper asymptote is easy: for a random arrangement the expected score is the total color variance, about 1811 for the palette, which matches the start of the curves.
 - The practical lower asymptote is the best score reached by very long runs (a "best known" line), labeled as such, not as a bound.
+
+## Block pairing is not a win (2026-12-02)
+
+Block pairing (pairing runs of 32 consecutive pixels) made the swap kernel 6x faster, but it plateaus at a higher score, so it is now off by default (`--cuda-block-pairing RUN`, 0 or a power of two up to 32). Radius 100, 1080x2340, seed 1:
+
+| setting | attempts | time | score |
+| --- | --- | --- | --- |
+| off | 3e9 | 5.1 s | 69.3 |
+| off | 8e9 | 12.9 s | 60.0 |
+| off | 2e10 | 31.9 s | 57.4 |
+| run 32 | 2e10 | 12.6 s | 60.9 |
+| run 32 | 1e11 | about 150 s | 59.4 (off: 56.1) |
+| run 32, 600 s | 9.8e11 | 600 s | 58.6, still creeping down |
+| off, 120 s | | 120 s | 56.3 |
+
+Runs of 4, 8 and 16 at 2e10 attempts scored 61.3, 63.1 and 64.1 (one seed each, so within noise of 60.9). At equal time the unpaired sorter is already level at 13 s and clearly ahead afterwards, and per attempt it is much better. Hypothesis, not yet tested: the 32 pixels of a run have almost the same neighborhood and share a partner run, so their swap decisions are strongly correlated and many attempts are redundant, and pixels within 32 columns of each other never swap. To test it: count accepted swaps per attempt for both modes, and try pairing runs of 32 along the other axis or with a different partner per 8-pixel group.
+
+## Benchmark with the scan row pass, unpaired (2026-12-02)
+
+CUDA reaches 56.3 after 120 s and gets below 107 after 2 s. The CPU sorter reaches 102.0 after 120 s and gets below 107 after 108 s.
+
+## pixel-convert
+
+`pixel-convert --self-test` shows that all 2^24 RGB colors survive the round trip. It is about 5x faster than the Python scripts it replaced. It differs from the old float32 output by at most 1 stored unit on 50,246 of 16.7M pixels of the all-colors image, and every encode/decode combination of the C++ and Python versions round-trips exactly.

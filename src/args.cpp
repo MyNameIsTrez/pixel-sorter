@@ -5,7 +5,7 @@
 #include <iostream>
 
 Args::Args(int argc, char *argv[])
-	: seconds_between_prints(1), seconds_between_saves(10), kernel_radius(100), no_overwriting_output(false), saved_image_leading_zero_count(4), has_seed(false), seed(0), cheat_tile_size(0), cuda_swap_passes(1), cuda_block_pairing(1), max_attempted_swaps(0), input_npy_path(), output_npy_path()
+	: seconds_between_prints(1), seconds_between_saves(10), kernel_radius(100), no_overwriting_output(false), saved_image_leading_zero_count(4), has_seed(false), seed(0), cheat_tile_size(0), cuda_swap_passes(1), cuda_block_pairing(0), max_attempted_swaps(0), input_npy_path(), output_npy_path()
 {
 	int c;
 
@@ -133,6 +133,6 @@ void Args::print_help(char *program_name)
 		   "                        CUDA only, an experiment that breaks the goal of the project: only swap pixels that are in the same TILE_SIZE x TILE_SIZE tile, to measure how much worse local optimization is than global optimization (default: 0, which is global)\n"
 		   "  --cuda-swap-passes PASSES\n"
 		   "                        CUDA only, how many batches of swaps are done between recalculating the neighbor totals, which is faster but staler the higher it is (default: 1)\n"
-		   "  --cuda-block-pairing 0|1\n"
-		   "                        CUDA only, pair runs of 32 consecutive pixels with a random other run (rotated by a random amount) instead of pairing single random pixels, which makes the memory accesses coalesced and the swap kernel 6x faster (default: 1)\n";
+		   "  --cuda-block-pairing RUN\n"
+		   "                        CUDA only, pair runs of RUN (0, or a power of two up to 32) consecutive pixels with a random other run, rotated by a random amount, instead of pairing single random pixels, which fills whole memory sectors (default: 0, off, see RESEARCH.md)\n";
 }

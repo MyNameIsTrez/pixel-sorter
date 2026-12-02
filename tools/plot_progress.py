@@ -10,6 +10,7 @@
 
 import argparse
 import csv
+import math
 import subprocess
 from pathlib import Path
 
@@ -50,15 +51,47 @@ def format_x(value, x_key):
     return f"{value:g}"
 
 
-def render(series, x_key, y_max, target, hlines=()):
-    x_max = nice_ceiling(max(x for points in series.values() for x, _ in points))
+def log_ticks(low, high):
+    """Returns the 1, 2 and 5 steps of every power of ten between low and high, inclusive."""
+    ticks = []
+    magnitude = 10 ** math.floor(math.log10(low))
+    while magnitude <= high:
+        ticks += [step * magnitude for step in (1, 2, 5) if low <= step * magnitude <= high]
+        magnitude *= 10
+    return ticks
+
+
+def render(series, x_key, y_max, target, hlines=(), log=False):
+    data_x_max = max(x for points in series.values() for x, _ in points)
     plot_w, plot_h = WIDTH - LEFT - RIGHT, HEIGHT - TOP - BOTTOM
 
-    def px(x):
-        return LEFT + x / x_max * plot_w
+    if log:
+        # Both axes are logarithmic, so that a sorter that drops quickly can be read, and the plot ends where the data ends
+        positive_x = [x for points in series.values() for x, _ in points if x > 0]
+        x_min = 10 ** math.floor(math.log10(min(positive_x)))
+        x_max = data_x_max
+        scores = [y for points in series.values() for _, y in points] + [value for _, value in hlines]
+        y_min = 10 ** math.floor(math.log10(min(scores)))
 
-    def py(y):
-        return TOP + (1 - y / y_max) * plot_h
+        def px(x):
+            return LEFT + (math.log10(max(x, x_min)) - math.log10(x_min)) / (math.log10(x_max) - math.log10(x_min)) * plot_w
+
+        def py(y):
+            return TOP + (1 - (math.log10(y) - math.log10(y_min)) / (math.log10(y_max) - math.log10(y_min))) * plot_h
+
+        x_ticks = log_ticks(x_min, x_max)
+        y_ticks = log_ticks(y_min, y_max)
+    else:
+        x_max = nice_ceiling(data_x_max)
+
+        def px(x):
+            return LEFT + x / x_max * plot_w
+
+        def py(y):
+            return TOP + (1 - y / y_max) * plot_h
+
+        x_ticks = [x_max * i / 4 for i in range(5)]
+        y_ticks = [y_max * i / 4 for i in range(5)]
 
     out = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-label="Sortedness score over time">',
@@ -77,14 +110,13 @@ def render(series, x_key, y_max, target, hlines=()):
         f'<rect class="bg" width="{WIDTH}" height="{HEIGHT}"/>',
     ]
 
-    for i in range(5):
-        y = y_max * i / 4
+    for y in y_ticks:
         out.append(f'<line class="grid" x1="{LEFT}" x2="{LEFT + plot_w}" y1="{py(y):.1f}" y2="{py(y):.1f}"/>')
         out.append(f'<text x="{LEFT - 8}" y="{py(y) + 4:.1f}" text-anchor="end">{y:g}</text>')
-        x = x_max * i / 4
+    for x in x_ticks:
         out.append(f'<text x="{px(x):.1f}" y="{TOP + plot_h + 20}" text-anchor="middle">{format_x(x, x_key)}</text>')
 
-    x_label = "seconds" if x_key == "seconds" else "attempted swaps"
+    x_label = ("seconds" if x_key == "seconds" else "attempted swaps") + (" (log scale)" if log else "")
     out.append(f'<text x="{LEFT + plot_w / 2}" y="{HEIGHT - 10}" text-anchor="middle">{x_label}</text>')
     out.append(f'<text transform="translate(16 {TOP + plot_h / 2}) rotate(-90)" text-anchor="middle">score (lower is better sorted)</text>')
 
@@ -115,6 +147,7 @@ def main():
     parser.add_argument("--x", choices=["seconds", "attempted_swaps"], default="seconds")
     parser.add_argument("--target", type=float, help="Also report how long each run took to get a score below this (frames are interpolated)")
     parser.add_argument("--hline", action="append", default=[], metavar="label=value", help="Draw a dashed horizontal line, for example an asymptote; can be repeated")
+    parser.add_argument("--log", action="store_true", help="Use logarithmic axes, and draw the unsorted score as a dashed line instead of the first point")
     parser.add_argument("--judge", default="build/judge")
     args = parser.parse_args()
 
@@ -136,8 +169,13 @@ def main():
             else:
                 print(f"{label}: got below {args.target:g} after {reached:.1f} {args.x}")
 
+    if args.log:
+        # The unsorted score is a dashed line instead, since 0 can't be on a log axis
+        series = {label: points[1:] for label, points in series.items()}
     hlines = [(h.split("=", 1)[0], float(h.split("=", 1)[1])) for h in args.hline]
-    svg = render(series, args.x, nice_ceiling(input_score), args.target, hlines)
+    if args.log:
+        hlines.insert(0, ("unsorted", input_score))
+    svg = render(series, args.x, nice_ceiling(input_score), args.target, hlines, args.log)
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     Path(args.output).write_text(svg)
 

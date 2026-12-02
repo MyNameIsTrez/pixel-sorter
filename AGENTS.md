@@ -15,7 +15,7 @@ Find the fastest way to reach the lowest judge score on huge images. Anything go
 
 ## Building and running
 
-- `make` builds everything (and resets PGO to OFF), `make demo` builds the OpenCV camera demo, `make bench` runs the CPU vs CUDA comparison (variables are listed in the Makefile), `make pgo` builds with profile-guided optimization. A stale PGO profile fails with a coverage-mismatch error: run `make`.
+- Build with `cmake -S . -B build && cmake --build build --parallel 4` (PGO is off unless configured otherwise). `python tools/bench.py <name> --bin <sorter>` runs the CPU vs CUDA comparison, `tools/pgo.sh` builds with profile-guided optimization (a stale profile fails with a coverage-mismatch error: run it again or reconfigure with `-DPIXEL_SORTER_PGO=OFF`).
 - Binaries are in `build/`: `pixel-sorter` (CPU), `pixel-sorter-cuda`, `judge`, `pixel-sorter-demo`.
 - All Python scripts live in `tools/` (`pip install -r tools/requirements.txt`: numpy, pillow and scikit-image). Put the venv in the session scratchpad, since a reboot wipes `/tmp`.
 - Use `--max-attempted-swaps N` and `--seed S` for exact, reproducible comparisons: the same seed and input give a byte-identical output. Do not cut runs off by time when comparing strategies.
@@ -26,6 +26,12 @@ Find the fastest way to reach the lowest judge score on huge images. Anything go
 - The laptop is deliberately on power saver. Compare timings only within one session.
 - **Profile before reading SASS.** Use Nsight Compute: `ncu --set full -o report --launch-skip 6 --launch-count 3 build/pixel-sorter-cuda in.npy out.npy -k 100 --max-attempted-swaps 100000000`. Read `report.ncu-repz` with `ncu --import`. It needs the `nsight-compute` package and `options nvidia NVreg_RestrictProfilingToAdminUsers=0` in `/etc/modprobe.d` (and a reboot). Only then read SASS (`cuobjdump -sass -fun <mangled name> build/CMakeFiles/cuda_sorter.dir/src/cuda/cuda_sorter.cu.o`) for the lines behind the dominant stall. Earlier SASS-first reading of `swap_kernel` pointed at divisions that the profile showed to be irrelevant.
 - The swap kernel is latency bound on scattered loads and the vertical pass is DRAM bound, so fewer bytes and better coalescing beat arithmetic savings.
+
+## Investigating results
+
+- When a result is worse than expected (a slower kernel, a higher score, a strategy that should have won), find out why before moving on. Form a hypothesis, test it with a measurement or a controlled experiment (same seed, same attempts, one change), and write the explanation and the evidence into `RESEARCH.md`. "It did not work" is not a finding.
+- Never accept an unexplained number: if a curve flattens, a frame looks off or a speedup is smaller than the arithmetic predicts, look at the frames, the profile and the counters until the cause is known.
+- A negative result with a known cause is worth recording as much as a win.
 
 ## Invariants of the sorters
 

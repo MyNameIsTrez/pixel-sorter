@@ -11,14 +11,14 @@
 - **Lossless:** pixels are only swapped, so the output has exactly the same colors as the input. `tools/verify.py` checks this.
 - **Perceptual:** colors are compared in CIELAB, where equal differences look equally different to the human eye.
 - **Fast:** a C++ sorter that updates neighbor averages with sliding-window passes the compiler can vectorize.
-- **Measurable:** `build/judge` scores how sorted an image is, and `make bench` plots that score over time.
+- **Measurable:** `build/judge` scores how sorted an image is, and `tools/bench.py` plots that score over time.
 
 ## Quick start
 
-You need a C++17 compiler, CMake, `make`, zlib and libpng, optionally OpenCV (for the demo) and CUDA, and Python with `pip install -r tools/requirements.txt` for the other scripts.
+You need a C++17 compiler, CMake, zlib and libpng, optionally OpenCV (for the demo) and CUDA, and Python with `pip install -r tools/requirements.txt` for the other scripts.
 
 ```bash
-make
+cmake -S . -B build && cmake --build build --parallel 4
 build/pixel-convert input/heart.png input_npy/heart.npy
 build/pixel-sorter input_npy/heart.npy output_npy/heart.npy --kernel-radius 5
 build/pixel-convert output_npy/heart.npy output/heart.png
@@ -51,10 +51,10 @@ The sorter repeatedly picks two random pixels and swaps them if that puts both n
 
 ### Live camera demo
 
-`make demo` builds `build/pixel-sorter-demo` when OpenCV is installed. It sorts your camera image live, next to the original, with the score and FPS on top:
+`build/pixel-sorter-demo` is built when OpenCV is installed. It sorts your camera image live, next to the original, with the score and FPS on top:
 
 ```bash
-make demo && build/pixel-sorter-demo --fps 30
+build/pixel-sorter-demo --fps 30
 ```
 
 `--fps` sets the time budget of every frame (1000 / FPS milliseconds), so the faster the sorter, the more sorted the image gets within it: on an RTX 4060 at 30 FPS the CUDA sorter reaches an average score of about 13 on the default 320x180 image, against about 51 on the CPU (`--cpu`). `--width`, `--height` and `--kernel-radius` change the image size and the sorting, and `--frames N` quits after N frames and prints the averages.
@@ -63,19 +63,20 @@ make demo && build/pixel-sorter-demo --fps 30
 
 <p align="center"><img src="media/progress.svg" alt="Judge score over time for the CPU and CUDA sorters" width="640"></p>
 
-On a 1080x2340 palette with kernel radius 100 (RTX 4060 Laptop and a CPU thread), the CUDA sorter gets below a score of 300 after 1.8 seconds, which the CPU sorter needs 20 seconds for, and it ends at 57 instead of 100 after two minutes.
+On a 1080x2340 palette with kernel radius 100 (RTX 4060 Laptop and a CPU thread), both axes are logarithmic. The CUDA sorter gets below a score of 107 after 2 seconds, which the CPU sorter needs 108 seconds for, and it ends at 56 instead of 102 after two minutes. The dashed lines are the unsorted score (1811) and the best score known so far (56).
 
-`make bench` runs the sorter for `BENCH_SECONDS` (default 60), judges every saved frame, and plots score against time in `build/bench/<BENCH_NAME>/progress.svg`:
+`tools/bench.py` runs a sorter for a number of seconds (default 60), judges every saved frame, and plots score against time in `build/bench/<name>/progress.svg`:
 
 ```bash
-make bench BENCH_INPUT=input_npy/3440x1440_palette.npy BENCH_TARGET=500
+python tools/bench.py cpu --input input_npy/3440x1440_palette.npy --target 500
+python tools/bench.py cuda --bin build/pixel-sorter-cuda --seconds 120 --log
 ```
 
-Set `BENCH_BIN=build/pixel-sorter-cuda BENCH_NAME=cuda` to benchmark the GPU backend. `BENCH_ARGS` passes extra flags to the sorter. `BENCH_TARGET` also prints how long the sorter took to get below that score. `tools/plot_progress.py` can put several runs in one graph.
+Everything after `--` is passed to the sorter. `--target` also prints how long the sorter took to get below that score, and `--log` uses logarithmic axes. `tools/plot_progress.py` can put several runs in one graph. The inputs come from `tools/generate_input.py` (for example `python tools/generate_input.py palette 1080 2340`) and `build/pixel-convert`.
 
 ### Profiling
 
-`make pgo` rebuilds the sorter using a profile recorded from a short run, and `perf top -a` shows which instructions take the most time.
+`tools/pgo.sh` rebuilds the sorter using a profile recorded from a short run, and `perf top -a` shows which instructions take the most time.
 
 ### Making a video
 

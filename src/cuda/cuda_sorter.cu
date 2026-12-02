@@ -132,14 +132,15 @@ __global__ void swap_kernel(ushort4 *pixels, const uint4 *neighbor_totals, const
 	}
 	else if (valid && block_pairing)
 	{
-		// Runs of 32 consecutive pixels are paired up through the permutation, and the pixels of the second run
-		// are rotated by a random amount. Every pair of pixels is still equally likely, but a warp reads two
-		// contiguous runs instead of 64 scattered pixels.
-		const uint32_t pair = thread / 32;
-		const uint32_t lane = thread % 32;
-		const uint32_t rotation = mix(perm.keys[0] ^ pair) & 31;
-		i1 = permute(perm, 2 * pair) * 32 + lane;
-		i2 = permute(perm, 2 * pair + 1) * 32 + ((lane + rotation) & 31);
+		// Runs of block_pairing (a power of two) consecutive pixels are paired up through the permutation, and the
+		// pixels of the second run are rotated by a random amount. Every pair of pixels in different runs is equally
+		// likely, but the loads fill whole memory sectors instead of one pixel per sector.
+		const uint32_t run = block_pairing;
+		const uint32_t pair = thread / run;
+		const uint32_t lane = thread % run;
+		const uint32_t rotation = mix(perm.keys[0] ^ pair) & (run - 1);
+		i1 = permute(perm, 2 * pair) * run + lane;
+		i2 = permute(perm, 2 * pair + 1) * run + ((lane + rotation) & (run - 1));
 		// The last run can stick out
 		valid = i1 < static_cast<uint32_t>(opaque_count) && i2 < static_cast<uint32_t>(opaque_count);
 		if (valid && normal_to_opaque_index_lut)
@@ -370,10 +371,16 @@ public:
 	{
 		check_totals_fit_in_32_bits();
 
+		if (block_pairing && (block_pairing < 2 || block_pairing > 32 || (block_pairing & (block_pairing - 1)) != 0))
+		{
+			std::cerr << "--cuda-block-pairing needs 0 or a power of two from 2 to 32" << std::endl;
+			exit(EXIT_FAILURE);
+		}
+
 		if (block_pairing)
 		{
 			// Whole runs of 32 pixels are paired, so an odd last run is left out of the step, which a different permutation includes the next time
-			pair_count = ((opaque_pixel_count + 31) / 32 / 2) * 32;
+			pair_count = ((opaque_pixel_count + block_pairing - 1) / block_pairing / 2) * block_pairing;
 		}
 
 		if (tile_size > 0)
@@ -441,7 +448,7 @@ public:
 		for (int pass = 0; pass < swap_passes; pass++)
 		{
 			Permutation perm;
-			perm.n = tile_size > 0 ? tile_size * tile_size : block_pairing ? (opaque_pixel_count + 31) / 32 : opaque_pixel_count;
+			perm.n = tile_size > 0 ? tile_size * tile_size : block_pairing ? (opaque_pixel_count + block_pairing - 1) / block_pairing : opaque_pixel_count;
 			int bits = 1;
 			while ((1ull << bits) < perm.n)
 			{

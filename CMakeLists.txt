@@ -12,7 +12,7 @@ set(CMAKE_CXX_FLAGS "-Wall -Wextra -Werror -Wpedantic -Wfatal-errors")
 set(CMAKE_CXX_FLAGS_RELEASE "-g -DNDEBUG -Ofast -march=native")
 
 # Profile-guided optimization: "generate" builds an instrumented binary that records a profile
-# in PIXEL_SORTER_PGO_DIR when run, and "use" builds with that profile; see `make pgo`
+# in PIXEL_SORTER_PGO_DIR when run, and "use" builds with that profile; see tools/pgo.sh
 set(PIXEL_SORTER_PGO "OFF" CACHE STRING "OFF, generate or use")
 set(PIXEL_SORTER_PGO_DIR "${CMAKE_BINARY_DIR}/pgo" CACHE PATH "Where the PGO profile is stored")
 if(PIXEL_SORTER_PGO STREQUAL "generate")
