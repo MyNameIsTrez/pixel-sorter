@@ -305,7 +305,7 @@ None of these have results yet. Expected effects are guesses.
 
 **Compare against published methods (do early).** Run a blur-and-reassign sorter in the style of (Parallel) Linear Assignment Sorting, radius shrinking from large to small, on the same 4096x4096 image and score it with the judge. Until then it is unknown whether the swap sorter is good compared with published work.
 
-**Keep the C++ sorter competitive**, so that the CUDA speedup claim is fair. It is single threaded: give it all cores (disjoint pairs and parallel box sums, as the CUDA sorter does) and the same winning strategies (large to small radius, annealing), then compare time to reach the same score on 4096x4096, reporting one core and all cores separately.
+**Keep the C++ sorter competitive**, so that the CUDA speedup claim is fair. It is single threaded: give it all cores (disjoint pairs and parallel box sums, as the CUDA sorter does) and the same winning strategies (large to small radius, annealing), then compare time to reach the same score on 4096x4096, reporting one core and all cores separately. It should be optimized down to the assembly: profile first (`perf`), then read the hot loops' assembly, and vectorize (SIMD) the swap evaluation and box sums.
 
 **Judge and sorter objective.** The scoring function may be changed freely.
 - Several radii scored together (try first).
