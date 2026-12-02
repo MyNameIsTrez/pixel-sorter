@@ -104,7 +104,16 @@ __device__ __forceinline__ long long get_color_difference(ushort4 pixel, Lab oth
 	return l * l + a * a + b * b;
 }
 
-__global__ void swap_kernel(ushort4 *pixels, const uint4 *neighbor_totals, const int *normal_to_opaque_index_lut, Permutation perm, int pair_count, int width, int height, int kernel_radius, int tile_size, int block_pairing, int opaque_count, unsigned long long *swaps)
+// The neighbor totals and the pixel of a position are in one 32 byte record, which is a single memory sector, so
+// the swap kernel needs one scattered sector load per pixel instead of two
+struct __align__(32) Record
+{
+	uint4 totals;
+	ushort4 pixel;
+	uint2 padding;
+};
+
+__global__ void swap_kernel(ushort4 *pixels, const Record *records, const int *normal_to_opaque_index_lut, Permutation perm, int pair_count, int width, int height, int kernel_radius, int tile_size, int block_pairing, int opaque_count, unsigned long long *swaps)
 {
 	const int thread = blockIdx.x * blockDim.x + threadIdx.x;
 	bool swapped = false;
@@ -164,11 +173,13 @@ __global__ void swap_kernel(ushort4 *pixels, const uint4 *neighbor_totals, const
 	if (valid)
 	{
 
-		const ushort4 pixel1 = pixels[i1];
-		const ushort4 pixel2 = pixels[i2];
+		const Record record1 = records[i1];
+		const Record record2 = records[i2];
+		const ushort4 pixel1 = record1.pixel;
+		const ushort4 pixel2 = record2.pixel;
 
-		const Lab average1 = get_neighbor_average(neighbor_totals[i1], neighbor_count(i1 % width, i1 / width, width, height, kernel_radius));
-		const Lab average2 = get_neighbor_average(neighbor_totals[i2], neighbor_count(i2 % width, i2 / width, width, height, kernel_radius));
+		const Lab average1 = get_neighbor_average(record1.totals, neighbor_count(i1 % width, i1 / width, width, height, kernel_radius));
+		const Lab average2 = get_neighbor_average(record2.totals, neighbor_count(i2 % width, i2 / width, width, height, kernel_radius));
 
 		const long long score_difference =
 			-get_color_difference(pixel1, average1) + get_color_difference(pixel2, average1) +
@@ -298,7 +309,7 @@ __global__ void __launch_bounds__(SCAN_THREADS) horizontal_pass(const ushort4 *p
 }
 
 // Every thread slides a window along a chunk of a column. Neighboring threads are on neighboring columns, so the loads are coalesced.
-__global__ void vertical_pass(const uint2 *in, uint4 *out, int width, int height, int kernel_radius, int chunk)
+__global__ void vertical_pass(const uint2 *in, const ushort4 *pixels, Record *out, int width, int height, int kernel_radius, int chunk)
 {
 	const int thread = blockIdx.x * blockDim.x + threadIdx.x;
 	const int chunks_per_column = (height + chunk - 1) / chunk;
@@ -324,7 +335,10 @@ __global__ void vertical_pass(const uint2 *in, uint4 *out, int width, int height
 
 	for (int y = y_start; y < y_end; y++)
 	{
-		out[static_cast<size_t>(y) * width + column] = make_uint4(l, a, b, 0);
+		Record record;
+		record.totals = make_uint4(l, a, b, 0);
+		record.pixel = pixels[static_cast<size_t>(y) * width + column];
+		out[static_cast<size_t>(y) * width + column] = record;
 
 		if (y + 1 + kernel_radius < height)
 		{
@@ -404,7 +418,7 @@ public:
 		std::cout << "Using " << properties.name << std::endl;
 
 		CUDA_CHECK(cudaMalloc(&d_pixels, pixel_count * sizeof(ushort4)));
-		CUDA_CHECK(cudaMalloc(&d_neighbor_totals, pixel_count * sizeof(uint4)));
+		CUDA_CHECK(cudaMalloc(&d_neighbor_totals, pixel_count * sizeof(Record)));
 		CUDA_CHECK(cudaMalloc(&d_totals_scratch, pixel_count * sizeof(uint2)));
 		CUDA_CHECK(cudaMalloc(&d_swaps, sizeof(unsigned long long)));
 		CUDA_CHECK(cudaMemcpy(d_pixels, host_pixels.data(), pixel_count * sizeof(ushort4), cudaMemcpyHostToDevice));
@@ -505,7 +519,7 @@ private:
 
 		const int vertical_chunk = get_chunk(height, width);
 		const int vertical_threads = width * ((height + vertical_chunk - 1) / vertical_chunk);
-		vertical_pass<<<get_block_count(vertical_threads), BLOCK_SIZE>>>(d_totals_scratch, d_neighbor_totals, width, height, kernel_radius, vertical_chunk);
+		vertical_pass<<<get_block_count(vertical_threads), BLOCK_SIZE>>>(d_totals_scratch, d_pixels, d_neighbor_totals, width, height, kernel_radius, vertical_chunk);
 		CUDA_CHECK(cudaGetLastError());
 	}
 
@@ -521,7 +535,7 @@ private:
 	std::mt19937 rng;
 
 	ushort4 *d_pixels = nullptr;
-	uint4 *d_neighbor_totals = nullptr;
+	Record *d_neighbor_totals = nullptr;
 	uint2 *d_totals_scratch = nullptr;
 	int *d_normal_to_opaque_index_lut = nullptr;
 	unsigned long long *d_swaps = nullptr;

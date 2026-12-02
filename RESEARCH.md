@@ -116,3 +116,7 @@ CUDA reaches 56.3 after 120 s and gets below 107 after 2 s. The CPU sorter reach
 ## pixel-convert
 
 `pixel-convert --self-test` shows that all 2^24 RGB colors survive the round trip. It is about 5x faster than the Python scripts it replaced. It differs from the old float32 output by at most 1 stored unit on 50,246 of 16.7M pixels of the all-colors image, and every encode/decode combination of the C++ and Python versions round-trips exactly.
+
+## Pixel and totals in one 32 byte record (2026-12-02)
+
+Profile of the unpaired default at radius 100: the swap kernel takes 1.73 ms per step at 39% DRAM throughput (latency bound on four scattered sector loads per pair), the row pass 0.14 ms and the vertical pass 0.30 ms (both about 80% DRAM). The vertical pass now writes a 32 byte `Record` (totals plus the pixel it copies from the pixel array), so the swap kernel loads one sector per pixel instead of two. The output is byte-identical (same score 60.0039 at 8e9 attempts, seed 1), and the time for 8e9 attempts went from 12.9 s to 11.4 s (12% faster). The records are rebuilt every step, so the swap kernel only writes the pixel array.
