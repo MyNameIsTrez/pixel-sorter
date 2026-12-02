@@ -29,8 +29,11 @@ def main():
     parser.add_argument("--target", type=float, help="Also report how long the sorter took to get below this score")
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--log", action="store_true", help="Plot with logarithmic axes")
-    parser.add_argument("sorter_args", nargs="*", help="Extra flags for the sorter, after --")
-    args = parser.parse_args()
+    # argparse can't take flags of another program after "--", once options came after the name, so split there first
+    argv = sys.argv[1:]
+    split = argv.index("--") if "--" in argv else len(argv)
+    args = parser.parse_args(argv[:split])
+    sorter_args = argv[split + 1:]
 
     out_dir = Path("build/bench") / args.name
     for old in out_dir.glob("*") if out_dir.exists() else []:
@@ -40,7 +43,7 @@ def main():
     command = [
         args.bin, args.input, str(out_dir / "run.npy"),
         "--no-overwriting-output", "--seconds-between-saves", str(args.save_seconds),
-        "--kernel-radius", str(args.kernel_radius), "--seed", str(args.seed), *args.sorter_args,
+        "--kernel-radius", str(args.kernel_radius), "--seed", str(args.seed), *sorter_args,
     ]
     print("Running:", " ".join(command))
     with open(out_dir / "log.txt", "w") as log:

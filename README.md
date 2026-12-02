@@ -63,7 +63,7 @@ build/pixel-sorter-demo --fps 30
 
 <p align="center"><img src="media/progress.svg" alt="Judge score over time for the CPU and CUDA sorters" width="640"></p>
 
-On a 1080x2340 palette with kernel radius 100 (RTX 4060 Laptop and a CPU thread), both axes are logarithmic. The CUDA sorter gets below a score of 107 after 2 seconds, which the CPU sorter needs 108 seconds for, and it ends at 56 instead of 102 after two minutes. The dashed lines are the unsorted score (1811) and the best score known so far (56).
+On a 1080x2340 palette with kernel radius 100 (RTX 4060 Laptop and a CPU thread), both axes are logarithmic. The greedy CUDA sorter gets below a score of 107 after 2 seconds, which the CPU sorter needs 108 seconds for, and after two minutes they end at 56 and 102. With simulated annealing (`--cuda-anneal-temperature 8e6 --cuda-anneal-half-life 7e9`) the CUDA sorter starts out much slower but ends at 49, the best score known so far. The schedule is counted in attempted swaps, so it has to be matched to how long you plan to run. The dashed lines are the unsorted score (1811) and the target.
 
 `tools/bench.py` runs a sorter for a number of seconds (default 60), judges every saved frame, and plots score against time in `build/bench/<name>/progress.svg`:
 

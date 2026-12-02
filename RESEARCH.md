@@ -164,3 +164,7 @@ From T0 4e6 upward the score is flat at about 26, so the start temperature is no
 ## Largest image the CUDA sorter can take (from the code, not tested)
 
 About 48 bytes of GPU memory per pixel (52 with transparency), so about 145 million pixels on the 8 GB GPU; at most 65535 rows (the y dimension of the row pass grid); and under about 536 million pixels because `run.cpp` counts channels in an `int`.
+
+## Annealing against greedy over time (2026-12-02)
+
+1080x2340, radius 100, seed 1, about 120 s: greedy 56.3; annealed (T0 8e6, half-life 7e9 attempts) 48.9, the best so far (the greedy 600 s run with block pairing was 58.6). Greedy is far ahead early (below 107 after 2.0 s against 46.8 s); annealed overtakes greedy at about 70 s. So the schedule should be chosen from the time budget.
