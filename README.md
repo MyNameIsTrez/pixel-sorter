@@ -15,7 +15,7 @@
 
 ## Quick start
 
-You need a C++17 compiler, `make`, zlib, and Python with `pip install -r requirements.txt` for the conversion scripts.
+You need a C++17 compiler, CMake, `make`, zlib, and Python with `pip install -r requirements.txt` for the conversion scripts.
 
 ```bash
 make

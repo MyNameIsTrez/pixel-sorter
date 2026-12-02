@@ -1,13 +1,9 @@
-CXX ?= c++
-CXXFLAGS := -Wall -Wextra -Werror -Wpedantic -Wfatal-errors -g -std=c++17 -DNDEBUG -Ofast -march=native -Isrc
-SRC := src/cpu/main.cpp src/cpu/cpu_sorter.cpp src/cpu/cpu_sort.cpp src/run.cpp src/common.cpp src/args.cpp src/cnpy.cpp
+# CMake does the building; this Makefile is the front end for building, profiling and benchmarking
 BIN := build/pixel-sorter
 JUDGE := build/judge
-JUDGE_SRC := src/judge/main.cpp src/cpu/cpu_sort.cpp src/common.cpp src/args.cpp src/cnpy.cpp
-HEADERS := $(wildcard src/*.h src/*/*.h)
+CMAKE_ARGS ?=
 
 # Profile-guided optimization settings
-PGO_DIR := build/pgo
 PGO_INPUT ?= input_npy/1080x2340_palette.npy
 PGO_SECONDS ?= 20
 
@@ -21,26 +17,22 @@ BENCH_KERNEL_RADIUS ?= 100
 BENCH_TARGET ?=
 
 .PHONY: all pgo bench clean
-all: $(BIN) $(JUDGE)
+all:
+	cmake -S . -B build -DPIXEL_SORTER_PGO=OFF $(CMAKE_ARGS)
+	cmake --build build --parallel 4
 
-$(BIN): $(SRC) $(HEADERS)
-	@mkdir -p build
-	$(CXX) $(CXXFLAGS) $(SRC) -lz -o $@
-
-$(JUDGE): $(JUDGE_SRC) $(HEADERS)
-	@mkdir -p build
-	$(CXX) $(CXXFLAGS) $(JUDGE_SRC) -lz -o $@
-
-# Rebuilds $(BIN) using a profile recorded from a short run on $(PGO_INPUT)
+# Rebuilds the sorter using a profile recorded from a short run on $(PGO_INPUT)
 pgo: $(PGO_INPUT)
-	rm -rf $(PGO_DIR)
-	@mkdir -p $(PGO_DIR)
-	$(CXX) $(CXXFLAGS) -fprofile-generate=$(PGO_DIR) $(SRC) -lz -o $(BIN)
-	timeout --signal=INT $(PGO_SECONDS) $(BIN) $< $(PGO_DIR)/output.npy --kernel-radius 200 --sort-minority-threshold 900 || test $$? -eq 124
-	$(CXX) $(CXXFLAGS) -fprofile-use=$(PGO_DIR) -Wno-missing-profile $(SRC) -lz -o $(BIN)
+	rm -rf build/pgo
+	cmake -S . -B build -DPIXEL_SORTER_PGO=generate $(CMAKE_ARGS)
+	cmake --build build --parallel 4 --target pixel-sorter
+	timeout --signal=INT $(PGO_SECONDS) $(BIN) $< build/pgo/output.npy --kernel-radius 200 --sort-minority-threshold 900 || test $$? -eq 124
+	cmake -S . -B build -DPIXEL_SORTER_PGO=use $(CMAKE_ARGS)
+	cmake --build build --parallel 4 --target pixel-sorter
 
 # Runs $(BENCH_BIN) on $(BENCH_INPUT) for $(BENCH_SECONDS) seconds, and plots the score of its frames with the judge
-bench: $(BENCH_BIN) $(JUDGE) $(BENCH_INPUT)
+bench: $(BENCH_INPUT)
+	@test -x $(BENCH_BIN) -a -x $(JUDGE) || $(MAKE) all
 	rm -rf build/bench/$(BENCH_NAME)
 	@mkdir -p build/bench/$(BENCH_NAME)
 	timeout --signal=INT $(BENCH_SECONDS) $(BENCH_BIN) $(BENCH_INPUT) build/bench/$(BENCH_NAME)/run.npy --no-overwriting-output --seconds-between-saves $(BENCH_SAVE_SECONDS) --kernel-radius $(BENCH_KERNEL_RADIUS) --seed 1 > build/bench/$(BENCH_NAME)/log.txt || test $$? -eq 124
