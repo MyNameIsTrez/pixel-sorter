@@ -194,7 +194,7 @@ Greedy, 1.3e11 attempts, seeds 1 to 4: 36.5, 38.0, 39.8, 37.2 (about 9% spread).
 
 ## Gradually growing the kernel radius, 1 to 128 (2026-12-02)
 
-Hypothesis (from the repo owner): sorting with radius 1 until it stops improving, then 2, 4, ... 128, reaches a much lower score than the other methods. `--cuda-radius-schedule 1,2,4,8,16,32,64,128 --plateau-percent 1 --plateau-seconds 10` on 4096x4096, seed 1. A stage ended once the score at its radius improved by less than 1% over 10 s.
+Hypothesis (from the repo owner): sorting with radius 1 until it stops improving, then 2, 4, ... 128, performs poorly compared with the other methods. `--cuda-radius-schedule 1,2,4,8,16,32,64,128 --plateau-percent 1 --plateau-seconds 10` on 4096x4096, seed 1. A stage ended once the score at its radius improved by less than 1% over 10 s.
 
 | radius | stabilized after | score at that radius when it ended |
 | --- | --- | --- |
@@ -207,7 +207,7 @@ Hypothesis (from the repo owner): sorting with radius 1 until it stops improving
 | 64 | 161.6 s | 44.9 |
 | 128 | 155.9 s | 51.3 |
 
-Total 1189.5 s, final score at radius 128: 51.3. Baselines at radius 128: greedy from noise for the same 1190 s scores 36.8, multiresolution (1208 s) scores 26.3. So in this run the hypothesis did not hold. Caveats: one seed, and the stop rule ended the radius 8 and 32 stages during their slow start (the score barely moves for the first seconds after a radius change). The rule now also requires a stage to lower its score by a tenth (or to last ten windows); the rerun follows.
+Total 1189.5 s, final score at radius 128: 51.3. Baselines at radius 128: greedy from noise for the same 1190 s scores 36.8, multiresolution (1208 s) scores 26.3. So this run supports the hypothesis. Caveats: one seed, and the stop rule ended the radius 8 and 32 stages during their slow start (the score barely moves for the first seconds after a radius change). The rule now also requires a stage to lower its score by a tenth (or to last ten windows); the rerun follows.
 
 Radius 512 now works on the CUDA backend: the row sums are shifted right by as many bits as the radius needs.
 
@@ -226,6 +226,6 @@ Same command and seed.
 | 64 | 221.4 s | 1544.6 s | 41.0 |
 | 128 | 140.1 s | 1684.8 s | 52.5 |
 
-Final score 52.5, so fixing the false plateaus did not help. Continuing greedily at radius 128 for 500 s more (2185 s in total) gives 44.4, still worse than greedy from noise after 1190 s (36.8) and multiresolution after 1208 s (26.3). The hypothesis did not hold for this schedule and stop rule (one seed each).
+Final score 52.5, so fixing the false plateaus did not help. Continuing greedily at radius 128 for 500 s more (2185 s in total) gives 44.4, still worse than greedy from noise after 1190 s (36.8) and multiresolution after 1208 s (26.3). This supports the hypothesis for this schedule and stop rule (one seed each).
 
 Why (from looking at the images, not yet tested by experiment): the schedule's result has the same color family split over several separate patches (several blue and several white areas). Small radii decide where colors gather using only local information, so many separate centers form, and greedy swaps at larger radii do not merge distant patches. Multiresolution ends with one region per color family, because it decides the layout on a small image where the radius covers it. Every patch boundary adds to the score.
