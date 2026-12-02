@@ -15,6 +15,7 @@ public:
 	int saved_image_leading_zero_count;
 	bool has_seed;
 	uint32_t seed;
+	int cheat_tile_size;
 	std::filesystem::path input_npy_path;
 	std::filesystem::path output_npy_path;
 

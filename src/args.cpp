@@ -5,7 +5,7 @@
 #include <iostream>
 
 Args::Args(int argc, char *argv[])
-	: seconds_between_prints(1), seconds_between_saves(10), kernel_radius(100), no_overwriting_output(false), saved_image_leading_zero_count(4), has_seed(false), seed(0), input_npy_path(), output_npy_path()
+	: seconds_between_prints(1), seconds_between_saves(10), kernel_radius(100), no_overwriting_output(false), saved_image_leading_zero_count(4), has_seed(false), seed(0), cheat_tile_size(0), input_npy_path(), output_npy_path()
 {
 	int c;
 
@@ -22,6 +22,7 @@ Args::Args(int argc, char *argv[])
 			{"no-overwriting-output", no_argument, 0, 'n'},
 			{"saved-image-leading-zero-count", required_argument, 0, 'z'},
 			{"seed", required_argument, 0, 'e'},
+			{"cheat-tile-size", required_argument, 0, 't'},
 			{0, 0, 0, 0}};
 
 		c = getopt_long(argc, argv, "hi:s:k:nz:w:", long_options, &option_index);
@@ -56,6 +57,10 @@ Args::Args(int argc, char *argv[])
 
 		case 'z':
 			saved_image_leading_zero_count = std::stoi(optarg);
+			break;
+
+		case 't':
+			cheat_tile_size = std::stoi(optarg);
 			break;
 
 		case 'e':
@@ -106,5 +111,7 @@ void Args::print_help(char *program_name)
 		   "                        Save all output images, instead of the default behavior of overwriting (default: False)\n"
 		   "  -z SAVED_IMAGE_LEADING_ZERO_COUNT, --saved-image-leading-zero-count SAVED_IMAGE_LEADING_ZERO_COUNT\n"
 		   "                        The number of leading zeros on saved images; this has no effect if the -n switch isn't passed! (default: 4)\n"
-		   "  --seed SEED           Seed for the random number generator, which makes runs reproducible as long as they do the same number of loops (default: random)\n";
+		   "  --seed SEED           Seed for the random number generator, which makes runs reproducible as long as they do the same number of loops (default: random)\n"
+		   "  --cheat-tile-size TILE_SIZE\n"
+		   "                        CUDA only, an experiment that breaks the goal of the project: only swap pixels that are in the same TILE_SIZE x TILE_SIZE tile, to measure how much worse local optimization is than global optimization (default: 0, which is global)\n";
 }

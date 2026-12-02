@@ -50,7 +50,8 @@ __device__ __forceinline__ uint32_t mix(uint32_t x)
 	return x;
 }
 
-__device__ __forceinline__ uint32_t permute(Permutation perm, uint32_t i)
+// The salt makes every tile get its own permutation, and is 0 for the global one
+__device__ __forceinline__ uint32_t permute(Permutation perm, uint32_t i, uint32_t salt = 0)
 {
 	const uint32_t mask = (1u << perm.half_bits) - 1;
 
@@ -61,7 +62,7 @@ __device__ __forceinline__ uint32_t permute(Permutation perm, uint32_t i)
 
 		for (int round = 0; round < 4; round++)
 		{
-			const uint32_t new_right = left ^ (mix(right ^ perm.keys[round]) & mask);
+			const uint32_t new_right = left ^ (mix(right ^ perm.keys[round] ^ mix(salt)) & mask);
 			left = right;
 			right = new_right;
 		}
@@ -101,21 +102,46 @@ __device__ __forceinline__ long long get_color_difference(ushort4 pixel, Lab oth
 	return l * l + a * a + b * b;
 }
 
-__global__ void swap_kernel(ushort4 *pixels, const uint4 *neighbor_totals, const int *normal_to_opaque_index_lut, Permutation perm, int pair_count, int width, int height, int kernel_radius, unsigned long long *swaps)
+__global__ void swap_kernel(ushort4 *pixels, const uint4 *neighbor_totals, const int *normal_to_opaque_index_lut, Permutation perm, int pair_count, int width, int height, int kernel_radius, int tile_size, unsigned long long *swaps)
 {
 	const int thread = blockIdx.x * blockDim.x + threadIdx.x;
 	bool swapped = false;
 
-	if (thread < pair_count)
+	bool valid = thread < pair_count;
+	uint32_t i1 = 0;
+	uint32_t i2 = 1;
+
+	if (valid && tile_size > 0)
 	{
-		uint32_t i1 = permute(perm, 2 * thread);
-		uint32_t i2 = permute(perm, 2 * thread + 1);
+		// The cheat mode: the pairs are the consecutive elements of a permutation of the tile they are in
+		const int pairs_per_tile = tile_size * tile_size / 2;
+		const int tile = thread / pairs_per_tile;
+		const int tiles_x = (width + tile_size - 1) / tile_size;
+		const uint32_t local1 = permute(perm, 2 * (thread % pairs_per_tile), tile);
+		const uint32_t local2 = permute(perm, 2 * (thread % pairs_per_tile) + 1, tile);
+		const int x1 = (tile % tiles_x) * tile_size + local1 % tile_size;
+		const int y1 = (tile / tiles_x) * tile_size + local1 / tile_size;
+		const int x2 = (tile % tiles_x) * tile_size + local2 % tile_size;
+		const int y2 = (tile / tiles_x) * tile_size + local2 / tile_size;
+		// The tiles on the right and bottom edges can stick out of the image
+		valid = x1 < width && y1 < height && x2 < width && y2 < height;
+		i1 = y1 * width + x1;
+		i2 = y2 * width + x2;
+	}
+	else if (valid)
+	{
+		i1 = permute(perm, 2 * thread);
+		i2 = permute(perm, 2 * thread + 1);
 
 		if (normal_to_opaque_index_lut)
 		{
 			i1 = normal_to_opaque_index_lut[i1];
 			i2 = normal_to_opaque_index_lut[i2];
 		}
+	}
+
+	if (valid)
+	{
 
 		const ushort4 pixel1 = pixels[i1];
 		const ushort4 pixel2 = pixels[i2];
@@ -260,9 +286,22 @@ public:
 		  kernel_radius(problem.kernel_radius),
 		  pair_count(problem.pair_count),
 		  opaque_pixel_count(problem.opaque_pixel_count),
+		  tile_size(problem.args.cheat_tile_size),
 		  rng(seed)
 	{
 		check_totals_fit_in_32_bits();
+
+		if (tile_size > 0)
+		{
+			if (problem.transparent || tile_size % 2 != 0)
+			{
+				std::cerr << "--cheat-tile-size needs an even size and an image without transparency" << std::endl;
+				exit(EXIT_FAILURE);
+			}
+			const int tiles = ((width + tile_size - 1) / tile_size) * ((height + tile_size - 1) / tile_size);
+			pair_count = tiles * (tile_size * tile_size / 2);
+			std::cout << "CHEAT MODE: only swapping pixels within " << tile_size << "x" << tile_size << " tiles" << std::endl;
+		}
 
 		const size_t pixel_count = static_cast<size_t>(width) * height;
 
@@ -312,7 +351,7 @@ public:
 	void step() override
 	{
 		Permutation perm;
-		perm.n = opaque_pixel_count;
+		perm.n = tile_size > 0 ? tile_size * tile_size : opaque_pixel_count;
 		int bits = 1;
 		while ((1ull << bits) < perm.n)
 		{
@@ -326,7 +365,7 @@ public:
 
 		CUDA_CHECK(cudaMemset(d_swaps, 0, sizeof(unsigned long long)));
 
-		swap_kernel<<<get_block_count(pair_count), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, d_normal_to_opaque_index_lut, perm, pair_count, width, height, kernel_radius, d_swaps);
+		swap_kernel<<<get_block_count(pair_count), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, d_normal_to_opaque_index_lut, perm, pair_count, width, height, kernel_radius, tile_size, d_swaps);
 		CUDA_CHECK(cudaGetLastError());
 
 		calculate_neighbor_totals();
@@ -377,6 +416,7 @@ private:
 	int kernel_radius;
 	int pair_count;
 	int opaque_pixel_count;
+	int tile_size;
 	std::mt19937 rng;
 
 	ushort4 *d_pixels = nullptr;
