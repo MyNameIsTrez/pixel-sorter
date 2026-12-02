@@ -535,6 +535,8 @@ Seed 2, last stage only (radius 128, 510 s) from the saved image after the 512 a
 
 The palette input's temperature was too hot for this one. The best gain is about 1%, from one seed.
 
+Image size is part of the configuration (user, 2026-12-02): a different ranking at a small size is a result about that size. Tune at 1024, 2048 and 4096, see whether the best settings move smoothly with size, and fit that trend. Radius relative to image size and the cache fit both change with size.
+
 ## Idea: other acceptance and cooling curves (prompted by the user, 2026-12-02, not tried)
 
 The current rule accepts a swap that is worse by d with probability exp(-d / temperature) (Metropolis, drawn as a random threshold). Nothing known to us says that is best for a run of limited length. Try: heat bath (logistic) acceptance, threshold accepting (hard cutoff at the temperature), a curve fitted to data, and cooling shapes other than exponential halving.
