@@ -343,6 +343,20 @@ That is at least 6.9 ms at peak bandwidth against 13 ms measured, so about half 
 
 Lead from the table: a record is 32 bytes but uses 20 (`totals.w` and 8 bytes of padding are idle). Packing the three totals into 64 bits with a larger shift would allow 16 byte records and save about 270 MB of vertical pass writes per step (15%). It should not speed up the unpaired swap kernel's loads, which fetch a 32 byte sector per pixel either way.
 
+## Annealing and a finer shrink on large to small (2026-12-02)
+
+120 s runs at 4096x4096, scored at radius 128, seeds 1 / 2. All start with 6 s at radius 512. Annealing applies to the 114 s at radius 128, temperature half life 7e9 attempts (`--cuda-anneal-temperature`).
+
+| run | score |
+| --- | --- |
+| then 128 (baseline) | 26.33 / 26.31 |
+| annealing from 250000 | 26.07 / 26.01 |
+| annealing from 1000000 | 25.90 / 25.93 |
+| annealing from 4000000 | 26.41 / 26.48 |
+| 384 for 6 s, 256 for 8 s, 192 for 10 s, then 128 for 90 s | 26.34 / 26.32 |
+
+Annealing adds about 1.5% on both seeds, far less than the 29% it gave over greedy at a single radius (radius 100, 1080x2340), which fits both addressing the same layout problem (not tested). Five radius steps change nothing at 120 s; they also give up 24 s of radius 128 time, so this does not settle the longer runs where three steps beat two by about 1%.
+
 ## Planned investigations (as of 2026-12-02)
 
 None of these have results yet. Expected effects are guesses.
