@@ -86,6 +86,14 @@ Run the sorter with `-n` to keep every saved frame, convert the frames with `bui
 ffmpeg -framerate 1 -i output/elephant_%04d.png -crf 0 -s 1024x662 -sws_flags neighbor -r 30 output/output.webm
 ```
 
+## Kernel radius
+
+The CUDA sorter on a 4096x4096 image with kernel radius 8, 64 and 512, each judged with its own radius, so the three scores are not comparable with each other.
+
+![Score over time for radius 8, 64 and 512](media/radius.svg)
+
+Radius 512 levels off within about 100 s, while radius 8 and 64 are still improving after 600 s. Judged at radius 8 or 64, the image sorted with radius 512 is nevertheless the best of the three, because it forms one global layout instead of many patches. Details are in `RESEARCH.md`.
+
 ## Color spaces
 
 The same 1024x1024 image of random RGB colors, sorted for 60 s with kernel radius 32 while comparing colors in three color spaces. Each result contains exactly the pixels of [the input](media/noise.png). Made with `tools/colorspace.py`.

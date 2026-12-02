@@ -256,17 +256,40 @@ The sorter decides a swap as if the neighborhood averages stayed fixed. To first
 
 The two tables used different step sizes and counts of attempts, so compare only within them. From noise, the judge-exact rule is much worse. As a polish it is about 1.7% better per attempt, while needing extra box filter passes per step, so it was not implemented. Likely cause of the first result (not tested): for smooth structure `I - K` is small, and the exact gradient applies it twice, so the push on large-scale layout is far weaker.
 
+## Judge radius 8, 64 and 512, and shrinking the radius from large to small (2026-12-02)
+
+Greedy CUDA sorter from noise, 4096x4096, seed 1, 600 s each, judged with its own radius (`media/radius.svg`).
+
+| radius | final score | within 10% of it | within 5% | within 1% |
+| --- | --- | --- | --- | --- |
+| 8 | 31.3 | 336 s | 446 s | 565 s |
+| 64 | 30.9 | 251 s | 396 s | 552 s |
+| 512 | 116.2 | 18 s | 28 s | 93 s |
+
+Radii 8 and 64 had not levelled off, so their "within" times only describe this 600 s run.
+
+Every final image judged at several radii (rows are what it was sorted with):
+
+| sorted with | at 8 | at 64 | at 128 | at 512 |
+| --- | --- | --- | --- | --- |
+| 8 | 31.3 | 886.6 | 1544.8 | 1813.3 |
+| 64 | 8.6 | 30.9 | 68.6 | 832.6 |
+| 512 | 4.3 | 18.7 | 35.9 | 116.2 |
+
+The radius 512 sort beats the radius 8 and 64 sorts even at their own radius. Its image is one smooth global layout; the others have many separate patches (radius 8 is still speckle). So scores at different radii do not rank sorts: a high level at radius 512 mostly reflects how much any smooth layout differs from so wide an average (not tested separately). The row sums are shifted by 4 bits at radius 512, which is too little precision loss to matter.
+
+**Large to small.** Radius 512 for 120 s, then radius 128 for 480 s (greedy, the second run started from the first one's frame): **25.5** at radius 128 after 600 s. For comparison at radius 128: greedy from noise 36.8 after 1190 s, multiresolution 26.3 after 1208 s, growing radius 1 to 128 52.5 after 1685 s. This is the best result so far, in half the time. One seed. Not yet tried: shorter first stages, more steps (512, 256, 128), annealing, and combining it with multiresolution.
+
 ## Planned investigations (as of 2026-12-02)
 
 None of these have results yet. Expected effects are guesses.
 
-**Running now:** how the judge's kernel radius (8, 64, 512) affects the time to level off and the level reached, for a README graph.
+**Large to small radius (do first):** several seeds, shorter radius 512 stage, 512, 256, 128, with annealing, and on top of multiresolution.
 
 **Multiresolution settings.** The current values are first guesses: shrink factor 4, one small level, 5e10 small-image swaps, small-image temperature 1.6e7 (carried over from a full-size sweep at radius 100), greedy refinement. Vary one at a time: factors 2, 4, 8, 16, then temperature and swap count, then more levels. Screen with short refinements over several seeds, confirm winners at full length.
 
 **Why layout matters** (tests the explanation of the radius schedule result):
 - Run multiresolution with several small-image seeds. Does the final score follow the small image's score?
-- Reverse the radius schedule (512, then 128), scored at 128.
 
 **Compare against published methods (do early).** Run a blur-and-reassign sorter in the style of (Parallel) Linear Assignment Sorting, radius shrinking from large to small, on the same 4096x4096 image and score it with the judge. Until then it is unknown whether the swap sorter is good compared with published work.
 

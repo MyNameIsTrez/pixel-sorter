@@ -128,11 +128,16 @@ def render(series, x_key, y_max, target, hlines=(), log=False):
         out.append(f'<line class="target" x1="{LEFT}" x2="{LEFT + plot_w}" y1="{py(value):.1f}" y2="{py(value):.1f}"/>')
         out.append(f'<text x="{LEFT + plot_w - 6}" y="{py(value) - 6:.1f}" text-anchor="end">{label} ({value:.0f})</text>')
 
+    # Lines that end close together would get labels on top of each other, so the lower labels are pushed down
+    label_y, previous = {}, -math.inf
+    for label, points in sorted(series.items(), key=lambda item: py(item[1][-1][1])):
+        previous = label_y[label] = max(py(points[-1][1]) + 4, previous + 15)
+
     for cls, (label, points) in zip(CLASSES, series.items()):
         path = " ".join(f"{px(x):.1f},{py(y):.1f}" for x, y in points)
         out.append(f'<polyline class="line {cls}" points="{path}"/>')
-        end_x, end_y = points[-1]
-        out.append(f'<text class="l{cls[1:]}" x="{px(end_x) + 8:.1f}" y="{py(end_y) + 4:.1f}" font-weight="600">{label}</text>')
+        end_x = points[-1][0]
+        out.append(f'<text class="l{cls[1:]}" x="{px(end_x) + 8:.1f}" y="{label_y[label]:.1f}" font-weight="600">{label}</text>')
 
     out.append("</svg>")
     return "\n".join(out) + "\n"
@@ -169,6 +174,10 @@ def main():
         series[label] = [(0.0, input_score)] + [(float(frame[args.x]), score) for frame, score in zip(frames, scores)]
 
         print(f"{label}: {input_score:.1f} -> {scores[-1]:.1f} after {frames[-1][args.x]} {args.x}")
+        for percent in (10, 5, 1):
+            # None only if no frame is that close, which can't happen since the last frame is the final score
+            reached = time_to_target(series[label], scores[-1] * (1 + percent / 100))
+            print(f"{label}: within {percent}% of its final score after {reached:.1f} {args.x}")
         if args.target is not None:
             reached = time_to_target(series[label], args.target)
             if reached is None:
