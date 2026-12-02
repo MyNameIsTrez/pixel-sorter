@@ -413,6 +413,11 @@ Proposed move to test (the subagent's derivation, not verified): take a group of
 
 **Is it NP-hard?** (suspicion of the repo owner, unproven). The objective is a quadratic function minimized over permutations, a special case of quadratic assignment. Quadratic assignment being NP-hard says nothing about this special case, which needs its own reduction with the box kernel on a grid and arbitrary colors as input. With only two colors an instance is just width, height, radius and a count, polynomially many per image size, so by Mahaney's theorem (from memory) that case cannot be NP-hard unless P = NP. Hardness would have to come from the variety of colors, so a reduction from a number partitioning problem is the first thing to try.
 
+**Curve fitting instead of guessing values** (suggested by the repo owner). Schedule settings (stage lengths, temperature, half life) are guessed so far.
+- Record score against attempted swaps for each stage and fit `floor + a * t^-b` (compare other forms by their residuals and by predicting held out later points).
+- Choose when to shrink the radius from curves of the final-radius score: switch where staying lowers it more slowly than switching would. The score at the current radius is not the right signal.
+- Fit score against one setting from a few runs (a parabola in log temperature gives the best temperature), then run the predicted best to check it. With seed spread, report the uncertainty of the optimum, not only its value.
+
 **Judge and sorter objective.** The scoring function may be changed freely.
 - Several radii scored together (try first).
 - Kernel weights falling off with distance (Gaussian-like, by repeated box passes), round and diamond shapes.
