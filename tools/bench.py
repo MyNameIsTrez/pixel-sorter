@@ -25,7 +25,7 @@ def main():
     parser.add_argument("--input", default="input_npy/1080x2340_palette.npy")
     parser.add_argument("--seconds", type=float, default=60)
     parser.add_argument("--save-seconds", type=float, default=2, help="How often a frame is saved and later judged (default: 2)")
-    parser.add_argument("--kernel-radius", type=int, default=100)
+    parser.add_argument("--kernel-radius", type=int, default=128)
     parser.add_argument("--target", type=float, help="Also report how long the sorter took to get below this score")
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--log", action="store_true", help="Plot with logarithmic axes")

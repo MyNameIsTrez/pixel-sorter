@@ -25,6 +25,7 @@ Find the fastest way to reach the lowest judge score on huge images. Anything go
 - Run-to-run spread is 1.3 to 3.5% (sorter seed and noise seed). A difference under about 5% from one run means nothing: average several seeds.
 - The laptop is deliberately on power saver. Compare timings only within one session.
 - Work exclusively with a 4096x4096 palette image (`python tools/generate_input.py palette 4096 4096`, then `build/pixel-convert`) for measurements and comparisons. It stays big enough as long as the best method takes more than 10 s to get within 1% of its final score; only then move to a larger image.
+- Use kernel radius 128 (the default) for measurements from 2026-12-02 on. Scores at radius 100 are not comparable with it.
 - **Profile before reading SASS.** Use Nsight Compute: `ncu --set full -o report --launch-skip 6 --launch-count 3 build/pixel-sorter-cuda in.npy out.npy -k 100 --max-attempted-swaps 100000000`. Read `report.ncu-repz` with `ncu --import`. It needs the `nsight-compute` package and `options nvidia NVreg_RestrictProfilingToAdminUsers=0` in `/etc/modprobe.d` (and a reboot). Only then read SASS (`cuobjdump -sass -fun <mangled name> build/CMakeFiles/cuda_sorter.dir/src/cuda/cuda_sorter.cu.o`) for the lines behind the dominant stall. Earlier SASS-first reading of `swap_kernel` pointed at divisions that the profile showed to be irrelevant.
 - The swap kernel is latency bound on scattered loads and the vertical pass is DRAM bound, so fewer bytes and better coalescing beat arithmetic savings.
 

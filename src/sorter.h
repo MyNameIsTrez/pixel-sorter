@@ -34,6 +34,8 @@ public:
 	// The current state of the image; a GPU backend copies it back to the host here
 	virtual const std::vector<uint16_t> &get_pixels() = 0;
 
+	// Set by a backend that has nothing left to do
+	bool done = false;
 	uint64_t swaps = 0;
 	uint64_t attempted_swaps = 0;
 };

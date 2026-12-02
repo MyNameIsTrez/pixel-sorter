@@ -5,7 +5,7 @@
 #include <iostream>
 
 Args::Args(int argc, char *argv[])
-	: seconds_between_prints(1), seconds_between_saves(10), kernel_radius(100), no_overwriting_output(false), saved_image_leading_zero_count(4), has_seed(false), seed(0), cheat_tile_size(0), cuda_swap_passes(1), cuda_block_pairing(0), cuda_anneal_temperature(0), cuda_anneal_half_life(0), max_attempted_swaps(0), input_npy_path(), output_npy_path()
+	: seconds_between_prints(1), seconds_between_saves(10), kernel_radius(128), no_overwriting_output(false), saved_image_leading_zero_count(4), has_seed(false), seed(0), cheat_tile_size(0), cuda_swap_passes(1), cuda_block_pairing(0), cuda_radius_schedule(), plateau_percent(1), plateau_seconds(10), cuda_anneal_temperature(0), cuda_anneal_half_life(0), max_attempted_swaps(0), input_npy_path(), output_npy_path()
 {
 	int c;
 
@@ -27,6 +27,9 @@ Args::Args(int argc, char *argv[])
 			{"cuda-block-pairing", required_argument, 0, 'b'},
 			{"cuda-anneal-temperature", required_argument, 0, 'T'},
 			{"cuda-anneal-half-life", required_argument, 0, 'H'},
+			{"cuda-radius-schedule", required_argument, 0, 'R'},
+			{"plateau-percent", required_argument, 0, 'P'},
+			{"plateau-seconds", required_argument, 0, 'S'},
 			{"max-attempted-swaps", required_argument, 0, 'a'},
 			{0, 0, 0, 0}};
 
@@ -70,6 +73,18 @@ Args::Args(int argc, char *argv[])
 
 		case 'u':
 			cuda_swap_passes = std::stoi(optarg);
+			break;
+
+		case 'R':
+			cuda_radius_schedule = optarg;
+			break;
+
+		case 'P':
+			plateau_percent = std::stod(optarg);
+			break;
+
+		case 'S':
+			plateau_seconds = std::stod(optarg);
 			break;
 
 		case 'T':
@@ -131,7 +146,7 @@ void Args::print_help(char *program_name)
 		   "  -s SECONDS_BETWEEN_SAVES, --seconds-between-saves SECONDS_BETWEEN_SAVES\n"
 		   "                        How often the current output image gets saved (default: 10)\n"
 		   "  -k KERNEL_RADIUS, --kernel-radius KERNEL_RADIUS\n"
-		   "                        The radius of neighbors that get compared against the current pixel's color; a higher radius means better sorting, but is quadratically slower (default: 100)\n"
+		   "                        The radius of neighbors that get compared against the current pixel's color; a higher radius means better sorting, but is quadratically slower (default: 128)\n"
 		   "  -n, --no-overwriting-output\n"
 		   "                        Save all output images, instead of the default behavior of overwriting (default: False)\n"
 		   "  -z SAVED_IMAGE_LEADING_ZERO_COUNT, --saved-image-leading-zero-count SAVED_IMAGE_LEADING_ZERO_COUNT\n"
@@ -145,6 +160,8 @@ void Args::print_help(char *program_name)
 		   "                        CUDA only, how many batches of swaps are done between recalculating the neighbor totals, which is faster but staler the higher it is (default: 1)\n"
 		   "  --cuda-anneal-temperature T, --cuda-anneal-half-life ATTEMPTS\n"
 		   "                        CUDA only, accept a worsening swap with probability exp(-worsening / T), where T starts at the given value (in stored units squared, try 4e6) and halves every ATTEMPTS attempted swaps (try about a tenth of the total attempts); the sorter is greedy when T is 0 (default: 0, see RESEARCH.md)\n"
+		   "  --cuda-radius-schedule R1,R2,...\n"
+		   "                        CUDA only, sort with kernel radius R1, then R2 and so on, overriding --kernel-radius; the next radius starts once the score at the current one improved by less than --plateau-percent (default: 1) over the last --plateau-seconds (default: 10), though not before the stage lowered it by a tenth (or ran for ten of those windows), and the sorter exits after the last one\n"
 		   "  --cuda-block-pairing RUN\n"
 		   "                        CUDA only, pair runs of RUN (0, or a power of two up to 32) consecutive pixels with a random other run, rotated by a random amount, instead of pairing single random pixels, which fills whole memory sectors (default: 0, off, see RESEARCH.md)\n";
 }

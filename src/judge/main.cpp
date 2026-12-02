@@ -47,7 +47,7 @@ static double score(const std::filesystem::path &npy_path, int kernel_radius)
 
 int main(int argc, char *argv[])
 {
-	int kernel_radius = 100;
+	int kernel_radius = 128;
 	const char *reference_path = nullptr;
 	std::vector<const char *> paths;
 
@@ -73,7 +73,7 @@ int main(int argc, char *argv[])
 	{
 		std::cerr << "Usage: " << argv[0] << " [--kernel-radius KERNEL_RADIUS] [--reference REFERENCE_NPY] npy_path...\n\n"
 				  << "Prints one 'npy_path,score' line per file; lower scores mean a better sorted image.\n"
-				  << "Compare scores only when they were calculated with the same kernel radius (default: 100).\n"
+				  << "Compare scores only when they were calculated with the same kernel radius (default: 128).\n"
 				  << "With --reference, it fails unless every file has exactly the pixels of the reference, the same number of times.\n";
 		return EXIT_FAILURE;
 	}

@@ -13,9 +13,12 @@
 #include <algorithm>
 #include <cub/block/block_scan.cuh>
 #include <cmath>
+#include <chrono>
 #include <cstdlib>
 #include <iostream>
 #include <random>
+#include <sstream>
+#include <string>
 
 #define CUDA_CHECK(call)                                                                                 \
 	do                                                                                                   \
@@ -87,13 +90,14 @@ struct Lab
 	int b;
 };
 
-__device__ __forceinline__ Lab get_neighbor_average(uint4 total, int count)
+__device__ __forceinline__ Lab get_neighbor_average(uint4 total, int count, int shift)
 {
-	// The totals are a quarter of the real ones, see pack_sums()
+	// The totals are the real ones divided by 2^shift, see pack_sums()
+	const float scale = static_cast<float>(1u << shift);
 	const float c = static_cast<float>(count);
-	return {static_cast<uint16_t>(static_cast<float>(total.x << 2) / c),
-			static_cast<uint16_t>(static_cast<float>(total.y << 2) / c),
-			static_cast<uint16_t>(static_cast<float>(total.z << 2) / c)};
+	return {static_cast<uint16_t>(static_cast<float>(total.x) * scale / c),
+			static_cast<uint16_t>(static_cast<float>(total.y) * scale / c),
+			static_cast<uint16_t>(static_cast<float>(total.z) * scale / c)};
 }
 
 // Integers are exact here, unlike floats, and make the same decisions as the CPU backend's doubles
@@ -114,7 +118,7 @@ struct __align__(32) Record
 	uint2 padding;
 };
 
-__global__ void swap_kernel(ushort4 *pixels, const Record *records, const int *normal_to_opaque_index_lut, Permutation perm, int pair_count, int width, int height, int kernel_radius, int tile_size, int block_pairing, int opaque_count, float temperature, unsigned long long *swaps)
+__global__ void swap_kernel(ushort4 *pixels, const Record *records, const int *normal_to_opaque_index_lut, Permutation perm, int pair_count, int width, int height, int kernel_radius, int shift, int tile_size, int block_pairing, int opaque_count, float temperature, unsigned long long *swaps)
 {
 	const int thread = blockIdx.x * blockDim.x + threadIdx.x;
 	bool swapped = false;
@@ -179,8 +183,8 @@ __global__ void swap_kernel(ushort4 *pixels, const Record *records, const int *n
 		const ushort4 pixel1 = record1.pixel;
 		const ushort4 pixel2 = record2.pixel;
 
-		const Lab average1 = get_neighbor_average(record1.totals, neighbor_count(i1 % width, i1 / width, width, height, kernel_radius));
-		const Lab average2 = get_neighbor_average(record2.totals, neighbor_count(i2 % width, i2 / width, width, height, kernel_radius));
+		const Lab average1 = get_neighbor_average(record1.totals, neighbor_count(i1 % width, i1 / width, width, height, kernel_radius), shift);
+		const Lab average2 = get_neighbor_average(record2.totals, neighbor_count(i2 % width, i2 / width, width, height, kernel_radius), shift);
 
 		const long long score_difference =
 			-get_color_difference(pixel1, average1) + get_color_difference(pixel2, average1) +
@@ -210,11 +214,29 @@ __global__ void swap_kernel(ushort4 *pixels, const Record *records, const int *n
 	}
 }
 
+// The sum over the opaque pixels of the squared color difference with the neighbor average, which is what the swaps
+// lower; it is only used to notice when the sorter stopped improving
+__global__ void score_kernel(const Record *records, int width, int height, int kernel_radius, int shift, unsigned long long *sum)
+{
+	const int threads = gridDim.x * blockDim.x;
+	const int pixel_count = width * height;
+	unsigned long long local = 0;
+	for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < pixel_count; i += threads)
+	{
+		const Record record = records[i];
+		if (record.pixel.w != 0)
+		{
+			local += get_color_difference(record.pixel, get_neighbor_average(record.totals, neighbor_count(i % width, i / width, width, height, kernel_radius), shift));
+		}
+	}
+	atomicAdd(sum, local);
+}
+
 // The horizontal sums go through memory in 64 bits instead of 128: three 21 bit fields, each the sum divided by
 // 4 (rounded down), which loses less than a thousandth of a color unit once averaged over the neighbors
-__device__ __forceinline__ uint2 pack_sums(uint32_t l, uint32_t a, uint32_t b)
+__device__ __forceinline__ uint2 pack_sums(uint32_t l, uint32_t a, uint32_t b, int shift)
 {
-	const unsigned long long packed = static_cast<unsigned long long>(l >> 2) | (static_cast<unsigned long long>(a >> 2) << 21) | (static_cast<unsigned long long>(b >> 2) << 42);
+	const unsigned long long packed = static_cast<unsigned long long>(l >> shift) | (static_cast<unsigned long long>(a >> shift) << 21) | (static_cast<unsigned long long>(b >> shift) << 42);
 	return make_uint2(static_cast<uint32_t>(packed), static_cast<uint32_t>(packed >> 32));
 }
 
@@ -233,7 +255,7 @@ static const int SCAN_ITEMS = 8;
 static const int SCAN_WINDOW = SCAN_THREADS * SCAN_ITEMS;
 static const int SCAN_SLOTS = SCAN_WINDOW + SCAN_WINDOW / SCAN_ITEMS;
 
-__global__ void __launch_bounds__(SCAN_THREADS) horizontal_pass(const ushort4 *pixels, uint2 *out, int width, int kernel_radius)
+__global__ void __launch_bounds__(SCAN_THREADS) horizontal_pass(const ushort4 *pixels, uint2 *out, int width, int kernel_radius, int shift)
 {
 	__shared__ union
 	{
@@ -312,7 +334,7 @@ __global__ void __launch_bounds__(SCAN_THREADS) horizontal_pass(const ushort4 *p
 		out[static_cast<size_t>(row) * width + x] = pack_sums(
 			shared.prefix.l[last_slot] - (has_before ? shared.prefix.l[before_slot] : 0),
 			shared.prefix.a[last_slot] - (has_before ? shared.prefix.a[before_slot] : 0),
-			shared.prefix.b[last_slot] - (has_before ? shared.prefix.b[before_slot] : 0));
+			shared.prefix.b[last_slot] - (has_before ? shared.prefix.b[before_slot] : 0), shift);
 	}
 }
 
@@ -393,7 +415,24 @@ public:
 		  block_pairing(problem.args.cuda_block_pairing),
 		  rng(seed)
 	{
+		// The schedule's radii replace the kernel radius
+		std::stringstream radii(problem.args.cuda_radius_schedule);
+		for (std::string radius; std::getline(radii, radius, ',');)
+		{
+			schedule.push_back(std::min(std::stoi(radius), std::max(width, height) - 1));
+		}
+		if (!schedule.empty())
+		{
+			// The largest one has to fit
+			kernel_radius = *std::max_element(schedule.begin(), schedule.end());
+		}
+		plateau_percent = problem.args.plateau_percent;
+		plateau_seconds = problem.args.plateau_seconds;
 		check_totals_fit_in_32_bits();
+		if (!schedule.empty())
+		{
+			kernel_radius = schedule.front();
+		}
 
 		if (block_pairing && (block_pairing < 2 || block_pairing > 32 || (block_pairing & (block_pairing - 1)) != 0))
 		{
@@ -494,7 +533,7 @@ public:
 				key = rng();
 			}
 
-			swap_kernel<<<get_block_count(pair_count), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, d_normal_to_opaque_index_lut, perm, pair_count, width, height, kernel_radius, tile_size, block_pairing, opaque_pixel_count, current_temperature(), d_swaps);
+			swap_kernel<<<get_block_count(pair_count), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, d_normal_to_opaque_index_lut, perm, pair_count, width, height, kernel_radius, sum_shift, tile_size, block_pairing, opaque_pixel_count, current_temperature(), d_swaps);
 			CUDA_CHECK(cudaGetLastError());
 		}
 
@@ -506,6 +545,11 @@ public:
 
 		swaps += step_swaps;
 		attempted_swaps += static_cast<uint64_t>(pair_count) * swap_passes;
+
+		if (!schedule.empty())
+		{
+			follow_schedule();
+		}
 	}
 
 	const std::vector<uint16_t> &get_pixels() override
@@ -515,17 +559,82 @@ public:
 	}
 
 private:
+	double score()
+	{
+		unsigned long long sum = 0;
+		CUDA_CHECK(cudaMemset(d_swaps, 0, sizeof(sum)));
+		score_kernel<<<256, BLOCK_SIZE>>>(d_neighbor_totals, width, height, kernel_radius, sum_shift, d_swaps);
+		CUDA_CHECK(cudaGetLastError());
+		CUDA_CHECK(cudaMemcpy(&sum, d_swaps, sizeof(sum), cudaMemcpyDeviceToHost));
+		// One Lab unit is 82 stored units
+		return static_cast<double>(sum) / (82.0 * 82.0) / opaque_pixel_count;
+	}
+
+	// Measures the score once a second, and moves on to the next radius when it plateaued
+	void follow_schedule()
+	{
+		const auto now = std::chrono::steady_clock::now();
+		if (history.empty())
+		{
+			schedule_start = stage_start = now;
+		}
+		else if (std::chrono::duration<double>(now - stage_start).count() < history.back().first + 1)
+		{
+			return;
+		}
+		const double seconds = std::chrono::duration<double>(now - stage_start).count();
+		const double current = score();
+		history.emplace_back(seconds, current);
+
+		// The newest measurement that is at least a plateau window old
+		double before = -1;
+		for (const auto &measurement : history)
+		{
+			if (measurement.first <= seconds - plateau_seconds)
+			{
+				before = measurement.second;
+			}
+		}
+		// The score barely moves for a while after the radius changes, before structure of the new size forms, which isn't
+		// a plateau. So a stage has to lower its score by a tenth first, unless it still hasn't after ten windows.
+		const bool still_starting = current > 0.9 * history.front().second && seconds < 10 * plateau_seconds;
+		if (before < 0 || still_starting || before - current >= before * plateau_percent / 100)
+		{
+			return;
+		}
+
+		std::cout << "STAGE radius " << kernel_radius << ": plateaued after " << seconds << " s (total "
+				  << std::chrono::duration<double>(now - schedule_start).count() << " s, " << attempted_swaps
+				  << " attempted swaps), score at this radius " << current << std::endl;
+		history.clear();
+		if (++stage == schedule.size())
+		{
+			done = true;
+			return;
+		}
+		kernel_radius = schedule[stage];
+		calculate_neighbor_totals();
+		stage_start = std::chrono::steady_clock::now();
+		history.emplace_back(0.0, score());
+		std::cout << "STAGE radius " << kernel_radius << ": starts at score " << history.back().second << std::endl;
+	}
+
 	void check_totals_fit_in_32_bits()
 	{
 		const uint16_t max_value = *std::max_element(host_pixels.begin(), host_pixels.end());
-		const unsigned long long max_count = static_cast<unsigned long long>(std::min(width, 2 * kernel_radius + 1)) * std::min(height, 2 * kernel_radius + 1);
-
 		const unsigned long long max_row_count = std::min(width, 2 * kernel_radius + 1);
 
-		// The totals are 32 bits, and the row sums between the passes are 21 bits after dividing them by 4
-		if (max_count * max_value > 0xffffffffull || max_row_count * max_value >= (1ull << 23) || 2 * kernel_radius >= SCAN_WINDOW)
+		// The row sums between the passes are 21 bits after dividing them by 2^sum_shift, with a shift of 2 or more for
+		// large radii. The totals of up to 2047 such row sums then fit in 32 bits.
+		sum_shift = 2;
+		while ((max_row_count * max_value) >> sum_shift >= (1ull << 21))
 		{
-			std::cerr << "The CUDA backend stores neighbor totals in 32 bits and row sums in 23 bits, and the window of the row pass is 2048 wide, which a kernel radius of " << kernel_radius << " overflows; use a smaller one" << std::endl;
+			sum_shift++;
+		}
+
+		if (2 * kernel_radius >= SCAN_WINDOW)
+		{
+			std::cerr << "The window of the row pass of the CUDA backend is 2048 wide, which a kernel radius of " << kernel_radius << " doesn't fit in; use a smaller one" << std::endl;
 			exit(EXIT_FAILURE);
 		}
 	}
@@ -534,7 +643,7 @@ private:
 	{
 		const int outputs_per_block = SCAN_WINDOW - 2 * kernel_radius;
 		const dim3 horizontal_blocks((width + outputs_per_block - 1) / outputs_per_block, height);
-		horizontal_pass<<<horizontal_blocks, SCAN_THREADS>>>(d_pixels, d_totals_scratch, width, kernel_radius);
+		horizontal_pass<<<horizontal_blocks, SCAN_THREADS>>>(d_pixels, d_totals_scratch, width, kernel_radius, sum_shift);
 		CUDA_CHECK(cudaGetLastError());
 
 		const int vertical_chunk = get_chunk(height, width);
@@ -545,10 +654,19 @@ private:
 
 	double anneal_temperature;
 	double anneal_half_life;
+	std::vector<int> schedule;
+	size_t stage = 0;
+	double plateau_percent = 1;
+	double plateau_seconds = 10;
+	// The seconds since the start of the stage and the score then
+	std::vector<std::pair<double, double>> history;
+	std::chrono::steady_clock::time_point schedule_start;
+	std::chrono::steady_clock::time_point stage_start;
 	std::vector<uint16_t> host_pixels;
 	int width;
 	int height;
 	int kernel_radius;
+	int sum_shift = 2;
 	int pair_count;
 	int opaque_pixel_count;
 	int tile_size;

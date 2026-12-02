@@ -143,7 +143,7 @@ def main():
     parser.add_argument("runs", nargs="+", metavar="label=frames.csv")
     parser.add_argument("--input", required=True, help="The unsorted .npy that all runs started from, scored as the starting point")
     parser.add_argument("--output", required=True, help="The SVG path to write")
-    parser.add_argument("--kernel-radius", type=int, default=100, help="The judge's kernel radius, which is the same for all runs (default: 100)")
+    parser.add_argument("--kernel-radius", type=int, default=128, help="The judge's kernel radius, which is the same for all runs (default: 128)")
     parser.add_argument("--x", choices=["seconds", "attempted_swaps"], default="seconds")
     parser.add_argument("--target", type=float, help="Also report how long each run took to get a score below this (frames are interpolated)")
     parser.add_argument("--hline", action="append", default=[], metavar="label=value", help="Draw a dashed horizontal line, for example an asymptote; can be repeated")

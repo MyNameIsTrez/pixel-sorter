@@ -186,4 +186,27 @@ Four seeds on 4096x4096 stopped at 2.6e10 attempts scored 45.7, 49.2, 51.1 and 4
 ## Starting arrangements (experiments, 2026-12-02)
 
 - Colors in 3D Hilbert order laid along a 2D Hilbert curve (1080x2340): starts at 364, but only reaches 80.6 after 2e10 greedy attempts (57.4 from noise). Hypothesis: swapping single pixels can't rearrange the large-scale blocks it starts with.
-- Multiresolution: sort a quarter-size image (every 16th color, radius 25, annealed), upscale it bilinearly as a target map, assign the real pixels by matching Hilbert color order, then sort at full size. On 4096x4096 the small sort takes 66 s, the upscale 14 s, and the start scores 63.0; greedy refinement reaches 29.5 after 20 s and 22.2 after 193 s, against 35.6 for greedy from noise after 300 s. On 1080x2340 a ten times longer small sort improved the refined score from 54.9 to 52.9, and annealing the full-size refinement did not help. One seed, and the script is not in the repo yet.
+- Multiresolution: sort a quarter-size image (every 16th color, radius 25, annealed), upscale it bilinearly as a target map, assign the real pixels by matching Hilbert color order, then sort at full size. On 4096x4096 the small sort takes 66 s, the upscale 14 s, and the start scores 63.0; greedy refinement reaches 29.5 after 20 s and 22.2 after 193 s, against 35.6 for greedy from noise after 300 s. On 1080x2340 a ten times longer small sort improved the refined score from 54.9 to 52.9, and annealing the full-size refinement did not help. One seed, and `tools/multires.py` does the multiresolution pipeline (`tools/hilbert_start.py` was removed after the negative result).
+
+## Seed spread on 4096x4096 (2026-12-02, radius 100)
+
+Greedy, 1.3e11 attempts, seeds 1 to 4: 36.5, 38.0, 39.8, 37.2 (about 9% spread). The large image levels off much later but is not less noisy.
+
+## Gradually growing the kernel radius, 1 to 128 (2026-12-02)
+
+Hypothesis (from the repo owner): sorting with radius 1 until it stops improving, then 2, 4, ... 128, reaches a much lower score than the other methods. `--cuda-radius-schedule 1,2,4,8,16,32,64,128 --plateau-percent 1 --plateau-seconds 10` on 4096x4096, seed 1. A stage ended once the score at its radius improved by less than 1% over 10 s.
+
+| radius | stabilized after | score at that radius when it ended |
+| --- | --- | --- |
+| 1 | 128.7 s | 61.6 |
+| 2 | 286.7 s | 43.0 |
+| 4 | 214.8 s | 40.7 |
+| 8 | 10.0 s (false plateau) | 89.8 |
+| 16 | 221.6 s | 40.3 |
+| 32 | 10.1 s (false plateau) | 92.3 |
+| 64 | 161.6 s | 44.9 |
+| 128 | 155.9 s | 51.3 |
+
+Total 1189.5 s, final score at radius 128: 51.3. Baselines at radius 128: greedy from noise for the same 1190 s scores 36.8, multiresolution (1208 s) scores 26.3. So in this run the hypothesis did not hold. Caveats: one seed, and the stop rule ended the radius 8 and 32 stages during their slow start (the score barely moves for the first seconds after a radius change). The rule now also requires a stage to lower its score by a tenth (or to last ten windows); the rerun follows.
+
+Radius 512 now works on the CUDA backend: the row sums are shifted right by as many bits as the radius needs.

@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <string>
 
 class Args
 {
@@ -18,6 +19,9 @@ public:
 	int cheat_tile_size;
 	int cuda_swap_passes;
 	int cuda_block_pairing;
+	std::string cuda_radius_schedule;
+	double plateau_percent;
+	double plateau_seconds;
 	double cuda_anneal_temperature;
 	double cuda_anneal_half_life;
 	uint64_t max_attempted_swaps;
