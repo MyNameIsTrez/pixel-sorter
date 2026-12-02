@@ -559,6 +559,8 @@ The 2023 OpenCL code (commit 86033e6) weighted neighbors by 1 / (distance square
 
 The user's personal goal is highly sorted camera frames at 60 FPS, and 1024x1024 and 512x512 are interesting in themselves. Hypothesis (user): most optimizations that work small also work large, so experiment at about 10 s per run and confirm winners large. Next: the proxy settings at 1024 and 512, and the GPU's attempt rate at those sizes. Live use is another regime: about 48 attempts per pixel per frame at 512x512 (at 760 M attempts/s) against about 27,000 in the 600 s benchmark, and it can start from the previous frame's result.
 
+Plan for the small color sets (user's idea of every Nth color): interleave the channel bits (green, red, blue, highest first), take every Nth value in that order, and stretch each channel's levels to 0..255. Taking every Nth #RRGGBB number directly would only thin out blue. The 4096 file must stay byte identical; the 2048 proxy image will change. Then measure attempt rate and time to plateau at 128, 256, 512 and 1024, and pick a screening size that is still short of the plateau at 10 s.
+
 ## Idea: other acceptance and cooling curves (prompted by the user, 2026-12-02, not tried)
 
 The current rule accepts a swap that is worse by d with probability exp(-d / temperature) (Metropolis, drawn as a random threshold). Nothing known to us says that is best for a run of limited length. Try: heat bath (logistic) acceptance, threshold accepting (hard cutoff at the temperature), a curve fitted to data, and cooling shapes other than exponential halving.
