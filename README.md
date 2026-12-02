@@ -52,7 +52,7 @@ If installing the requirements fails, your Python version is probably too old or
 1. Generate `heart_rgb2lab.npy` by running `python rgb2lab.py input/heart.png input_npy/heart_rgb2lab.npy`
 2. Start sorting by running `python sort.py input_npy/heart_rgb2lab.npy output_npy/heart_rgb2lab.npy`
 
-The program will ask you which platform you want to use, and you can run `python extra/opencl_info.py` and `clinfo` to get a list of your available options.
+The program will ask you which platform you want to use, and you can run `python tools/opencl_info.py` and `clinfo` to get a list of your available options.
 
 If the program prints `pyopencl._cl.LogicError: clGetPlatformIDs failed: PLATFORM_NOT_FOUND_KHR`, it means you need to install OpenCL, which can be done with `sudo apt install pocl-opencl-icd`.
 
