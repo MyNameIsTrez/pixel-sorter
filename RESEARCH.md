@@ -363,6 +363,7 @@ Proposed move to test (the subagent's derivation, not verified): take a group of
 - The Feistel permutation with cycle walking is a bijection, so the pairs of one pass are disjoint and the histogram is kept without locks.
 - The 32-bit neighbor totals cannot overflow within the accepted radii.
 - Harder and more interesting: a lower bound on the score for a given histogram, which would say how far from optimal the best runs are. Start with two colors in one dimension.
+- Very hard: proving how to tune temperature and radius schedules. Known theory (from memory, check before relying on it): Hajek, "Cooling schedules for optimal annealing" (1988), shows logarithmic cooling reaches a global optimum if its constant is at least the depth of the worst local minimum, which says nothing about the best schedule for a few minutes of run time. A reachable start would be optimal schedules for a tiny exact case, computed numerically from the Markov chain before attempting any proof.
 
 **Judge and sorter objective.** The scoring function may be changed freely.
 - Several radii scored together (try first).
