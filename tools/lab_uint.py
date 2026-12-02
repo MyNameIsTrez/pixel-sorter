@@ -1,62 +1,51 @@
-# Verifies all_colors.png unsigned integer translation loses no information
+# Verifies that storing CIELAB as unsigned integers loses no information for any of the 256**3 RGB colors.
+# This justifies `precision_compensation` in rgb2lab.py and lab2rgb.py: 82 is the lowest value that works.
 
 import numpy as np
-from PIL import Image
 from skimage import color
+
+# "The L* values range from 0 to 100; the a* and b* values range from -128 to 127."
+# https://scikit-image.org/docs/stable/api/skimage.color.html#skimage.color.lab2rgb
+SIGNED_TO_UNSIGNED = 128
+
+# Unsigned integer precision loss compensation multiplier
+# 82 is the lowest integer value that works
+PRECISION_COMPENSATION = 82
+
+
+def round_trip_is_lossless(precision_compensation):
+    r, g = np.meshgrid(np.arange(256), np.arange(256), indexing="ij")
+    rg = np.stack([r, g], axis=-1).reshape(-1, 2)
+
+    # One slice of blue at a time, to keep memory usage low
+    for b in range(256):
+        rgb = np.column_stack([rg, np.full(len(rg), b)]).astype(np.float32)
+
+        lab = color.rgb2lab((rgb / 255).reshape(1, -1, 3))
+        lab = np.round((lab + SIGNED_TO_UNSIGNED) * precision_compensation)
+        lab = lab.astype(np.uint16).astype(np.float32)
+        lab = lab / precision_compensation - SIGNED_TO_UNSIGNED
+
+        round_tripped = np.round(color.lab2rgb(lab) * 255).reshape(-1, 3)
+
+        if not (round_tripped == rgb).all():
+            return False
+
+    return True
 
 
 def main():
-    # "The L* values range from 0 to 100; the a* and b* values range from -128 to 127."
-    # https://scikit-image.org/docs/stable/api/skimage.color.html#skimage.color.lab2rgb
-    signed_to_unsigned = 128
+    print(f"Checking {PRECISION_COMPENSATION}")
+    assert round_trip_is_lossless(
+        PRECISION_COMPENSATION
+    ), f"❌ {PRECISION_COMPENSATION} loses information!"
 
-    # Unsigned integer precision loss compensation multiplier
-    # 82 is the lowest integer value that works
-    precision_compensation = 82
+    print(f"Checking {PRECISION_COMPENSATION - 1}")
+    assert not round_trip_is_lossless(
+        PRECISION_COMPENSATION - 1
+    ), f"❌ {PRECISION_COMPENSATION - 1} is lossless, so {PRECISION_COMPENSATION} isn't the lowest!"
 
-    print("Loading input RGB image")
-    input_img = Image.open("input/all_colors.png").convert("RGBA")
-    pixels = np.array(input_img, dtype=np.float32)
-
-    print("/= 255")
-    # I do [:, :, :3] everywhere so only RGB is affected, and not a potential A
-    pixels[:, :, :3] /= 255
-
-    print("Running rgb2lab()")
-    pixels[:, :, :3] = color.rgb2lab(pixels[:, :, :3])
-
-    print("+= signed_to_unsigned")
-    pixels[:, :, :3] += signed_to_unsigned
-
-    print("*= precision_compensation")
-    pixels[:, :, :3] *= precision_compensation
-
-    print("Rounding to uint32")
-    pixels = np.round(pixels).astype(np.uint16)
-
-    print("pixels.astype(np.float32)")
-    pixels = pixels.astype(np.float32)
-
-    print("/= precision_compensation")
-    pixels[:, :, :3] /= precision_compensation
-
-    print("-= signed_to_unsigned")
-    pixels[:, :, :3] -= signed_to_unsigned
-
-    print("Running lab2rgb()")
-    pixels[:, :, :3] = color.lab2rgb(pixels[:, :, :3])
-
-    print("*= 255")
-    pixels[:, :, :3] *= 255
-
-    print("Rounding to uint8")
-    pixels = np.round(pixels).astype(np.uint8)
-
-    assert (
-        np.array(input_img, dtype=np.uint8) == pixels
-    ).all(), "❌ There was loss of information during the translation!"
-
-    print("🎉 There was no loss of information during the translation!")
+    print(f"🎉 {PRECISION_COMPENSATION} is the lowest lossless value!")
 
 
 if __name__ == "__main__":
