@@ -292,6 +292,22 @@ The radius 512 sort beats the radius 8 and 64 sorts even at their own radius. It
 - Self-organizing maps usually shrink the neighborhood radius exponentially. Idea: many geometric radius steps (or a continuous shrink) instead of one jump from 512 to 128.
 - Lam and Delosme's schedule and its modified form adjust annealing to hold a target acceptance rate. Specific-heat based schedules cool slowly where the energy fluctuates most. Idea: replace the hand-picked temperature and half-life. The target rates come from sequential annealing with small moves, so they may not carry over: here almost all attempted swaps are rejected.
 
+### Large to small, seeds 1 and 2
+
+4096x4096, 600 s in total, scored at radius 128 (seed 3 skipped since 1 and 2 agree).
+
+| run | seed 1 | seed 2 |
+| --- | --- | --- |
+| radius 512 for 30 s, then 128 | 25.25 | 25.23 |
+| radius 512 for 120 s, then 128 | 25.45 | 25.62 |
+| radius 128 only | 37.33 | 38.34 |
+
+Large to small lowers the score by a third. The length of the first stage hardly matters between 30 and 120 s.
+
+## Does CPU load disturb GPU runs? (2026-12-02)
+
+30 s CUDA runs, power saver, busy loops on other threads, three repeats: idle 19.1 to 19.5 billion attempted swaps, one busy thread 19.6 to 19.7, all 24 threads 17.1 to 17.6 (about 10% less). So single-threaded CPU work can run beside GPU experiments; all-core work can't.
+
 ## Planned investigations (as of 2026-12-02)
 
 None of these have results yet. Expected effects are guesses.
