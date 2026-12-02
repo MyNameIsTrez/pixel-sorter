@@ -11,6 +11,7 @@
 #include <cuda_runtime.h>
 
 #include <algorithm>
+#include <cub/block/block_scan.cuh>
 #include <cstdlib>
 #include <iostream>
 #include <random>
@@ -204,52 +205,94 @@ __device__ __forceinline__ uint3 unpack_sums(uint2 packed)
 	return make_uint3(static_cast<uint32_t>(p) & mask, static_cast<uint32_t>(p >> 21) & mask, static_cast<uint32_t>(p >> 42) & mask);
 }
 
-// Every thread slides a window along a chunk of a row. Neighboring threads are on neighboring rows.
-__global__ void horizontal_pass(const ushort4 *pixels, uint2 *out, int width, int height, int kernel_radius, int chunk)
+// One block computes the window sums of a stretch of one row, from a prefix sum of the pixels it loads coalesced
+// into shared memory. Every thread owns 8 consecutive pixels, and the shared memory is padded by one slot per 8 so
+// that those accesses don't hit the same banks.
+static const int SCAN_THREADS = 256;
+static const int SCAN_ITEMS = 8;
+static const int SCAN_WINDOW = SCAN_THREADS * SCAN_ITEMS;
+static const int SCAN_SLOTS = SCAN_WINDOW + SCAN_WINDOW / SCAN_ITEMS;
+
+__global__ void __launch_bounds__(SCAN_THREADS) horizontal_pass(const ushort4 *pixels, uint2 *out, int width, int kernel_radius)
 {
-	const int thread = blockIdx.x * blockDim.x + threadIdx.x;
-	const int chunks_per_row = (width + chunk - 1) / chunk;
-	if (thread >= height * chunks_per_row)
+	__shared__ union
 	{
-		return;
-	}
+		ushort4 pixels[SCAN_SLOTS];
+		struct
+		{
+			uint32_t l[SCAN_SLOTS];
+			uint32_t a[SCAN_SLOTS];
+			uint32_t b[SCAN_SLOTS];
+		} prefix;
+	} shared;
+	__shared__ typename cub::BlockScan<uint32_t, SCAN_THREADS>::TempStorage scan_storage;
 
-	const int row = thread % height;
-	const int x_start = (thread / height) * chunk;
-	const int x_end = min(x_start + chunk, width);
-
+	const int row = blockIdx.y;
+	const int outputs = SCAN_WINDOW - 2 * kernel_radius;
+	const int first_output = blockIdx.x * outputs;
 	const ushort4 *in_row = pixels + static_cast<size_t>(row) * width;
-	uint2 *out_row = out + static_cast<size_t>(row) * width;
 
-	uint32_t l = 0;
-	uint32_t a = 0;
-	uint32_t b = 0;
-	for (int x = max(0, x_start - kernel_radius); x <= min(width - 1, x_start + kernel_radius); x++)
+	// The window holds the pixels from kernel_radius before the first output to kernel_radius after the last one
+	for (int j = threadIdx.x; j < SCAN_WINDOW; j += SCAN_THREADS)
 	{
-		const ushort4 p = in_row[x];
-		l += p.x;
-		a += p.y;
-		b += p.z;
+		const int x = first_output - kernel_radius + j;
+		shared.pixels[j + j / SCAN_ITEMS] = (x >= 0 && x < width) ? in_row[x] : make_ushort4(0, 0, 0, 0);
 	}
+	__syncthreads();
 
-	for (int x = x_start; x < x_end; x++)
+	uint32_t l[SCAN_ITEMS];
+	uint32_t a[SCAN_ITEMS];
+	uint32_t b[SCAN_ITEMS];
+	uint32_t total_l = 0;
+	uint32_t total_a = 0;
+	uint32_t total_b = 0;
+	for (int i = 0; i < SCAN_ITEMS; i++)
 	{
-		out_row[x] = pack_sums(l, a, b);
+		const ushort4 p = shared.pixels[threadIdx.x * (SCAN_ITEMS + 1) + i];
+		total_l += p.x;
+		total_a += p.y;
+		total_b += p.z;
+		l[i] = total_l;
+		a[i] = total_a;
+		b[i] = total_b;
+	}
+	__syncthreads();
 
-		if (x + 1 + kernel_radius < width)
+	uint32_t offset_l;
+	uint32_t offset_a;
+	uint32_t offset_b;
+	cub::BlockScan<uint32_t, SCAN_THREADS>(scan_storage).ExclusiveSum(total_l, offset_l);
+	__syncthreads();
+	cub::BlockScan<uint32_t, SCAN_THREADS>(scan_storage).ExclusiveSum(total_a, offset_a);
+	__syncthreads();
+	cub::BlockScan<uint32_t, SCAN_THREADS>(scan_storage).ExclusiveSum(total_b, offset_b);
+
+	for (int i = 0; i < SCAN_ITEMS; i++)
+	{
+		const int slot = threadIdx.x * (SCAN_ITEMS + 1) + i;
+		shared.prefix.l[slot] = l[i] + offset_l;
+		shared.prefix.a[slot] = a[i] + offset_a;
+		shared.prefix.b[slot] = b[i] + offset_b;
+	}
+	__syncthreads();
+
+	// The sum for output k is the prefix up to its last pixel minus the prefix before its first pixel
+	for (int k = threadIdx.x; k < outputs; k += SCAN_THREADS)
+	{
+		const int x = first_output + k;
+		if (x >= width)
 		{
-			const ushort4 p = in_row[x + 1 + kernel_radius];
-			l += p.x;
-			a += p.y;
-			b += p.z;
+			break;
 		}
-		if (x - kernel_radius >= 0)
-		{
-			const ushort4 p = in_row[x - kernel_radius];
-			l -= p.x;
-			a -= p.y;
-			b -= p.z;
-		}
+
+		const int last = k + 2 * kernel_radius;
+		const int last_slot = last + last / SCAN_ITEMS;
+		const int before_slot = (k - 1) + (k - 1) / SCAN_ITEMS;
+		const bool has_before = k > 0;
+		out[static_cast<size_t>(row) * width + x] = pack_sums(
+			shared.prefix.l[last_slot] - (has_before ? shared.prefix.l[before_slot] : 0),
+			shared.prefix.a[last_slot] - (has_before ? shared.prefix.a[before_slot] : 0),
+			shared.prefix.b[last_slot] - (has_before ? shared.prefix.b[before_slot] : 0));
 	}
 }
 
@@ -439,18 +482,18 @@ private:
 		const unsigned long long max_row_count = std::min(width, 2 * kernel_radius + 1);
 
 		// The totals are 32 bits, and the row sums between the passes are 21 bits after dividing them by 4
-		if (max_count * max_value > 0xffffffffull || max_row_count * max_value >= (1ull << 23))
+		if (max_count * max_value > 0xffffffffull || max_row_count * max_value >= (1ull << 23) || 2 * kernel_radius >= SCAN_WINDOW)
 		{
-			std::cerr << "The CUDA backend stores neighbor totals in 32 bits and row sums in 23 bits, which a kernel radius of " << kernel_radius << " overflows; use a smaller one" << std::endl;
+			std::cerr << "The CUDA backend stores neighbor totals in 32 bits and row sums in 23 bits, and the window of the row pass is 2048 wide, which a kernel radius of " << kernel_radius << " overflows; use a smaller one" << std::endl;
 			exit(EXIT_FAILURE);
 		}
 	}
 
 	void calculate_neighbor_totals()
 	{
-		const int horizontal_chunk = get_chunk(width, height);
-		const int horizontal_threads = height * ((width + horizontal_chunk - 1) / horizontal_chunk);
-		horizontal_pass<<<get_block_count(horizontal_threads), BLOCK_SIZE>>>(d_pixels, d_totals_scratch, width, height, kernel_radius, horizontal_chunk);
+		const int outputs_per_block = SCAN_WINDOW - 2 * kernel_radius;
+		const dim3 horizontal_blocks((width + outputs_per_block - 1) / outputs_per_block, height);
+		horizontal_pass<<<horizontal_blocks, SCAN_THREADS>>>(d_pixels, d_totals_scratch, width, kernel_radius);
 		CUDA_CHECK(cudaGetLastError());
 
 		const int vertical_chunk = get_chunk(height, width);
