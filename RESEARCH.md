@@ -280,6 +280,12 @@ The radius 512 sort beats the radius 8 and 64 sorts even at their own radius. It
 
 **Large to small.** Radius 512 for 120 s, then radius 128 for 480 s (greedy, the second run started from the first one's frame): **25.5** at radius 128 after 600 s. For comparison at radius 128: greedy from noise 36.8 after 1190 s, multiresolution 26.3 after 1208 s, growing radius 1 to 128 52.5 after 1685 s. This is the best result so far, in half the time. One seed. Not yet tried: shorter first stages, more steps (512, 256, 128), annealing, and combining it with multiresolution.
 
+## Schedules from annealing, graduated optimization and self-organizing maps (2026-12-02, search results only, sources not read)
+
+- [Hazan et al., graduated optimization](https://arxiv.org/pdf/1503.03712) and [Mobahi and Fisher, continuation methods](https://people.csail.mit.edu/hmobahi/pubs/aaai_2015.pdf): theory of solving a smoothed objective first. Large to small radius is of this kind.
+- Self-organizing maps usually shrink the neighborhood radius exponentially. Idea: many geometric radius steps (or a continuous shrink) instead of one jump from 512 to 128.
+- Lam and Delosme's schedule and its modified form adjust annealing to hold a target acceptance rate. Specific-heat based schedules cool slowly where the energy fluctuates most. Idea: replace the hand-picked temperature and half-life. The target rates come from sequential annealing with small moves, so they may not carry over: here almost all attempted swaps are rejected.
+
 ## Planned investigations (as of 2026-12-02)
 
 None of these have results yet. Expected effects are guesses.
