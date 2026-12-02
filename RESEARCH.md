@@ -308,6 +308,10 @@ Large to small lowers the score by a third. The length of the first stage hardly
 
 30 s CUDA runs, power saver, busy loops on other threads, three repeats: idle 19.1 to 19.5 billion attempted swaps, one busy thread 19.6 to 19.7, all 24 threads 17.1 to 17.6 (about 10% less). So single-threaded CPU work can run beside GPU experiments; all-core work can't.
 
+## First C++ sorter profile (2026-12-02)
+
+`perf record -e cycles:u`, 40 s on 4096x4096, default radius, one thread: `get_neighbor_totals` 46%, `sort_minority` 17%, `should_swap` 13%, `sort_majority` 12%, `uniform_int_distribution` 8%.
+
 ## Planned investigations (as of 2026-12-02)
 
 None of these have results yet. Expected effects are guesses.
