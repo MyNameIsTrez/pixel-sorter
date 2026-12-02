@@ -74,3 +74,21 @@ Runs of 32 consecutive opaque pixels are paired through the Feistel permutation 
 | Judge score, 600x700 image with transparency, radius 20, 3e8 attempts, 6 seeds | mean 816 | mean 833 (inside the seed spread) |
 
 Quality per attempt is unchanged within the noise and the histogram check passes, so it is a pure speedup. The per-step time is now about 1.3 ms, of which the totals recompute (about 1.04 ms) is 78%. That is the next target.
+
+### Smaller row sums and a coalesced row pass
+
+1. The sums between the two passes are packed into 64 bits (three 21 bit fields, each the sum divided by 4), instead of 128. The precision lost is below a thousandth of a color unit after averaging. Judge scores at 5e9 attempts, seeds 1 to 3: 75.6, 74.8, 76.8 (before: 75.6, 74.9, 76.7). 2e9 attempts: 2.48 s to 2.01 s.
+2. The row pass (`horizontal_pass`) was half of a step (626 us, L1 82% busy) because neighboring lanes read different rows. It is now one block per row stretch: coalesced loads into padded shared memory, a block prefix sum (`cub::BlockScan`), and each output is a difference of two prefix values. The output is byte-identical to the old kernel (radius 5, 20, 100, 150, opaque and transparent images). 2e9 attempts: 2.01 s to 1.33 s.
+3. Limits that follow from this: the kernel radius must be below 1024, and row sums must fit 23 bits before the division by 4 (radius up to about 200 with the default palette range); otherwise the sorter exits with a message.
+
+Time for 2e9 attempted swaps at radius 100 on the 1080x2340 palette, in order: single pixel pairing 4.6 s, block pairing 2.5 s, packed sums 2.0 s, scan row pass 1.3 s (about 1.5 billion attempted swaps per second, 3.5x the start). The README graph predates all of this.
+
+## Lower bound on the score
+
+Asked whether a lower bound exists that could be an asymptote in the graph. Findings, none of them tested yet:
+
+- The exact minimum is a quadratic assignment problem over millions of pixels, so it is out of reach.
+- The score splits per channel: it is the sum of the L, a and b sums of squared differences, but all three share one permutation. Minimizing each channel alone gives a valid lower bound, but it is weak: a single channel can be laid out as a smooth ramp, so its minimum is close to zero. The coupling between the channels is what keeps the real score at 56 or so.
+- Convexity gives another weak bound: a pixel whose color is inside the convex hull of its neighbors' colors can in principle have distance 0.
+- An upper asymptote is easy: for a random arrangement the expected score is the total color variance, about 1811 for the palette, which matches the start of the curves.
+- The practical lower asymptote is the best score reached by very long runs (a "best known" line), labeled as such, not as a bound.
