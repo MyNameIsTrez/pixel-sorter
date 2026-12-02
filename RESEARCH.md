@@ -337,6 +337,13 @@ None of these have results yet. Expected effects are guesses.
 
 **Whole-color exchanges** (idea from the repo owner): swap all instances of one color with another in one move. The histogram stays only if the counts match, so otherwise exchange as many positions as the rarer color has. Groups of similar colors may work better than exact colors. A move changes averages over large areas, so it needs exact rescoring. First test: on a small finished sort, try a few thousand such exchanges and count how many lower the score. Possibly related (from memory, not checked): alpha-beta swap moves in graph cuts.
 
+Research on this (2026-12-02, by a subagent; nothing found that matches it, which is not proof of novelty):
+- [Boykov, Veksler, Zabih](https://www.csd.uwo.ca/~yboykov/Papers/pami01.pdf) (parts read): alpha-beta swap does not preserve label counts. [Lim, Jung, Kohli](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/11/ljk_pami2014.pdf) (abstract read) add count constraints through a Lagrangian dual. The subagent's analysis: the judge's binary move is not submodular, so graph cuts don't apply directly.
+- [Geometric cluster algorithm](https://arxiv.org/abs/cond-mat/0412744) (mostly read): exchanges positions, so counts stay exact, but loses efficiency when clusters grow large, which is likely with dense long-range interactions.
+- [Large neighborhood search for quadratic assignment](https://pubsonline.informs.org/doi/10.1287/ijoc.1060.0201) (snippet): multi-item exchanges beat pairs.
+
+Proposed move to test (the subagent's derivation, not verified): take a group of similar colors and exactly the positions they occupy; compute `h = (I-K)^T (I-K) x`; sort positions by `-h.d` and colors by their projection on an axis `d`, and match by rank (damped, for example only a random fraction of the group); keep it only if the exact score drops. Test on a stalled greedy result at 1024x1024 first, with group sizes and fractions, against continued pair swaps.
+
 **Judge and sorter objective.** The scoring function may be changed freely.
 - Several radii scored together (try first).
 - Kernel weights falling off with distance (Gaussian-like, by repeated box passes), round and diamond shapes.
