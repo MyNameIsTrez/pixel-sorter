@@ -7,7 +7,8 @@
 //
 // With --reference, it first checks that every file contains exactly the same pixels as the reference, the same
 // number of times (the histogram, e.g. as many blue pixels in the output as in the input), since sorting only
-// moves pixels around. This catches sorters with undefined behavior or a wrong algorithm, which a better score
+// moves pixels around. It also requires the reference's shape and the same alpha at every position, since a
+// 1 pixel high image of the same pixels would score far better than any real sort. This catches sorters with undefined behavior or a wrong algorithm, which a better score
 // alone wouldn't.
 
 #include "cnpy.h"
@@ -20,23 +21,46 @@
 #include <iostream>
 #include <string>
 
-static std::vector<uint64_t> get_sorted_pixels(const cnpy::NpyArray &arr)
+struct Image
 {
-	const std::vector<uint16_t> pixels = arr.as_vec<uint16_t>();
-	std::vector<uint64_t> packed(pixels.size() / 4);
+	std::vector<size_t> shape;
+	std::vector<uint16_t> alphas;
+	std::vector<uint64_t> sorted_pixels;
+};
 
-	for (size_t i = 0; i < packed.size(); i++)
+static Image load_image(const std::filesystem::path &npy_path)
+{
+	const cnpy::NpyArray arr = cnpy::npy_load(npy_path);
+	const std::vector<uint16_t> pixels = arr.as_vec<uint16_t>();
+	Image image{arr.shape, std::vector<uint16_t>(pixels.size() / 4), std::vector<uint64_t>(pixels.size() / 4)};
+
+	for (size_t i = 0; i < image.sorted_pixels.size(); i++)
 	{
-		packed[i] = static_cast<uint64_t>(pixels[i * 4]) << 48 | static_cast<uint64_t>(pixels[i * 4 + 1]) << 32 | static_cast<uint64_t>(pixels[i * 4 + 2]) << 16 | pixels[i * 4 + 3];
+		image.alphas[i] = pixels[i * 4 + 3];
+		image.sorted_pixels[i] = static_cast<uint64_t>(pixels[i * 4]) << 48 | static_cast<uint64_t>(pixels[i * 4 + 1]) << 32 | static_cast<uint64_t>(pixels[i * 4 + 2]) << 16 | pixels[i * 4 + 3];
 	}
 
-	std::sort(packed.begin(), packed.end());
-	return packed;
+	std::sort(image.sorted_pixels.begin(), image.sorted_pixels.end());
+	return image;
 }
 
-static bool has_same_histogram(const std::vector<uint64_t> &reference_sorted_pixels, const std::filesystem::path &npy_path)
+// Returns why the file isn't a sorted version of the reference, or nullptr if it is one
+static const char *get_difference(const Image &reference, const std::filesystem::path &npy_path)
 {
-	return get_sorted_pixels(cnpy::npy_load(npy_path)) == reference_sorted_pixels;
+	const Image image = load_image(npy_path);
+	if (image.shape != reference.shape)
+	{
+		return "shape";
+	}
+	if (image.alphas != reference.alphas)
+	{
+		return "alpha positions";
+	}
+	if (image.sorted_pixels != reference.sorted_pixels)
+	{
+		return "pixels";
+	}
+	return nullptr;
 }
 
 static double score(const std::filesystem::path &npy_path, int kernel_radius)
@@ -74,22 +98,23 @@ int main(int argc, char *argv[])
 		std::cerr << "Usage: " << argv[0] << " [--kernel-radius KERNEL_RADIUS] [--reference REFERENCE_NPY] npy_path...\n\n"
 				  << "Prints one 'npy_path,score' line per file; lower scores mean a better sorted image.\n"
 				  << "Compare scores only when they were calculated with the same kernel radius (default: 128).\n"
-				  << "With --reference, it fails unless every file has exactly the pixels of the reference, the same number of times.\n";
+				  << "With --reference, it fails unless every file has the reference's shape, alpha positions and pixels, the same number of times.\n";
 		return EXIT_FAILURE;
 	}
 
-	std::vector<uint64_t> reference_sorted_pixels;
+	Image reference;
 	if (reference_path)
 	{
-		reference_sorted_pixels = get_sorted_pixels(cnpy::npy_load(reference_path));
+		reference = load_image(reference_path);
 	}
 
 	std::cout << std::setprecision(10);
 	for (const char *path : paths)
 	{
-		if (reference_path && !has_same_histogram(reference_sorted_pixels, path))
+		const char *difference = reference_path ? get_difference(reference, path) : nullptr;
+		if (difference)
 		{
-			std::cerr << path << " doesn't have the same pixels as " << reference_path << ", so it isn't a sorted version of it" << std::endl;
+			std::cerr << path << " doesn't have the same " << difference << " as " << reference_path << ", so it isn't a sorted version of it" << std::endl;
 			return EXIT_FAILURE;
 		}
 

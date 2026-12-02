@@ -133,7 +133,7 @@ struct __align__(16) Record
 	ushort4 pixel;
 };
 
-__global__ void swap_kernel(ushort4 *pixels, const Record *records, const int *normal_to_opaque_index_lut, Permutation perm, int pair_count, int width, int height, int kernel_radius, int shift, int tile_size, int block_pairing, int opaque_count, float temperature, unsigned long long *swaps)
+__global__ void swap_kernel(ushort4 *pixels, const Record *records, const int *normal_to_opaque_index_lut, Permutation perm, int pair_count, int width, int height, int kernel_radius, int shift, int tile_size, int block_pairing, int opaque_count, float temperature, Record *records_to_update, unsigned long long *swaps)
 {
 	const int thread = blockIdx.x * blockDim.x + threadIdx.x;
 	bool swapped = false;
@@ -218,6 +218,13 @@ __global__ void swap_kernel(ushort4 *pixels, const Record *records, const int *n
 			pixels[i1] = make_ushort4(pixel2.x, pixel2.y, pixel2.z, pixel1.w);
 			pixels[i2] = make_ushort4(pixel1.x, pixel1.y, pixel1.z, pixel2.w);
 			swapped = true;
+
+			// Later passes read their colors from the records, which would otherwise duplicate and lose pixels
+			if (records_to_update)
+			{
+				records_to_update[i1].pixel = make_ushort4(pixel2.x, pixel2.y, pixel2.z, pixel1.w);
+				records_to_update[i2].pixel = make_ushort4(pixel1.x, pixel1.y, pixel1.z, pixel2.w);
+			}
 		}
 	}
 
@@ -533,7 +540,7 @@ public:
 				key = rng();
 			}
 
-			swap_kernel<<<get_block_count(pair_count), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, d_normal_to_opaque_index_lut, perm, pair_count, width, height, kernel_radius, sum_shift + total_shift, tile_size, block_pairing, opaque_pixel_count, current_temperature(), d_swaps);
+			swap_kernel<<<get_block_count(pair_count), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, d_normal_to_opaque_index_lut, perm, pair_count, width, height, kernel_radius, sum_shift + total_shift, tile_size, block_pairing, opaque_pixel_count, current_temperature(), swap_passes > 1 ? d_neighbor_totals : nullptr, d_swaps);
 			CUDA_CHECK(cudaGetLastError());
 		}
 

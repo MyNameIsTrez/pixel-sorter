@@ -440,6 +440,48 @@ Candidate rules:
 
 To check first: what the periodic score costs on the GPU (the sorter already has a score kernel), and that the score alone is informative: while hot the score is high even though the large scale layout may be improving, so a score taken at a larger radius may be a better signal. Compare at equal attempted swaps against the fixed schedule, on at least two seeds and two run lengths, since adapting to the run length is the point.
 
+## Subagent review (2026-12-02): confirmed findings
+
+- Judge exploit, confirmed and fixed: `--reference` ignored the shape, so the pixels saved as one row in color order (nearest neighbor plus 2-opt tour of the 255 colors) scored 0.045 against 23.6 for the best real sort. The judge now requires the reference's shape and alpha positions.
+- Bug, confirmed and fixed: `--cuda-swap-passes` above 1 broke the histogram, because later passes read stale colors from the records. Any earlier swap pass comparison made with records is invalid.
+- A 64x64 grid of solid blocks (255 colors, block swaps annealed in numpy on an exact quadratic form, under a minute of one thread) scores 35.75 by the judge, better than 600 s of greedy sorting from noise (36.6). The agent's own run computed 33.7 (not judged). The blocks are only a starting layout, so check it against the no tiling rule.
+- More annealing, three steps, 600 s: T 3e6 with half life 2e10 gives 23.67/23.57 (seeds 1/2, new best), half life 1e10 23.91, T 1e7 24.92, T 3e7 27.61.
+
+## Subagent review: ideas not yet tested
+
+Estimates are the agents' arithmetic, not measurements.
+
+Starting layout and algorithms:
+- Sort onward from the block layout with greedy and low temperature annealing. Compare with about 26 at 120 s from noise.
+- Relabel whole colors on a finished sort: with `W_kl = 1_k' A 1_l` precomputed, an exact swap of two equal count colors costs O(255).
+- Informed proposals: each pixel computes the color it wants, pair bucket (have A, want B) with (have B, want A). Breaks the unbiased invariant.
+- Optimal transport steps: target `x - Ax/L`, assign all colors at once with exact counts (255 prices). Cheap first use: replace the Hilbert matching in tools/multires.py.
+- Optimize region shapes (capacity constrained power diagram, or warp the block layout). First look at the color regions of the 23.6 image.
+
+Judge:
+- Multi scale score over several radii: the swap rule only needs a weighted target. First run the existing judge at r = 2, 8, 32, 128, 512 on saved outputs.
+- The exact swap delta of the true score has a second term from `M = (I-K)'(I-K)`.
+- Report grain (mean squared difference at distance 1 and 4) and the 99.9th percentile of the residual.
+- Edge neutral window (local linear fit), after checking that the border band has a different residual.
+- A score ladder per input (random, blocks, best known) instead of lower bounds, which are about 0.01 and useless.
+
+Speed:
+- Pairs of neighbors with `--cuda-block-pairing 2`, using both records of a 32 byte sector (estimate 1.3 to 1.45x, quality risk).
+- Recompute totals every k steps, k from the swap rate (the stale record bug is now fixed).
+- Match within a warp using `__shfl_sync`: many candidate partners per load.
+- Exact 8x8 block sums updated by atomicAdd, box filtered and interpolated.
+- Load only microbenchmark to see whether latency, TLB or DRAM rows limit the swap kernel.
+- C++: drop the neighbor_counts load, share records, AVX-512 evaluation.
+
+## Queue (in order)
+
+1. Fix nvcc warnings, run compute-sanitizer, push the sanitizer CI step.
+2. Sort onward from the block layout (greedy and annealed, 120 s and 600 s, two seeds).
+3. Multithreaded C++ sorter; graph lines "CPU, 1 thread" and "CPU, all 24 threads"; then large to small and annealing in C++.
+4. Speed ideas: block pairing 2, then totals every k steps, then warp matching.
+5. Judge: several radii on saved outputs, grain measures.
+6. Feedback controlled temperature.
+
 ## Planned investigations (as of 2026-12-02)
 
 None of these have results yet. Expected effects are guesses.
