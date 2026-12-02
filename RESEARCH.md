@@ -537,6 +537,10 @@ The palette input's temperature was too hot for this one. The best gain is about
 
 Image size is part of the configuration (user, 2026-12-02): a different ranking at a small size is a result about that size. Tune at 1024, 2048 and 4096, see whether the best settings move smoothly with size, and fit that trend. Radius relative to image size and the cache fit both change with size.
 
+## Idea: distance weighted kernel (user, 2026-12-02, not tried)
+
+The 2023 OpenCL code (commit 86033e6) weighted neighbors by 1 / (distance squared + 1); today's sorters and judge use a flat square box. Weights keep the score meaningful when the radius covers the image. Options: cuFFT convolution (any weights, cost nearly independent of size; unmeasured), sum or repetition of box blurs (cheap, approximate), NPP nppiFilterBorder (direct, too slow at radius 128). Thrust and CUB have no convolution. The judge must change with it, so all baselines would need redoing.
+
 ## Idea: other acceptance and cooling curves (prompted by the user, 2026-12-02, not tried)
 
 The current rule accepts a swap that is worse by d with probability exp(-d / temperature) (Metropolis, drawn as a random threshold). Nothing known to us says that is best for a run of limited length. Try: heat bath (logistic) acceptance, threshold accepting (hard cutoff at the temperature), a curve fitted to data, and cooling shapes other than exponential halving.
