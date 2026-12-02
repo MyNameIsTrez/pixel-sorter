@@ -493,6 +493,8 @@ The 4096x4096 palette input is `input/palette.png` (a 16x16 hand arranged palett
 
 Other inputs worth having (user's points): all 16.7 million RGB colors fit exactly once in 4096x4096 (`tools/generate_input.py all-colors` writes them in a regular layout, so shuffle it first). Randomly generated colors depend strongly on the space they are drawn in: uniform linear light gives mostly bright colors after gamma encoding, unlike uniform sRGB tuples, and uniform CIELAB differs again. All colors once has no repeated colors, so it breaks every method that relies on a small palette (block layout, palette index records).
 
+**Planned switch of the benchmark input** to all 16.7 million RGB colors, each once, shuffled with a fixed seed, at 4096x4096. It is generated on the fly, so no PNG needs to be stored (user). Afterwards redo the baselines (greedy, large to small, best annealing, two seeds) and the README graph, retune temperature and half life, and label older numbers as palette results. Do it after the block layout runs.
+
 ## Queue (in order)
 
 1. Done: nvcc warnings as errors (the code was already clean), compute-sanitizer memcheck and racecheck found nothing, ASan and UBSan step in CI.
