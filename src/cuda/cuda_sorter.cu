@@ -477,6 +477,8 @@ public:
 		CUDA_CHECK(cudaMalloc(&d_neighbor_totals, pixel_count * sizeof(Record)));
 		CUDA_CHECK(cudaMalloc(&d_totals_scratch, pixel_count * sizeof(uint2)));
 		CUDA_CHECK(cudaMalloc(&d_swaps, sizeof(unsigned long long)));
+		CUDA_CHECK(cudaMemset(d_swaps, 0, sizeof(unsigned long long)));
+		CUDA_CHECK(cudaMalloc(&d_score, sizeof(unsigned long long)));
 		CUDA_CHECK(cudaMemcpy(d_pixels, host_pixels.data(), pixel_count * sizeof(ushort4), cudaMemcpyHostToDevice));
 
 		if (problem.transparent)
@@ -507,6 +509,7 @@ public:
 		cudaFree(d_neighbor_totals);
 		cudaFree(d_totals_scratch);
 		cudaFree(d_swaps);
+		cudaFree(d_score);
 		cudaFree(d_normal_to_opaque_index_lut);
 	}
 
@@ -522,8 +525,6 @@ public:
 
 	void step() override
 	{
-		CUDA_CHECK(cudaMemset(d_swaps, 0, sizeof(unsigned long long)));
-
 		// Every pass has its own permutation, but they all judge swaps against the same neighbor totals
 		for (int pass = 0; pass < swap_passes; pass++)
 		{
@@ -546,12 +547,15 @@ public:
 
 		calculate_neighbor_totals();
 
-		// This waits for all of the above to finish
-		unsigned long long step_swaps = 0;
-		CUDA_CHECK(cudaMemcpy(&step_swaps, d_swaps, sizeof(step_swaps), cudaMemcpyDeviceToHost));
-
-		swaps += step_swaps;
 		attempted_swaps += static_cast<uint64_t>(pair_count) * swap_passes;
+
+		// Reading the counter waits for the GPU, which leaves it idle until the next step is launched. Small images have
+		// such short steps that this matters, so wait only once per this many attempts, which is every step at 4096x4096.
+		unread_attempts += static_cast<uint64_t>(pair_count) * swap_passes;
+		if (unread_attempts >= ATTEMPTS_PER_READ)
+		{
+			read_swaps();
+		}
 
 		if (!schedule.empty())
 		{
@@ -561,18 +565,29 @@ public:
 
 	const std::vector<uint16_t> &get_pixels() override
 	{
+		read_swaps();
 		CUDA_CHECK(cudaMemcpy(host_pixels.data(), d_pixels, host_pixels.size() * sizeof(uint16_t), cudaMemcpyDeviceToHost));
 		return host_pixels;
 	}
 
 private:
+	// Waits for the launched steps, and adds the swaps they made to swaps
+	void read_swaps()
+	{
+		unsigned long long step_swaps = 0;
+		CUDA_CHECK(cudaMemcpy(&step_swaps, d_swaps, sizeof(step_swaps), cudaMemcpyDeviceToHost));
+		CUDA_CHECK(cudaMemset(d_swaps, 0, sizeof(unsigned long long)));
+		swaps += step_swaps;
+		unread_attempts = 0;
+	}
+
 	double score()
 	{
 		unsigned long long sum = 0;
-		CUDA_CHECK(cudaMemset(d_swaps, 0, sizeof(sum)));
-		score_kernel<<<256, BLOCK_SIZE>>>(d_neighbor_totals, width, height, kernel_radius, sum_shift + total_shift, d_swaps);
+		CUDA_CHECK(cudaMemset(d_score, 0, sizeof(sum)));
+		score_kernel<<<256, BLOCK_SIZE>>>(d_neighbor_totals, width, height, kernel_radius, sum_shift + total_shift, d_score);
 		CUDA_CHECK(cudaGetLastError());
-		CUDA_CHECK(cudaMemcpy(&sum, d_swaps, sizeof(sum), cudaMemcpyDeviceToHost));
+		CUDA_CHECK(cudaMemcpy(&sum, d_score, sizeof(sum), cudaMemcpyDeviceToHost));
 		// One Lab unit is 82 stored units
 		return static_cast<double>(sum) / (82.0 * 82.0) / opaque_pixel_count;
 	}
@@ -694,6 +709,10 @@ private:
 	uint2 *d_totals_scratch = nullptr;
 	int *d_normal_to_opaque_index_lut = nullptr;
 	unsigned long long *d_swaps = nullptr;
+	unsigned long long *d_score = nullptr;
+	// Attempts launched since the swap counter was last read
+	uint64_t unread_attempts = 0;
+	static constexpr uint64_t ATTEMPTS_PER_READ = 1 << 23;
 };
 
 std::unique_ptr<Sorter> make_cuda_sorter(SortProblem &problem, uint32_t seed)
