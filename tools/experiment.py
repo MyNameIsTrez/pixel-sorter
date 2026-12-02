@@ -5,8 +5,8 @@ Example, with sorter flags after "--":
   python tools/experiment.py input.npy --kernel-radius 16 --seed 1 --attempts-per-pixel 80000 -- \
       --cuda-anneal-temperature 3000000 --cuda-anneal-half-life 2621440000
 
-Each record holds the config, the score and the hashes of the sources that produced it, so a reader can tell
-how out of date it is (compare them with source_hashes()).
+Each record holds the config, the score and the commit that produced it. It is out of date for a purpose if the code
+differs from that commit: git diff <commit> -- src CMakeLists.txt
 """
 
 import argparse
@@ -22,18 +22,12 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
-# The files that can change a score or a run time
-SOURCES = ["src/cuda/cuda_sorter.cu", "src/run.cpp", "src/score.cpp", "src/judge/main.cpp", "CMakeLists.txt"]
 RESULTS = ROOT / "results" / "runs.jsonl"
 
 
 def sha256(path):
     with open(path, "rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()[:16]
-
-
-def source_hashes():
-    return {name: sha256(ROOT / name) for name in SOURCES}
 
 
 def output_of(*command):
@@ -52,7 +46,9 @@ def main():
     args = parser.parse_args(argv[:split])
     sorter_flags = argv[split + 1:]
 
-    # So the binary matches the hashed sources
+    # So the commit in the record describes the binary
+    if output_of("git", "status", "--porcelain", "--", "src", "CMakeLists.txt"):
+        sys.exit("Commit the changes in src and CMakeLists.txt first, since records name a commit")
     output_of("cmake", "--build", "build", "--parallel", "4")
 
     height, width = np.load(args.input, mmap_mode="r").shape[:2]
@@ -71,7 +67,6 @@ def main():
     record = {
         "date": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "commit": output_of("git", "rev-parse", "--short", "HEAD"),
-        "sources": source_hashes(),
         "gpu": output_of("nvidia-smi", "--query-gpu=name", "--format=csv,noheader"),
         "input": {"width": width, "height": height, "sha256": sha256(input_path)},
         "config": {

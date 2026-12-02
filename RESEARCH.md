@@ -616,7 +616,7 @@ Without annealing: 22.4 / 23.0. Temperature 100,000 is the same as none. So anne
 
 ## Experiment records for autotuning (user, 2026-12-03)
 
-`tools/experiment.py` runs one config and appends config, score, time and source hashes to `results/runs.jsonl`, which an autotuner (for example Kernel Tuner) can read; hashes tell how stale a record is. Lines marked backfilled were imported from the screen above without times.
+`tools/experiment.py` runs one config and appends config, score, time and commit hash to `results/runs.jsonl`, which an autotuner (for example Kernel Tuner) can read; a record is stale if `git diff <commit> -- src CMakeLists.txt` shows relevant changes (the runner refuses uncommitted code). Lines marked backfilled were imported from the screen above without times.
 
 ## Idea: other acceptance and cooling curves (prompted by the user, 2026-12-02, not tried)
 
