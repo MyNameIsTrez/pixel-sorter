@@ -52,6 +52,10 @@ The sorter repeatedly picks two random pixels and swaps them if that puts both n
 
 ### Benchmarking
 
+<p align="center"><img src="media/progress.svg" alt="Judge score over time for the CPU and CUDA sorters" width="640"></p>
+
+On a 1080x2340 palette with kernel radius 100 (RTX 4060 Laptop and a CPU thread), the CUDA sorter gets below a score of 300 after 1.8 seconds, which the CPU sorter needs 20 seconds for, and it ends at 57 instead of 100 after two minutes.
+
 `make bench` runs the sorter for `BENCH_SECONDS` (default 60), judges every saved frame, and plots score against time in `build/bench/<BENCH_NAME>/progress.svg`:
 
 ```bash
