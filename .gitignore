@@ -8,3 +8,7 @@ a.out
 cnpy.gcda
 main.gcda
 sort.log
+
+# Large generated images; recreate with shuffle.py and extra/generate_*.py
+input/*_shuffled.png
+input/big_palette.png
