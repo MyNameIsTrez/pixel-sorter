@@ -485,6 +485,8 @@ Below 8 bytes is also of interest (user). Candidates, all arithmetic and unteste
 
 Caveat for all sizes: a scattered load fetches a whole 32 byte sector whatever the record size, so smaller records do not reduce the traffic of random pair loads. They shrink the vertical pass writes and the footprint (more L2 hits). To cut swap kernel sectors, smaller records need to be combined with using several records of a sector, as in the neighbor pair idea (4 byte records allow 8 per sector, with more correlated pairs).
 
+**File format.** Files are still `.npy` (height x width x 4 uint16 CIELAB). Keeping it was decided because the format only matters for loading and saving, not for sorting. When alpha is dropped, decide whether the file becomes 3 channels. An earlier argument against palette indices (random table lookups) assumed a large table; with 255 colors it should stay in L1, to be measured.
+
 ## Queue (in order)
 
 1. Done: nvcc warnings as errors (the code was already clean), compute-sanitizer memcheck and racecheck found nothing, ASan and UBSan step in CI.
