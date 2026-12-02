@@ -481,6 +481,10 @@ Lossless candidate for 8 byte records (from reading the code, not tried): the sw
 
 Lossy options for images with more colors: color packed in 32 bits or less, a palette from clustering used only for swap decisions (the image keeps its exact colors), principal component axes fitted to the image's colors with fewer bits on the weak axes, block floating point averages. Measure the score at equal attempts first, then the speed.
 
+Below 8 bytes is also of interest (user). Candidates, all arithmetic and untested: 6 bytes (average at 14+13+13 bits plus a byte index, awkward alignment), 4 bytes (average at 8 bits per channel plus a byte index, or 11+11+10 bits with the index in a separate array), 2 bytes (both the pixel and its average as palette indices, a very coarse average). All but the first are likely to change the score.
+
+Caveat for all sizes: a scattered load fetches a whole 32 byte sector whatever the record size, so smaller records do not reduce the traffic of random pair loads. They shrink the vertical pass writes and the footprint (more L2 hits). To cut swap kernel sectors, smaller records need to be combined with using several records of a sector, as in the neighbor pair idea (4 byte records allow 8 per sector, with more correlated pairs).
+
 ## Queue (in order)
 
 1. Done: nvcc warnings as errors (the code was already clean), compute-sanitizer memcheck and racecheck found nothing, ASan and UBSan step in CI.
