@@ -72,7 +72,7 @@ I did not finish my PyOpenCL port of [CUDA-Shuffle](https://github.com/djns99/CU
 
 Verifies that the color counts of the input and output image are identical.
 
-`rgb2lab.py` converts an RGB image to LAB values, and writes it to a numpy `.npy` binary file. `lab2rgb.py` converts that back to an RGB image. `cpp/main.cpp` takes this `.npy` file as an input, and outputs another `.npy` file. This frees `sort.py` from needing color conversion code.
+`rgb2lab.py` converts an RGB image to LAB values, and writes it to a numpy `.npy` binary file. `lab2rgb.py` converts that back to an RGB image. `src/cpu/main.cpp` takes this `.npy` file as an input, and outputs another `.npy` file. This frees `sort.py` from needing color conversion code.
 
 Example usage:
 
@@ -115,9 +115,9 @@ mp4 files are larger and of lower quality than webm files, but are more widely s
 
 ## C++ version
 
-`cpp/main.cpp` is the optimized CPU implementation, and takes the same `.npy` files as the unfinished GPU version `sort.py`. Build it by running `make`, and run it with `build/pixel-sorter input_npy/heart.npy output_npy/heart.npy`. It needs zlib.
+`src/cpu/main.cpp` is the optimized CPU implementation, and takes the same `.npy` files as the unfinished GPU version `sort.py`. Build it by running `make`, and run it with `build/pixel-sorter input_npy/heart.npy output_npy/heart.npy`. It needs zlib.
 
-## Profiling cpp/main.cpp
+## Profiling src/cpu/main.cpp
 
 Clone [FlameGraph](https://github.com/brendangregg/FlameGraph), open a terminal in that directory, and run these commands:
 

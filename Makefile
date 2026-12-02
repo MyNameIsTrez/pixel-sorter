@@ -1,6 +1,6 @@
 CXX ?= c++
-CXXFLAGS := -Wall -Wextra -Werror -Wpedantic -Wfatal-errors -g -std=c++17 -DNDEBUG -Ofast -march=native
-SRC := cpp/main.cpp cpp/cnpy.cpp
+CXXFLAGS := -Wall -Wextra -Werror -Wpedantic -Wfatal-errors -g -std=c++17 -DNDEBUG -Ofast -march=native -Isrc
+SRC := src/cpu/main.cpp src/cpu/cpu_sort.cpp src/common.cpp src/args.cpp src/cnpy.cpp
 BIN := build/pixel-sorter
 
 # Profile-guided optimization settings
@@ -11,7 +11,7 @@ PGO_SECONDS ?= 20
 .PHONY: all pgo clean
 all: $(BIN)
 
-$(BIN): $(SRC) cpp/cnpy.h
+$(BIN): $(SRC) $(wildcard src/*.h src/*/*.h)
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) $(SRC) -lz -o $@
 
