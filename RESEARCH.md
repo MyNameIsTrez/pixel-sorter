@@ -495,6 +495,15 @@ Other inputs worth having (user's points): all 16.7 million RGB colors fit exact
 
 **Planned switch of the benchmark input** to all 16.7 million RGB colors, each once, shuffled with a fixed seed, at 4096x4096. It is generated on the fly, so no PNG needs to be stored (user). Afterwards redo the baselines (greedy, large to small, best annealing, two seeds) and the README graph, retune temperature and half life, and label older numbers as palette results. Do it after the block layout runs.
 
+## Effect of video playback on benchmarks (2026-12-02)
+
+Two 30 s rounds each, one sorter at a time. GPU attempts per second: 741/756 million without video, 702/691 with a video playing (about 7% slower). CPU one thread: 27.4/28.1 to 24.4/24.9 million (about 11% slower). gnome-shell runs on the RTX 4060 (47% SM in one snapshot). Do not take timed measurements while a video plays.
+
+## Cheats the all colors input invites (untested)
+
+- Construct the output directly (RGB cube along space filling curves into smooth gradients). Allowed under "anything goes", and a baseline to beat.
+- Ignore the input and copy a prepared output, since the color set is known in advance. The judge accepts it; only counting all work in the time rules it out.
+
 ## Queue (in order)
 
 1. Done: nvcc warnings as errors (the code was already clean), compute-sanitizer memcheck and racecheck found nothing, ASan and UBSan step in CI.
