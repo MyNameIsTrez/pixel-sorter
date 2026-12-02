@@ -715,3 +715,18 @@ Proposed move to test (the subagent's derivation, not verified): take a group of
 Scores from different metrics are not comparable: compare the images side by side, and score every output with each metric. The histogram check stays.
 
 **Other:** time to reach within some margin of a target set by a long run of the best method (the margin must allow for about 9% seed spread), annealing schedules matched to the time budget, further kernel speedups.
+
+## Annealing schedules carry over between image sizes (2026-12-03)
+
+Design: six schedules (T0 : half life in attempts per pixel), radius side/32, 80,000 attempts per pixel, seeds 1 and 2, evenly thinned color sets. Runs are in `results/runs.jsonl`. Mean score:
+
+| schedule | 256x256 | 512x512 | 1024x1024 |
+| --- | --- | --- | --- |
+| 5e5 : 4000 | 16.28 | 15.85 | 14.96 |
+| 1e6 : 2000 | 14.88 | 14.20 | 13.28 |
+| 1e6 : 4000 | **14.25** | **13.15** | 12.51 |
+| 1e6 : 7000 | **14.30** | **13.05** | **12.50** |
+| 2e6 : 2000 | **14.34** | **13.28** | **12.29** |
+| 3e6 : 1000 | 15.08 | 13.80 | 12.52 |
+
+The same three schedules lead at every size (3e6 : 1000 ties them at 1024) and the same one is last, so schedules can be screened with 10 s runs at 512. Differences among the leaders are within the seed spread. Not checked above 1024.
