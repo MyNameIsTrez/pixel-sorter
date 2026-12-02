@@ -473,11 +473,20 @@ Speed:
 - Load only microbenchmark to see whether latency, TLB or DRAM rows limit the swap kernel.
 - C++: drop the neighbor_counts load, share records, AVX-512 evaluation.
 
+## Idea: compress pixel values while sorting (user's idea, 2026-12-02)
+
+Fewer bytes per record should help, since the swap kernel does scattered loads and the vertical pass is DRAM bound. Many ways to analyze the image at the start and pick an encoding.
+
+Lossless candidate for 8 byte records (from reading the code, not tried): the swap kernel only uses the neighbor average, which `get_neighbor_average` truncates to three uint16. So the vertical pass can do that division and store the average (6 bytes) plus a 16 bit palette index (2 bytes), for images with at most 65536 colors. The decisions should be identical, so the same seed should give a byte identical output, which is the test. Costs: a palette lookup per pixel in the swap kernel (255 colors fit in L1) and the division moving to the vertical pass. The border neighbor count is then also applied there.
+
+Lossy options for images with more colors: color packed in 32 bits or less, a palette from clustering used only for swap decisions (the image keeps its exact colors), principal component axes fitted to the image's colors with fewer bits on the weak axes, block floating point averages. Measure the score at equal attempts first, then the speed.
+
 ## Queue (in order)
 
 1. Done: nvcc warnings as errors (the code was already clean), compute-sanitizer memcheck and racecheck found nothing, ASan and UBSan step in CI.
 2. Sort onward from the block layout (greedy and annealed, 120 s and 600 s, two seeds).
-3. Multithreaded C++ sorter; graph lines "CPU, 1 thread" and "CPU, all 24 threads"; then large to small and annealing in C++.
+3. 8 byte records (average plus palette index), checked for byte identical output.
+3b. Multithreaded C++ sorter; graph lines "CPU, 1 thread" and "CPU, all 24 threads"; then large to small and annealing in C++.
 4. Speed ideas: block pairing 2, then totals every k steps, then warp matching.
 5. Judge: several radii on saved outputs, grain measures.
 6. Feedback controlled temperature.
