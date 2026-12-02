@@ -210,3 +210,22 @@ Hypothesis (from the repo owner): sorting with radius 1 until it stops improving
 Total 1189.5 s, final score at radius 128: 51.3. Baselines at radius 128: greedy from noise for the same 1190 s scores 36.8, multiresolution (1208 s) scores 26.3. So in this run the hypothesis did not hold. Caveats: one seed, and the stop rule ended the radius 8 and 32 stages during their slow start (the score barely moves for the first seconds after a radius change). The rule now also requires a stage to lower its score by a tenth (or to last ten windows); the rerun follows.
 
 Radius 512 now works on the CUDA backend: the row sums are shifted right by as many bits as the radius needs.
+
+### Rerun with the corrected stop rule
+
+Same command and seed.
+
+| radius | stabilized after | total time so far | score at that radius when it ended |
+| --- | --- | --- | --- |
+| 1 | 128.9 s | 128.9 s | 61.6 |
+| 2 | 287.9 s | 416.8 s | 43.0 |
+| 4 | 209.0 s | 625.8 s | 41.0 |
+| 8 | 235.6 s | 861.4 s | 40.0 |
+| 16 | 239.1 s | 1100.5 s | 40.5 |
+| 32 | 222.8 s | 1323.3 s | 41.0 |
+| 64 | 221.4 s | 1544.6 s | 41.0 |
+| 128 | 140.1 s | 1684.8 s | 52.5 |
+
+Final score 52.5, so fixing the false plateaus did not help. Continuing greedily at radius 128 for 500 s more (2185 s in total) gives 44.4, still worse than greedy from noise after 1190 s (36.8) and multiresolution after 1208 s (26.3). The hypothesis did not hold for this schedule and stop rule (one seed each).
+
+Why (from looking at the images, not yet tested by experiment): the schedule's result has the same color family split over several separate patches (several blue and several white areas). Small radii decide where colors gather using only local information, so many separate centers form, and greedy swaps at larger radii do not merge distant patches. Multiresolution ends with one region per color family, because it decides the layout on a small image where the radius covers it. Every patch boundary adds to the score.

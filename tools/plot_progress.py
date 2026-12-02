@@ -140,7 +140,7 @@ def render(series, x_key, y_max, target, hlines=(), log=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("runs", nargs="+", metavar="label=frames.csv")
+    parser.add_argument("runs", nargs="+", metavar="label=frames.csv", help="A label can end in @RADIUS to judge that run with its own kernel radius")
     parser.add_argument("--input", required=True, help="The unsorted .npy that all runs started from, scored as the starting point")
     parser.add_argument("--output", required=True, help="The SVG path to write")
     parser.add_argument("--kernel-radius", type=int, default=128, help="The judge's kernel radius, which is the same for all runs (default: 128)")
@@ -151,14 +151,21 @@ def main():
     parser.add_argument("--judge", default="build/judge")
     args = parser.parse_args()
 
-    input_score = judge(args.judge, args.kernel_radius, args.input, [args.input])[0]
+    # The unsorted score hardly depends on the radius, so the first run's radius is used for it
+    first_label = args.runs[0].split("=", 1)[0]
+    first_radius = int(first_label.rsplit("@", 1)[1]) if "@" in first_label else args.kernel_radius
+    input_score = judge(args.judge, first_radius, args.input, [args.input])[0]
 
     series = {}
     for run in args.runs:
         label, csv_path = run.split("=", 1)
+        radius = args.kernel_radius
+        if "@" in label:
+            label, radius = label.rsplit("@", 1)
+            radius = int(radius)
         with open(csv_path, newline="") as f:
             frames = list(csv.DictReader(f))
-        scores = judge(args.judge, args.kernel_radius, args.input, [frame["npy_path"] for frame in frames])
+        scores = judge(args.judge, radius, args.input, [frame["npy_path"] for frame in frames])
         series[label] = [(0.0, input_score)] + [(float(frame[args.x]), score) for frame, score in zip(frames, scores)]
 
         print(f"{label}: {input_score:.1f} -> {scores[-1]:.1f} after {frames[-1][args.x]} {args.x}")
