@@ -23,7 +23,7 @@ Find the fastest way to reach the lowest judge score on huge images. Anything go
 
 ## Measuring
 
-- Run-to-run spread is 1.3 to 3.5% (sorter seed and noise seed). A difference under about 5% from one run means nothing: average several seeds.
+- On the all colors input at radius 128, two sorter seeds differ by 0.1 to 0.5% (600 s, same shuffled image). Treat a difference under about 1% from one run as noise, and use at least two seeds.
 - The laptop is deliberately on power saver. Compare timings only within one session.
 - Work exclusively with the 4096x4096 image of all 16.7 million RGB colors, shuffled (`build/pixel-convert --all-colors all.npy`), for measurements and comparisons. It is the worst case for compression, since no color repeats. Scores on the earlier tiled palette image are not comparable. It stays big enough as long as the best method takes more than 10 s to get within 1% of its final score; only then move to a larger image.
 - Do not take timed measurements while a video plays on the laptop (the GPU is about 7% and the CPU 11% slower).
