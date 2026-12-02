@@ -2,6 +2,7 @@
 //
 //   pixel-convert input.png output.npy    (RGBA, 8 bits per channel is what is stored; 16 bit PNGs are reduced to 8)
 //   pixel-convert input.npy output.png
+//   pixel-convert --all-colors output.npy (the benchmark input: all 2^24 RGB colors once, shuffled, 4096x4096)
 //   pixel-convert --self-test             (checks that all 2^24 RGB colors survive the round trip)
 //
 // Pixels with an alpha of 0 get LAB values of 0, as the encoding says.
@@ -18,6 +19,8 @@
 #include <cstring>
 #include <filesystem>
 #include <iostream>
+#include <numeric>
+#include <random>
 #include <string>
 #include <thread>
 #include <vector>
@@ -195,6 +198,34 @@ void npy_to_png(const std::string &input, const std::string &output)
 	write_png(output, image);
 }
 
+// All 2^24 RGB colors exactly once, in a random but always identical order
+void write_all_colors(const std::string &output)
+{
+	constexpr uint32_t color_count = 1u << 24;
+	std::vector<uint32_t> colors(color_count);
+	std::iota(colors.begin(), colors.end(), 0u);
+
+	// A Fisher-Yates shuffle written out, since std::shuffle differs between standard libraries
+	std::mt19937_64 rng(1);
+	for (uint32_t i = color_count - 1; i > 0; i--)
+	{
+		std::swap(colors[i], colors[rng() % (i + 1)]);
+	}
+
+	std::vector<uint16_t> lab(static_cast<size_t>(color_count) * 4);
+	parallel_for(color_count, [&](size_t begin, size_t end)
+				 {
+		for (size_t i = begin; i < end; i++)
+		{
+			const uint32_t color = colors[i];
+			lab_codec::encode(static_cast<uint8_t>(color >> 16), static_cast<uint8_t>(color >> 8), static_cast<uint8_t>(color), &lab[i * 4]);
+			lab[i * 4 + 3] = 255;
+		} });
+
+	make_parent_directory(output);
+	cnpy::npy_save(output, lab.data(), std::vector<size_t>{4096, 4096, 4}, "w");
+}
+
 int self_test()
 {
 	std::atomic<uint64_t> mismatches{0};
@@ -244,6 +275,12 @@ int main(int argc, char *argv[])
 			return self_test();
 		}
 
+		if (argc == 3 && std::string(argv[1]) == "--all-colors")
+		{
+			write_all_colors(argv[2]);
+			return 0;
+		}
+
 		if (argc == 3 && has_extension(argv[1], ".png") && has_extension(argv[2], ".npy"))
 		{
 			png_to_npy(argv[1], argv[2]);
@@ -264,6 +301,7 @@ int main(int argc, char *argv[])
 
 	std::cerr << "Usage: pixel-convert input.png output.npy\n"
 				 "       pixel-convert input.npy output.png\n"
+				 "       pixel-convert --all-colors output.npy\n"
 				 "       pixel-convert --self-test\n";
 	return 1;
 }
