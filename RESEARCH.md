@@ -565,6 +565,8 @@ Plan for the small color sets (user's idea of every Nth color): interleave the c
 
 To measure (user, 2026-12-02): the cost of the swap counter's atomicAdd (one per warp with a swap, all on one address). A/B with and without it, same seed and attempts, outputs must be byte identical, early (many swaps) and late (few) in a run, plus ncu. In the same session: the __syncthreads in horizontal_pass, and the blocking cudaMemcpy of the counter after every step (GPU idle between steps; likely small at 4096, possibly dominant at 128), at a large and a small size.
 
+Result for the atomic (2026-12-02): no measurable cost. 8e9 attempts, three runs each, with / without: 4096 early 10.4, 10.7, 10.7 / 10.5, 10.7, 10.7 s; late 10.5, 10.6, 10.6 for both; 512 late 4.3 s for both. Outputs byte identical. Also seen: 512x512 runs 1.9 G attempts/s against 0.76 at 4096 (cache fit is the guess, not confirmed), about 70 us per step.
+
 ## Idea: other acceptance and cooling curves (prompted by the user, 2026-12-02, not tried)
 
 The current rule accepts a swap that is worse by d with probability exp(-d / temperature) (Metropolis, drawn as a random threshold). Nothing known to us says that is best for a run of limited length. Try: heat bath (logistic) acceptance, threshold accepting (hard cutoff at the temperature), a curve fitted to data, and cooling shapes other than exponential halving.
