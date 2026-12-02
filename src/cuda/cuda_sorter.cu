@@ -90,9 +90,25 @@ struct Lab
 	int b;
 };
 
-__device__ __forceinline__ Lab get_neighbor_average(uint4 total, int count, int shift)
+// The horizontal sums and the neighbor totals are stored in 64 bits instead of 128: three 21 bit fields, each the
+// sum divided by 2^shift (rounded down), which loses a small fraction of a color unit once averaged over the neighbors
+__device__ __forceinline__ uint2 pack_sums(uint32_t l, uint32_t a, uint32_t b, int shift)
+{
+	const unsigned long long packed = static_cast<unsigned long long>(l >> shift) | (static_cast<unsigned long long>(a >> shift) << 21) | (static_cast<unsigned long long>(b >> shift) << 42);
+	return make_uint2(static_cast<uint32_t>(packed), static_cast<uint32_t>(packed >> 32));
+}
+
+__device__ __forceinline__ uint3 unpack_sums(uint2 packed)
+{
+	const unsigned long long p = static_cast<unsigned long long>(packed.x) | (static_cast<unsigned long long>(packed.y) << 32);
+	const uint32_t mask = (1u << 21) - 1;
+	return make_uint3(static_cast<uint32_t>(p) & mask, static_cast<uint32_t>(p >> 21) & mask, static_cast<uint32_t>(p >> 42) & mask);
+}
+
+__device__ __forceinline__ Lab get_neighbor_average(uint2 packed, int count, int shift)
 {
 	// The totals are the real ones divided by 2^shift, see pack_sums()
+	const uint3 total = unpack_sums(packed);
 	const float scale = static_cast<float>(1u << shift);
 	const float c = static_cast<float>(count);
 	return {static_cast<uint16_t>(static_cast<float>(total.x) * scale / c),
@@ -109,13 +125,12 @@ __device__ __forceinline__ long long get_color_difference(ushort4 pixel, Lab oth
 	return l * l + a * a + b * b;
 }
 
-// The neighbor totals and the pixel of a position are in one 32 byte record, which is a single memory sector, so
-// the swap kernel needs one scattered sector load per pixel instead of two
-struct __align__(32) Record
+// The neighbor totals and the pixel of a position are in one 16 byte record, so the swap kernel needs one scattered
+// load per pixel instead of two, and the vertical pass writes as few bytes as possible
+struct __align__(16) Record
 {
-	uint4 totals;
+	uint2 totals;
 	ushort4 pixel;
-	uint2 padding;
 };
 
 __global__ void swap_kernel(ushort4 *pixels, const Record *records, const int *normal_to_opaque_index_lut, Permutation perm, int pair_count, int width, int height, int kernel_radius, int shift, int tile_size, int block_pairing, int opaque_count, float temperature, unsigned long long *swaps)
@@ -232,21 +247,6 @@ __global__ void score_kernel(const Record *records, int width, int height, int k
 	atomicAdd(sum, local);
 }
 
-// The horizontal sums go through memory in 64 bits instead of 128: three 21 bit fields, each the sum divided by
-// 4 (rounded down), which loses less than a thousandth of a color unit once averaged over the neighbors
-__device__ __forceinline__ uint2 pack_sums(uint32_t l, uint32_t a, uint32_t b, int shift)
-{
-	const unsigned long long packed = static_cast<unsigned long long>(l >> shift) | (static_cast<unsigned long long>(a >> shift) << 21) | (static_cast<unsigned long long>(b >> shift) << 42);
-	return make_uint2(static_cast<uint32_t>(packed), static_cast<uint32_t>(packed >> 32));
-}
-
-__device__ __forceinline__ uint3 unpack_sums(uint2 packed)
-{
-	const unsigned long long p = static_cast<unsigned long long>(packed.x) | (static_cast<unsigned long long>(packed.y) << 32);
-	const uint32_t mask = (1u << 21) - 1;
-	return make_uint3(static_cast<uint32_t>(p) & mask, static_cast<uint32_t>(p >> 21) & mask, static_cast<uint32_t>(p >> 42) & mask);
-}
-
 // One block computes the window sums of a stretch of one row, from a prefix sum of the pixels it loads coalesced
 // into shared memory. Every thread owns 8 consecutive pixels, and the shared memory is padded by one slot per 8 so
 // that those accesses don't hit the same banks.
@@ -339,7 +339,7 @@ __global__ void __launch_bounds__(SCAN_THREADS) horizontal_pass(const ushort4 *p
 }
 
 // Every thread slides a window along a chunk of a column. Neighboring threads are on neighboring columns, so the loads are coalesced.
-__global__ void vertical_pass(const uint2 *in, const ushort4 *pixels, Record *out, int width, int height, int kernel_radius, int chunk)
+__global__ void vertical_pass(const uint2 *in, const ushort4 *pixels, Record *out, int width, int height, int kernel_radius, int chunk, int total_shift)
 {
 	const int thread = blockIdx.x * blockDim.x + threadIdx.x;
 	const int chunks_per_column = (height + chunk - 1) / chunk;
@@ -366,7 +366,7 @@ __global__ void vertical_pass(const uint2 *in, const ushort4 *pixels, Record *ou
 	for (int y = y_start; y < y_end; y++)
 	{
 		Record record;
-		record.totals = make_uint4(l, a, b, 0);
+		record.totals = pack_sums(l, a, b, total_shift);
 		record.pixel = pixels[static_cast<size_t>(y) * width + column];
 		out[static_cast<size_t>(y) * width + column] = record;
 
@@ -533,7 +533,7 @@ public:
 				key = rng();
 			}
 
-			swap_kernel<<<get_block_count(pair_count), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, d_normal_to_opaque_index_lut, perm, pair_count, width, height, kernel_radius, sum_shift, tile_size, block_pairing, opaque_pixel_count, current_temperature(), d_swaps);
+			swap_kernel<<<get_block_count(pair_count), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, d_normal_to_opaque_index_lut, perm, pair_count, width, height, kernel_radius, sum_shift + total_shift, tile_size, block_pairing, opaque_pixel_count, current_temperature(), d_swaps);
 			CUDA_CHECK(cudaGetLastError());
 		}
 
@@ -563,7 +563,7 @@ private:
 	{
 		unsigned long long sum = 0;
 		CUDA_CHECK(cudaMemset(d_swaps, 0, sizeof(sum)));
-		score_kernel<<<256, BLOCK_SIZE>>>(d_neighbor_totals, width, height, kernel_radius, sum_shift, d_swaps);
+		score_kernel<<<256, BLOCK_SIZE>>>(d_neighbor_totals, width, height, kernel_radius, sum_shift + total_shift, d_swaps);
 		CUDA_CHECK(cudaGetLastError());
 		CUDA_CHECK(cudaMemcpy(&sum, d_swaps, sizeof(sum), cudaMemcpyDeviceToHost));
 		// One Lab unit is 82 stored units
@@ -626,6 +626,13 @@ private:
 
 		// The row sums between the passes are 21 bits after dividing them by 2^sum_shift, with a shift of 2 or more for
 		// large radii. The totals of up to 2047 such row sums then fit in 32 bits.
+
+		// A stored total, the sum of up to 2 * radius + 1 row sums, is shifted further until it fits in 21 bits too
+		total_shift = 0;
+		while ((1 << total_shift) < 2 * kernel_radius + 1)
+		{
+			total_shift++;
+		}
 		sum_shift = 2;
 		while ((max_row_count * max_value) >> sum_shift >= (1ull << 21))
 		{
@@ -648,7 +655,7 @@ private:
 
 		const int vertical_chunk = get_chunk(height, width);
 		const int vertical_threads = width * ((height + vertical_chunk - 1) / vertical_chunk);
-		vertical_pass<<<get_block_count(vertical_threads), BLOCK_SIZE>>>(d_totals_scratch, d_pixels, d_neighbor_totals, width, height, kernel_radius, vertical_chunk);
+		vertical_pass<<<get_block_count(vertical_threads), BLOCK_SIZE>>>(d_totals_scratch, d_pixels, d_neighbor_totals, width, height, kernel_radius, vertical_chunk, total_shift);
 		CUDA_CHECK(cudaGetLastError());
 	}
 
@@ -667,6 +674,7 @@ private:
 	int height;
 	int kernel_radius;
 	int sum_shift = 2;
+	int total_shift = 0;
 	int pair_count;
 	int opaque_pixel_count;
 	int tile_size;

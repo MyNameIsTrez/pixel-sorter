@@ -341,7 +341,7 @@ Scored at radius 128, seeds 1 / 2.
 
 That is at least 6.9 ms at peak bandwidth against 13 ms measured, so about half of a step is not explained by bandwidth. The earlier profile (1080x2340, radius 100) found the swap kernel latency bound, which would fit. To do: measure per kernel time and bytes with `ncu` at this size and plot both against the roofline (bytes and integer operations), and fix the table where it is wrong.
 
-Lead from the table: a record is 32 bytes but uses 20 (`totals.w` and 8 bytes of padding are idle). Packing the three totals into 64 bits with a larger shift would allow 16 byte records and save about 270 MB of vertical pass writes per step (15%). It should not speed up the unpaired swap kernel's loads, which fetch a 32 byte sector per pixel either way.
+Lead from the table (done, see the next profile section): a record is 32 bytes but uses 20 (`totals.w` and 8 bytes of padding are idle). Packing the three totals into 64 bits with a larger shift would allow 16 byte records and save about 270 MB of vertical pass writes per step (15%). It should not speed up the unpaired swap kernel's loads, which fetch a 32 byte sector per pixel either way.
 
 ## Annealing and a finer shrink on large to small (2026-12-02)
 
@@ -356,6 +356,20 @@ Lead from the table: a record is 32 bytes but uses 20 (`totals.w` and 8 bytes of
 | 384 for 6 s, 256 for 8 s, 192 for 10 s, then 128 for 90 s | 26.34 / 26.32 |
 
 Annealing adds about 1.5% on both seeds, far less than the 29% it gave over greedy at a single radius (radius 100, 1080x2340), which fits both addressing the same layout problem (not tested). Five radius steps change nothing at 120 s; they also give up 24 s of radius 128 time, so this does not settle the longer runs where three steps beat two by about 1%.
+
+## Profile at 4096x4096 and 16 byte records (2026-12-02)
+
+`ncu --set full` at radius 128 with the 32 byte records, per step:
+
+| kernel | time | DRAM read + written | DRAM throughput | model said |
+| --- | --- | --- | --- | --- |
+| swap | 6.94 ms | 537 + 44 MB | 33% | 537 MB |
+| vertical pass | 4.76 ms | 485 + 523 MB | 83% | 940 MB |
+| horizontal pass | 1.10 ms | 134 + 118 MB | 90% | 290 MB |
+
+The 12.8 ms total matches the measured rate, and the bytes match the model within 15%. The swap kernel is the longest and is far from bandwidth bound; the two passes are close to it.
+
+The totals are now packed into 64 bits (three 21 bit fields), so a record is 16 bytes instead of 32. 2e10 attempts, radius 128: 30.2 s to 26.5 s (12% faster, both seeds). Judge scores, seeds 1 / 2: 51.70 / 53.93 before, 51.67 / 53.40 after. Outputs are no longer byte identical with the old binary, since the totals lose a few hundredths of a stored unit at this radius.
 
 ## Planned investigations (as of 2026-12-02)
 
