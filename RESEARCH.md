@@ -571,6 +571,20 @@ Result for the per step counter read (2026-12-02): it left the GPU idle between 
 
 Implemented 2026-12-03 as `pixel-convert --colors width height output.npy`. It replaces `--quarter-colors`, whose 2048 image (commit b07c168) the proxy tables above used; the new 2048 image differs.
 
+## Is the GPU fully used? (user, 2026-12-03)
+
+No single part is the limit everywhere, but power is: a 4096 run draws 41 to 42 W of an enforced 42 W, SM clock about 1.4 of 3.1 GHz max, SW power cap active 99 to 100% of the time (`nvidia-smi dmon -s pucvt`). The laptop is on power saver; whether that sets the 42 W is not checked.
+
+`ncu --set full`, one step each (clock control gives 1.9 GHz there, so not the real run's clock):
+
+| kernel | 4096: time, DRAM, SM issue | 512: time, DRAM, SM issue |
+| --- | --- | --- |
+| swap | 9.2 ms, 30%, 6% | 35 us, 53% (L2 54%, L1 69%), 24% |
+| vertical pass | 3.0 ms, 91%, 7% | 41 us, 45%, 12%, some SMs idle (16 blocks for 24 SMs) |
+| horizontal pass | 1.1 ms, 90%, 29% | 25 us, 38%, 43% |
+
+At 4096 the box passes are DRAM bandwidth bound. The swap kernel (70% of a step) uses neither bandwidth nor arithmetic: it already has the maximum resident warps, and they wait on scattered loads. To try: several pairs per thread with all loads issued before any decision, for more misses in flight (may be capped elsewhere, e.g. TLB or L1 miss queue, not measured). At 512 the vertical pass launches too few blocks to occupy all SMs: try shorter chunks. Under the power cap any extra activity may lower the clock, so judge every change by wall time.
+
 ## Idea: other acceptance and cooling curves (prompted by the user, 2026-12-02, not tried)
 
 The current rule accepts a swap that is worse by d with probability exp(-d / temperature) (Metropolis, drawn as a random threshold). Nothing known to us says that is best for a run of limited length. Try: heat bath (logistic) acceptance, threshold accepting (hard cutoff at the temperature), a curve fitted to data, and cooling shapes other than exponential halving.
