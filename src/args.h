@@ -16,6 +16,8 @@ public:
 	bool has_seed;
 	uint32_t seed;
 	int cheat_tile_size;
+	int cuda_swap_passes;
+	uint64_t max_attempted_swaps;
 	std::filesystem::path input_npy_path;
 	std::filesystem::path output_npy_path;
 

@@ -287,6 +287,7 @@ public:
 		  pair_count(problem.pair_count),
 		  opaque_pixel_count(problem.opaque_pixel_count),
 		  tile_size(problem.args.cheat_tile_size),
+		  swap_passes(std::max(1, problem.args.cuda_swap_passes)),
 		  rng(seed)
 	{
 		check_totals_fit_in_32_bits();
@@ -350,23 +351,27 @@ public:
 
 	void step() override
 	{
-		Permutation perm;
-		perm.n = tile_size > 0 ? tile_size * tile_size : opaque_pixel_count;
-		int bits = 1;
-		while ((1ull << bits) < perm.n)
-		{
-			bits++;
-		}
-		perm.half_bits = (bits + 1) / 2;
-		for (uint32_t &key : perm.keys)
-		{
-			key = rng();
-		}
-
 		CUDA_CHECK(cudaMemset(d_swaps, 0, sizeof(unsigned long long)));
 
-		swap_kernel<<<get_block_count(pair_count), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, d_normal_to_opaque_index_lut, perm, pair_count, width, height, kernel_radius, tile_size, d_swaps);
-		CUDA_CHECK(cudaGetLastError());
+		// Every pass has its own permutation, but they all judge swaps against the same neighbor totals
+		for (int pass = 0; pass < swap_passes; pass++)
+		{
+			Permutation perm;
+			perm.n = tile_size > 0 ? tile_size * tile_size : opaque_pixel_count;
+			int bits = 1;
+			while ((1ull << bits) < perm.n)
+			{
+				bits++;
+			}
+			perm.half_bits = (bits + 1) / 2;
+			for (uint32_t &key : perm.keys)
+			{
+				key = rng();
+			}
+
+			swap_kernel<<<get_block_count(pair_count), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, d_normal_to_opaque_index_lut, perm, pair_count, width, height, kernel_radius, tile_size, d_swaps);
+			CUDA_CHECK(cudaGetLastError());
+		}
 
 		calculate_neighbor_totals();
 
@@ -375,7 +380,7 @@ public:
 		CUDA_CHECK(cudaMemcpy(&step_swaps, d_swaps, sizeof(step_swaps), cudaMemcpyDeviceToHost));
 
 		swaps += step_swaps;
-		attempted_swaps += pair_count;
+		attempted_swaps += static_cast<uint64_t>(pair_count) * swap_passes;
 	}
 
 	const std::vector<uint16_t> &get_pixels() override
@@ -417,6 +422,7 @@ private:
 	int pair_count;
 	int opaque_pixel_count;
 	int tile_size;
+	int swap_passes;
 	std::mt19937 rng;
 
 	ushort4 *d_pixels = nullptr;

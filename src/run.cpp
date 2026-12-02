@@ -56,7 +56,7 @@ int run(int argc, char *argv[], SorterFactory make_sorter)
 	auto last_printed_time = start_time;
 	auto last_saved_time = start_time;
 
-	while (running)
+	while (running && (args.max_attempted_swaps == 0 || sorter->attempted_swaps < args.max_attempted_swaps))
 	{
 		loops++;
 
