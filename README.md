@@ -57,7 +57,7 @@ The sorter repeatedly picks two random pixels and swaps them if that puts both n
 make bench BENCH_INPUT=input_npy/3440x1440_palette.npy BENCH_TARGET=500
 ```
 
-Set `BENCH_BIN=build/pixel-sorter-cuda BENCH_NAME=cuda` to benchmark the GPU backend. `BENCH_TARGET` also prints how long the sorter took to get below that score. `tools/plot_progress.py` can put several runs in one graph.
+Set `BENCH_BIN=build/pixel-sorter-cuda BENCH_NAME=cuda` to benchmark the GPU backend. `BENCH_ARGS` passes extra flags to the sorter (by default `--sort-minority-threshold 50`, which makes the CPU sorter switch early to its faster mode). `BENCH_TARGET` also prints how long the sorter took to get below that score. `tools/plot_progress.py` can put several runs in one graph.
 
 ### Profiling
 

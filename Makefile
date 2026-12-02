@@ -15,6 +15,7 @@ BENCH_SECONDS ?= 60
 BENCH_SAVE_SECONDS ?= 2
 BENCH_KERNEL_RADIUS ?= 100
 BENCH_TARGET ?=
+BENCH_ARGS ?= --sort-minority-threshold 50
 
 .PHONY: all pgo bench clean
 all:
@@ -35,7 +36,7 @@ bench: $(BENCH_INPUT)
 	@test -x $(BENCH_BIN) -a -x $(JUDGE) || $(MAKE) all
 	rm -rf build/bench/$(BENCH_NAME)
 	@mkdir -p build/bench/$(BENCH_NAME)
-	timeout --signal=INT $(BENCH_SECONDS) $(BENCH_BIN) $(BENCH_INPUT) build/bench/$(BENCH_NAME)/run.npy --no-overwriting-output --seconds-between-saves $(BENCH_SAVE_SECONDS) --kernel-radius $(BENCH_KERNEL_RADIUS) --seed 1 > build/bench/$(BENCH_NAME)/log.txt || test $$? -eq 124
+	timeout --signal=INT $(BENCH_SECONDS) $(BENCH_BIN) $(BENCH_INPUT) build/bench/$(BENCH_NAME)/run.npy --no-overwriting-output --seconds-between-saves $(BENCH_SAVE_SECONDS) --kernel-radius $(BENCH_KERNEL_RADIUS) --seed 1 $(BENCH_ARGS) > build/bench/$(BENCH_NAME)/log.txt || test $$? -eq 124
 	python tools/plot_progress.py --input $(BENCH_INPUT) --output build/bench/$(BENCH_NAME)/progress.svg --kernel-radius $(BENCH_KERNEL_RADIUS) $(if $(BENCH_TARGET),--target $(BENCH_TARGET)) $(BENCH_NAME)=build/bench/$(BENCH_NAME)/run_frames.csv
 
 # input_npy/<name>.npy is made from input/<name>.png
