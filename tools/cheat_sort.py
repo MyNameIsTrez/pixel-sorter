@@ -6,6 +6,10 @@ result. What the judge must show is that none of them beat the real stochastic s
 
   hex      sorts all pixels globally by their color value, in reading order
   lightness  sorts all pixels globally by lightness first, in reading order
+  snake    sorts all pixels globally by lightness first, and lays them out left to right on even rows and right
+           to left on odd rows, so consecutive pixels in the order are always adjacent
+  hilbert  sorts all pixels globally by lightness first, and lays them out along a Hilbert curve, so pixels
+           that are close in the order are also close in the image, which is the strongest cheat here
   tiles N  sorts the pixels of every N x N tile on their own by color, in reading order, which is local
            optimization that never moves a pixel across a tile border
 
@@ -23,9 +27,41 @@ def sort_pixels(pixels, key_channels):
     return pixels[order]
 
 
+def hilbert_index(x, y, order):
+    """The distance along a Hilbert curve of a 2^order x 2^order grid, vectorized over x and y."""
+    n = 1 << order
+    x = x.copy()
+    y = y.copy()
+    d = np.zeros_like(x)
+    s = n // 2
+    while s > 0:
+        rx = ((x & s) > 0).astype(np.int64)
+        ry = ((y & s) > 0).astype(np.int64)
+        d += s * s * ((3 * rx) ^ ry)
+        # Rotate the quadrant so that the curve continues correctly
+        flip = (ry == 0) & (rx == 1)
+        x = np.where(flip, n - 1 - x, x)
+        y = np.where(flip, n - 1 - y, y)
+        swap = ry == 0
+        x, y = np.where(swap, y, x), np.where(swap, x, y)
+        s //= 2
+    return d
+
+
+def get_layout_order(mode, width, height):
+    """The flat pixel indices in the order that the sorted pixels get placed in."""
+    ys, xs = np.mgrid[0:height, 0:width]
+    if mode == "snake":
+        xs = np.where(ys % 2 == 1, width - 1 - xs, xs)
+        return (ys * width + xs).ravel()
+    order = max(1, int(np.ceil(np.log2(max(width, height)))))
+    keys = hilbert_index(xs.ravel().astype(np.int64), ys.ravel().astype(np.int64), order)
+    return np.argsort(keys, kind="stable")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("mode", choices=["hex", "lightness", "tiles"])
+    parser.add_argument("mode", choices=["hex", "lightness", "snake", "hilbert", "tiles"])
     parser.add_argument("tile_size", type=int, nargs="?", help="N for the tiles mode")
     parser.add_argument("input_npy")
     parser.add_argument("output_npy")
@@ -43,6 +79,12 @@ def main():
             for x in range(0, width, args.tile_size):
                 tile = image[y : y + args.tile_size, x : x + args.tile_size]
                 result[y : y + args.tile_size, x : x + args.tile_size] = sort_pixels(tile.reshape(-1, 4), [0, 1, 2]).reshape(tile.shape)
+    elif args.mode in ("snake", "hilbert"):
+        if (image[:, :, 3] == 0).any():
+            parser.error(f"the {args.mode} mode doesn't support transparent images")
+        layout = get_layout_order(args.mode, width, height)
+        flat = result.reshape(-1, 4)
+        flat[layout] = sort_pixels(image.reshape(-1, 4), [0, 1, 2])
     else:
         # The alpha stays with its position, like in the sorters, so only the opaque pixels move
         opaque = image[:, :, 3] != 0

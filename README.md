@@ -47,7 +47,7 @@ The sorter repeatedly picks two random pixels and swaps them if that puts both n
 | `fill_mask.py in.png mask.png out.png` | Fills the white pixels of a black-and-white mask with the opaque pixels of an image. |
 | `tools/generate_input.py` | Generates big inputs: `palette 3440 1440` tiles `input/palette.png`, and `all-colors` writes every RGB color once. |
 | `tools/lab_uint.py` | Proves that the unsigned integer encoding of CIELAB loses no information. |
-| `tools/cheat_sort.py` | Sorts with hacks like global hex order or independent tiles. The judge accepts them (the pixels are only moved) but scores them far worse than the real sorters, which proves it can't be fooled. |
+| `tools/cheat_sort.py` | Sorts with hacks like global hex order, a Hilbert curve layout or independent tiles. The judge accepts them (the pixels are only moved) but scores them far worse than the real sorters, which proves it can't be fooled. |
 | `build/judge` | Scores `.npy` files with the mean squared CIELAB difference between each pixel and the average of its surroundings. Lower is better sorted. With `--reference in.npy` it also fails unless the pixels are exactly the same as in the input, the same number of times. |
 
 ### Benchmarking
