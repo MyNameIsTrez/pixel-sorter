@@ -614,6 +614,8 @@ Radius 16, 80,000 attempts per pixel (about 10 s), annealed from unsorted at one
 
 Without annealing: 22.4 / 23.0. Temperature 100,000 is the same as none. So annealing lowers the score by about 40% here, against 1% in the full size sweep, which only annealed the last stage after the large radius stages. Not yet known whether single radius annealing from unsorted gives the same gain at full size: next.
 
+Confirmed at full size (seed 2, one run): radius 128 only, from unsorted, 27,000 attempts per pixel (598 s), temperature 1,000,000, half life 3,000 attempts per pixel: 15.99, the best so far (previous 16.89; three step 17.06). The other two full size schedules were stopped in favour of screening small.
+
 ## Experiment records for autotuning (user, 2026-12-03)
 
 `tools/experiment.py` runs one config and appends config, score, time and commit hash to `results/runs.jsonl`, which an autotuner (for example Kernel Tuner) can read; a record is stale if `git diff <commit> -- src CMakeLists.txt` shows relevant changes (the runner refuses uncommitted code). Lines marked backfilled were imported from the screen above without times.
