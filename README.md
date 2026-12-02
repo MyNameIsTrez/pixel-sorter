@@ -15,16 +15,16 @@
 
 ## Quick start
 
-You need a C++17 compiler, CMake, `make`, zlib, and optionally libpng (for `pixel-convert`), OpenCV (for the demo) and CUDA. Python with `pip install -r tools/requirements.txt` runs the other scripts.
+You need a C++17 compiler, CMake, `make`, zlib and libpng, optionally OpenCV (for the demo) and CUDA, and Python with `pip install -r tools/requirements.txt` for the other scripts.
 
 ```bash
 make
-python tools/rgb2lab.py input/heart.png input_npy/heart.npy
+build/pixel-convert input/heart.png input_npy/heart.npy
 build/pixel-sorter input_npy/heart.npy output_npy/heart.npy --kernel-radius 5
-python tools/lab2rgb.py output_npy/heart.npy output/heart.png
+build/pixel-convert output_npy/heart.npy output/heart.png
 ```
 
-The sorter runs until you press Ctrl+C. It saves the result periodically and on exit, so you can run `tools/lab2rgb.py` in another terminal to watch its progress.
+The sorter runs until you press Ctrl+C. It saves the result periodically and on exit, so you can run `build/pixel-convert` on it in another terminal to watch its progress.
 
 `build/pixel-sorter-cuda` takes the same arguments and sorts on an NVIDIA GPU, which is far faster. It is only built when CUDA is installed.
 
@@ -34,15 +34,13 @@ Run `build/pixel-sorter --help` for all options. `--cheat-tile-size N` (CUDA onl
 
 The sorter repeatedly picks two random pixels and swaps them if that puts both next to pixels with more similar colors. A pixel's neighbors are all pixels within the kernel radius, and their average color comes from a horizontal and a vertical sliding-window pass over the image.
 
-`tools/rgb2lab.py` converts an image to CIELAB, stored losslessly as unsigned integers in a `.npy` file, and `tools/lab2rgb.py` converts the sorted result back.
+`build/pixel-convert` converts an image to CIELAB, stored losslessly as unsigned integers in a `.npy` file, and converts the sorted result back (the direction follows the file extensions).
 
 ## Reference
 
 | Program | What it does |
 | --- | --- |
-| `build/pixel-convert in.png out.npy` | The same as `tools/rgb2lab.py` and `tools/lab2rgb.py` (in either direction, by file extension), about 5 times faster, and it needs libpng. `--self-test` checks that all 2^24 RGB colors survive the round trip. |
-| `tools/rgb2lab.py in.png out.npy` | Converts an image to the `.npy` the sorter reads. |
-| `tools/lab2rgb.py in.npy out.png` | Converts a sorter result back to an image. |
+| `build/pixel-convert in.png out.npy` | Converts an image to the `.npy` the sorter reads, and `build/pixel-convert in.npy out.png` converts a sorter result back to an image. It needs libpng. `--self-test` checks that all 2^24 RGB colors survive the round trip. |
 | `tools/verify.py in.png out.png` | Checks that two images contain exactly the same colors, the same number of times. |
 | `tools/generate_input.py` | Generates big inputs: `palette 3440 1440` tiles `input/palette.png`, and `all-colors` writes every RGB color once. |
 | `tools/shuffle_npy.py SEED in.npy out.npy` | Shuffles the opaque pixels of a `.npy` with a seed, which makes a good, reproducible input. |
@@ -81,7 +79,7 @@ Set `BENCH_BIN=build/pixel-sorter-cuda BENCH_NAME=cuda` to benchmark the GPU bac
 
 ### Making a video
 
-Run the sorter with `-n` to keep every saved frame, convert the frames with `tools/lab2rgb.py`, and then run:
+Run the sorter with `-n` to keep every saved frame, convert the frames with `build/pixel-convert`, and then run:
 
 ```bash
 ffmpeg -framerate 1 -i output/elephant_%04d.png -crf 0 -s 1024x662 -sws_flags neighbor -r 30 output/output.webm

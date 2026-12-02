@@ -69,15 +69,11 @@ else()
 	message(STATUS "No CUDA compiler found, so pixel-sorter-cuda won't be built")
 endif()
 
-# The converter between PNG and the .npy format is only built when libpng is installed
-find_package(PNG QUIET)
-if(PNG_FOUND)
-	add_executable(pixel-convert src/convert/main.cpp)
-	target_include_directories(pixel-convert PRIVATE src)
-	target_link_libraries(pixel-convert PRIVATE core PNG::PNG)
-else()
-	message(STATUS "libpng not found, so pixel-convert won't be built")
-endif()
+# The converter between PNG and the .npy format
+find_package(PNG REQUIRED)
+add_executable(pixel-convert src/convert/main.cpp)
+target_include_directories(pixel-convert PRIVATE src)
+target_link_libraries(pixel-convert PRIVATE core PNG::PNG)
 
 # The live camera demo is only built when OpenCV, which it uses for the camera and the window, is installed
 find_package(OpenCV QUIET COMPONENTS core imgproc videoio highgui)

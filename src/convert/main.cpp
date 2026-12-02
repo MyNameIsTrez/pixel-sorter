@@ -4,7 +4,7 @@
 //   pixel-convert input.npy output.png
 //   pixel-convert --self-test             (checks that all 2^24 RGB colors survive the round trip)
 //
-// Pixels with an alpha of 0 get LAB values of 0, like tools/rgb2lab.py does.
+// Pixels with an alpha of 0 get LAB values of 0, as the encoding says.
 
 #include "cnpy.h"
 #include "convert/lab_codec.h"
