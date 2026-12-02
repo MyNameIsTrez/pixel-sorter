@@ -1,4 +1,6 @@
-﻿import math
+import argparse
+import math
+
 import numpy as np
 from PIL import Image
 
@@ -29,8 +31,15 @@ def main(desired_width, desired_height):
 
     res = Image.fromarray(background_px.astype("uint8"))
 
-    res.save("big_palette.png")
+    res.save(f"input/{desired_width}x{desired_height}_palette.png")
 
 
 if __name__ == "__main__":
-    main(1080, 2340)
+    parser = argparse.ArgumentParser(
+        description="Tiles input/palette.png into input/<width>x<height>_palette.png"
+    )
+    parser.add_argument("width", type=int)
+    parser.add_argument("height", type=int)
+    args = parser.parse_args()
+
+    main(args.width, args.height)
