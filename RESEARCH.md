@@ -601,6 +601,23 @@ Score by attempts per pixel (RTX 4060 Laptop, seconds in brackets):
 
 Up to about 10,000 attempts per pixel the curves collapse onto one another, which supports screening at small sizes. They separate later, as small images level off higher. 512x512 at about 10 s (80,000 per pixel) is still improving: use it for screening.
 
+## Annealing screen at 512x512 (2026-12-03)
+
+Radius 16, 80,000 attempts per pixel (about 10 s), annealed from unsorted at one radius, two seeds. Data: `results/runs.jsonl`. Radius 16 score (seed 1 / 2); half life in attempts per pixel:
+
+| temperature | 1,000 | 3,000 | 10,000 | 30,000 |
+| --- | --- | --- | --- | --- |
+| 300,000 | 21.5 / 21.5 | | 15.9 / 16.4 (at 10,000) | |
+| 1,000,000 | 15.8 / 16.6 | 13.7 / 13.6 | 14.4 / 13.5 | 41.8 / 41.7 |
+| 3,000,000 | 13.6 / 14.0 | 15.8 / 16.1 | 20.0 / 21.5 | 105 / 107 |
+| 10,000,000 | | 19.2 / 20.5 | 27.4 / 27.3 | 306 / 306 |
+
+Without annealing: 22.4 / 23.0. Temperature 100,000 is the same as none. So annealing lowers the score by about 40% here, against 1% in the full size sweep, which only annealed the last stage after the large radius stages. Not yet known whether single radius annealing from unsorted gives the same gain at full size: next.
+
+## Experiment records for autotuning (user, 2026-12-03)
+
+`tools/experiment.py` runs one config and appends config, score, time and source hashes to `results/runs.jsonl`, which an autotuner (for example Kernel Tuner) can read; hashes tell how stale a record is. Lines marked backfilled were imported from the screen above without times.
+
 ## Idea: other acceptance and cooling curves (prompted by the user, 2026-12-02, not tried)
 
 The current rule accepts a swap that is worse by d with probability exp(-d / temperature) (Metropolis, drawn as a random threshold). Nothing known to us says that is best for a run of limited length. Try: heat bath (logistic) acceptance, threshold accepting (hard cutoff at the temperature), a curve fitted to data, and cooling shapes other than exponential halving.
