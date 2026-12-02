@@ -520,6 +520,21 @@ Radius 128 score, 600 s, `pixel-convert --all-colors`. Three step is 512 for 30 
 
 Annealing hurts slightly here. Hypothesis, not tested: the temperature and half life do not suit this input. Sweep them.
 
+## Annealing sweep on the all colors input (2026-12-02)
+
+Seed 2, last stage only (radius 128, 510 s) from the saved image after the 512 and 256 stages.
+
+| temperature | half life (attempted swaps) | score |
+| --- | --- | --- |
+| none | | 17.06 |
+| 100,000 | 2e10 | 17.03 |
+| 300,000 | 2e10 | 16.95 |
+| 1,000,000 | 2e10 | 16.89 |
+| 3,000,000 | 5e9 | 17.19 |
+| 3,000,000 | 2e10 | 18.14 |
+
+The palette input's temperature was too hot for this one. The best gain is about 1%, from one seed.
+
 ## Idea: other acceptance and cooling curves (prompted by the user, 2026-12-02, not tried)
 
 The current rule accepts a swap that is worse by d with probability exp(-d / temperature) (Metropolis, drawn as a random threshold). Nothing known to us says that is best for a run of limited length. Try: heat bath (logistic) acceptance, threshold accepting (hard cutoff at the temperature), a curve fitted to data, and cooling shapes other than exponential halving.

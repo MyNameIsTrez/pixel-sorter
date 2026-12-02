@@ -3,6 +3,7 @@
 //   pixel-convert input.png output.npy    (RGBA, 8 bits per channel is what is stored; 16 bit PNGs are reduced to 8)
 //   pixel-convert input.npy output.png
 //   pixel-convert --all-colors output.npy (the benchmark input: all 2^24 RGB colors once, shuffled, 4096x4096)
+//   pixel-convert --quarter-colors output.npy (a scaled down proxy: every other red and blue level, 2048x2048)
 //   pixel-convert --self-test             (checks that all 2^24 RGB colors survive the round trip)
 //
 // Pixels with an alpha of 0 get LAB values of 0, as the encoding says.
@@ -19,7 +20,6 @@
 #include <cstring>
 #include <filesystem>
 #include <iostream>
-#include <numeric>
 #include <random>
 #include <string>
 #include <thread>
@@ -198,12 +198,20 @@ void npy_to_png(const std::string &input, const std::string &output)
 	write_png(output, image);
 }
 
-// All 2^24 RGB colors exactly once, in a random but always identical order
-void write_all_colors(const std::string &output)
+// A square image with every RGB color whose red and blue are multiples of level_step exactly once, in a random but
+// always identical order. A step of 1 is all 2^24 colors (4096x4096), and 2 is a quarter of them (2048x2048).
+void write_colors(const std::string &output, uint32_t level_step)
 {
-	constexpr uint32_t color_count = 1u << 24;
-	std::vector<uint32_t> colors(color_count);
-	std::iota(colors.begin(), colors.end(), 0u);
+	const uint32_t side = 4096 / level_step;
+	std::vector<uint32_t> colors;
+	for (uint32_t color = 0; color < 1u << 24; color++)
+	{
+		if ((color >> 16) % level_step == 0 && (color & 255) % level_step == 0)
+		{
+			colors.push_back(color);
+		}
+	}
+	const uint32_t color_count = static_cast<uint32_t>(colors.size());
 
 	// A Fisher-Yates shuffle written out, since std::shuffle differs between standard libraries
 	std::mt19937_64 rng(1);
@@ -223,7 +231,7 @@ void write_all_colors(const std::string &output)
 		} });
 
 	make_parent_directory(output);
-	cnpy::npy_save(output, lab.data(), std::vector<size_t>{4096, 4096, 4}, "w");
+	cnpy::npy_save(output, lab.data(), std::vector<size_t>{side, side, 4}, "w");
 }
 
 int self_test()
@@ -277,7 +285,13 @@ int main(int argc, char *argv[])
 
 		if (argc == 3 && std::string(argv[1]) == "--all-colors")
 		{
-			write_all_colors(argv[2]);
+			write_colors(argv[2], 1);
+			return 0;
+		}
+
+		if (argc == 3 && std::string(argv[1]) == "--quarter-colors")
+		{
+			write_colors(argv[2], 2);
 			return 0;
 		}
 
@@ -302,6 +316,7 @@ int main(int argc, char *argv[])
 	std::cerr << "Usage: pixel-convert input.png output.npy\n"
 				 "       pixel-convert input.npy output.png\n"
 				 "       pixel-convert --all-colors output.npy\n"
+				 "       pixel-convert --quarter-colors output.npy\n"
 				 "       pixel-convert --self-test\n";
 	return 1;
 }
