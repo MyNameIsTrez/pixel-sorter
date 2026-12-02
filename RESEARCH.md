@@ -629,6 +629,8 @@ A ridge of near equal settings bottoms out around 13.0 to 13.2: exponential cool
 
 Band test (2026-12-03, negative). Holding one temperature for 60,000 attempts per pixel then quenching greedily for 20,000 was best at 200,000 to 400,000 (14.7 to 16.2; 50,000: 21.5; 1,400,000: 20.5). But cooling slowly through that band (start 400,000 to 1,000,000, end 50,000 to 150,000 over 70,000 per pixel, then 10,000 greedy) scored 15.1 to 18.2, worse than exponential cooling to near zero (13.0), and better the lower it ended. So the band hypothesis is wrong; the long cold stretch of the exponential schedule seems to matter (not tested directly). Next: other curve shapes, which need a sorter option.
 
+Autotuner: held off (user and agent agree, 2026-12-03). Tables (`tools/results_table.py`) are enough for two or three settings; reconsider at five or six interacting ones. Gap: `tools/experiment.py` cannot yet record multi stage (chained) runs.
+
 ## Experiment records for autotuning (user, 2026-12-03)
 
 `tools/experiment.py` runs one config and appends config, score, time and commit hash to `results/runs.jsonl`, which an autotuner (for example Kernel Tuner) can read; a record is stale if `git diff <commit> -- src CMakeLists.txt` shows relevant changes (the runner refuses uncommitted code). Lines marked backfilled were imported from the screen above without times.
