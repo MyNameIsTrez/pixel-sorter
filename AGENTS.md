@@ -35,6 +35,11 @@ Find the fastest way to reach the lowest judge score on huge images. Anything go
 - Never accept an unexplained number: if a curve flattens, a frame looks off or a speedup is smaller than the arithmetic predicts, look at the frames, the profile and the counters until the cause is known.
 - A negative result with a known cause is worth recording as much as a win.
 
+## Keeping experiments
+
+- No long-lived experiment branches or PRs, and no extra programs in CI for experiments. Master holds only code in use.
+- Record each experiment in `RESEARCH.md` with its design, command and result. Commit its code before deleting it, and note that commit there.
+
 ## Invariants of the sorters
 
 - True unbiased stochastic sorting: no tiling or sectioning in the real algorithms.

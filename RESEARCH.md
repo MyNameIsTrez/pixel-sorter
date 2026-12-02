@@ -230,6 +230,12 @@ Final score 52.5, so fixing the false plateaus did not help. Continuing greedily
 
 Why (from looking at the images, not yet tested by experiment): the schedule's result has the same color family split over several separate patches (several blue and several white areas). Small radii decide where colors gather using only local information, so many separate centers form, and greedy swaps at larger radii do not merge distant patches. Multiresolution ends with one region per color family, because it decides the layout on a small image where the radius covers it. Every patch boundary adds to the score.
 
+## Code of past experiments
+
+Experiment code that is not in use is deleted; `git show <commit>:<path>` brings it back.
+
+- Judge-exact swap rule prototype (NumPy, needs scikit-image): commit `e9c06eb`, `tools/experiments/`.
+
 ## Literature search on the whole problem (2026-12-02)
 
 A short search by a subagent found no publication of exactly this problem (exact color permutation, CIELAB distance to a large box average, megapixels). That is not evidence of novelty: the family is well studied. "Read" means parts of the source were read, "snippet" means only search results were seen.
