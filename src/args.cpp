@@ -25,7 +25,7 @@ Args::Args(int argc, char *argv[])
 			{"cheat-tile-size", required_argument, 0, 't'},
 			{0, 0, 0, 0}};
 
-		c = getopt_long(argc, argv, "hi:s:k:nz:w:", long_options, &option_index);
+		c = getopt_long(argc, argv, "hp:s:k:nz:", long_options, &option_index);
 
 		// Detect the end of the options
 		if (c == -1)
@@ -91,7 +91,7 @@ Args::Args(int argc, char *argv[])
 void Args::print_help(char *program_name)
 {
 	std::cerr
-		<< "Usage: " << program_name << " input_npy_path output_npy_path [-h] [-s SECONDS_BETWEEN_SAVES] [-k KERNEL_RADIUS] [-n] [-z SAVED_IMAGE_LEADING_ZERO_COUNT]\n\n";
+		<< "Usage: " << program_name << " input_npy_path output_npy_path [-h] [-p SECONDS_BETWEEN_PRINTS] [-s SECONDS_BETWEEN_SAVES] [-k KERNEL_RADIUS] [-n] [-z SAVED_IMAGE_LEADING_ZERO_COUNT]\n\n";
 
 	std::cerr
 		<< "positional arguments:\n"
@@ -101,7 +101,7 @@ void Args::print_help(char *program_name)
 	std::cerr
 		<< "options:\n"
 		   "  -h, --help            show this help message and exit\n"
-		   "  -s SECONDS_BETWEEN_PRINTS, --seconds-between-prints SECONDS_BETWEEN_PRINTS\n"
+		   "  -p SECONDS_BETWEEN_PRINTS, --seconds-between-prints SECONDS_BETWEEN_PRINTS\n"
 		   "                        How often the status is printed (default: 1)\n"
 		   "  -s SECONDS_BETWEEN_SAVES, --seconds-between-saves SECONDS_BETWEEN_SAVES\n"
 		   "                        How often the current output image gets saved (default: 10)\n"
