@@ -85,3 +85,11 @@ Run the sorter with `-n` to keep every saved frame, convert the frames with `bui
 ```bash
 ffmpeg -framerate 1 -i output/elephant_%04d.png -crf 0 -s 1024x662 -sws_flags neighbor -r 30 output/output.webm
 ```
+
+## Color spaces
+
+The same 1024x1024 image of random RGB colors, sorted for 60 s with kernel radius 32 while comparing colors in three color spaces. Each result contains exactly the pixels of [the input](media/noise.png). Made with `tools/colorspace.py`.
+
+| RGB | CIELAB | Oklab |
+| --- | --- | --- |
+| ![Sorted by RGB distance](media/sorted_rgb.png) | ![Sorted by CIELAB distance](media/sorted_cielab.png) | ![Sorted by Oklab distance](media/sorted_oklab.png) |
