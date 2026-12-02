@@ -307,6 +307,8 @@ None of these have results yet. Expected effects are guesses.
 
 **Keep the C++ sorter competitive**, so that the CUDA speedup claim is fair. It is single threaded: give it all cores (disjoint pairs and parallel box sums, as the CUDA sorter does) and the same winning strategies (large to small radius, annealing), then compare time to reach the same score on 4096x4096, reporting one core and all cores separately. It should be optimized down to the assembly: profile first (`perf`), then read the hot loops' assembly, and vectorize (SIMD) the swap evaluation and box sums.
 
+**Redo the README graph** (`media/progress.svg`, still 1080x2340 at radius 100) on 4096x4096 at radius 128. Recompute both dashed lines: the unsorted score of that image, and a new target taken from a 10 minute run of the best method, with a margin that allows for seed spread (the old 107 must not be carried over). Also check why the CPU line is straight on log-log axes (about score proportional to t^-0.6): hypothesis, it is still in the coarsening stage that the CUDA sorter leaves before its first frame. Test by saving early CUDA frames and plotting both against attempted swaps.
+
 **Judge and sorter objective.** The scoring function may be changed freely.
 - Several radii scored together (try first).
 - Kernel weights falling off with distance (Gaussian-like, by repeated box passes), round and diamond shapes.
