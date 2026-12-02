@@ -365,6 +365,8 @@ Proposed move to test (the subagent's derivation, not verified): take a group of
 - Harder and more interesting: a lower bound on the score for a given histogram, which would say how far from optimal the best runs are. Start with two colors in one dimension.
 - Very hard: proving how to tune temperature and radius schedules. Known theory (from memory, check before relying on it): Hajek, "Cooling schedules for optimal annealing" (1988), shows logarithmic cooling reaches a global optimum if its constant is at least the depth of the worst local minimum, which says nothing about the best schedule for a few minutes of run time. A reachable start would be optimal schedules for a tiny exact case, computed numerically from the Markov chain before attempting any proof.
 
+**Is it NP-hard?** (suspicion of the repo owner, unproven). The objective is a quadratic function minimized over permutations, a special case of quadratic assignment. Quadratic assignment being NP-hard says nothing about this special case, which needs its own reduction with the box kernel on a grid and arbitrary colors as input. With only two colors an instance is just width, height, radius and a count, polynomially many per image size, so by Mahaney's theorem (from memory) that case cannot be NP-hard unless P = NP. Hardness would have to come from the variety of colors, so a reduction from a number partitioning problem is the first thing to try.
+
 **Judge and sorter objective.** The scoring function may be changed freely.
 - Several radii scored together (try first).
 - Kernel weights falling off with distance (Gaussian-like, by repeated box passes), round and diamond shapes.
