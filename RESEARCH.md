@@ -487,6 +487,12 @@ Caveat for all sizes: a scattered load fetches a whole 32 byte sector whatever t
 
 **File format.** Files are still `.npy` (height x width x 4 uint16 CIELAB). Keeping it was decided because the format only matters for loading and saving, not for sorting. When alpha is dropped, decide whether the file becomes 3 channels. An earlier argument against palette indices (random table lookups) assumed a large table; with 255 colors it should stay in L1, to be measured.
 
+## The test input is not noise (checked 2026-12-02)
+
+The 4096x4096 palette input is `input/palette.png` (a 16x16 hand arranged palette of 255 distinct colors) tiled 256 times in each direction, not random pixels. Descriptions here of starting from "noise" mean this periodic tile. Its unsorted score (1834) is near the color variance, and random swaps destroy the period quickly, but no run has been compared against a shuffled version, so do that (`tools/shuffle_npy.py`) over several seeds before relying on it.
+
+Other inputs worth having (user's points): all 16.7 million RGB colors fit exactly once in 4096x4096 (`tools/generate_input.py all-colors` writes them in a regular layout, so shuffle it first). Randomly generated colors depend strongly on the space they are drawn in: uniform linear light gives mostly bright colors after gamma encoding, unlike uniform sRGB tuples, and uniform CIELAB differs again. All colors once has no repeated colors, so it breaks every method that relies on a small palette (block layout, palette index records).
+
 ## Queue (in order)
 
 1. Done: nvcc warnings as errors (the code was already clean), compute-sanitizer memcheck and racecheck found nothing, ASan and UBSan step in CI.
