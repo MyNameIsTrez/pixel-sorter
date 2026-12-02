@@ -314,6 +314,19 @@ Large to small lowers the score by a third. The length of the first stage hardly
 
 The vertical pass of `get_neighbor_totals` walked down columns, jumping width * 32 bytes per step. Walking row by row with one running sum per column gives identical totals (checked against brute force in 588 size and radius cases) and makes the whole function about 4 times faster on 2048x2048 (108 ms to 27 ms, measured while a GPU run was active). The effect on the sorter's score over time is not measured yet.
 
+## Short screening runs and a three step shrink (2026-12-02)
+
+Scored at radius 128, seeds 1 / 2.
+
+| run | score |
+| --- | --- |
+| 120 s, radius 128 only | 41.06 / 42.28 |
+| 120 s, radius 512 for 6 s, then 128 | 26.33 / 26.31 |
+| 120 s, radius 512 for 24 s, then 128 | 26.97 / 27.00 |
+| 600 s, 512 for 30 s, 256 for 60 s, 128 for 510 s | 25.00 / 24.89 |
+
+120 s runs rank greedy against large to small the same way as 600 s runs (which gave 37.3 / 38.3 and 25.25 / 25.23), and agree across seeds within 0.1 for large to small, so they are used for screening. Three steps are about 1% better than two on both seeds.
+
 ## Planned investigations (as of 2026-12-02)
 
 None of these have results yet. Expected effects are guesses.
