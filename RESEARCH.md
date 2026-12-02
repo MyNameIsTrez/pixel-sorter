@@ -230,6 +230,32 @@ Final score 52.5, so fixing the false plateaus did not help. Continuing greedily
 
 Why (from looking at the images, not yet tested by experiment): the schedule's result has the same color family split over several separate patches (several blue and several white areas). Small radii decide where colors gather using only local information, so many separate centers form, and greedy swaps at larger radii do not merge distant patches. Multiresolution ends with one region per color family, because it decides the layout on a small image where the radius covers it. Every patch boundary adds to the score.
 
+## Literature search on the whole problem (2026-12-02)
+
+A short search by a subagent found no publication of exactly this problem (exact color permutation, CIELAB distance to a large box average, megapixels). That is not evidence of novelty: the family is well studied. "Read" means parts of the source were read, "snippet" means only search results were seen.
+
+- [Linear Assignment Sorting and Distance Preservation Quality](https://arxiv.org/abs/2205.04255) (read): box-filter the grid into a target, reassign items to it, shrink the radius from large to small.
+- [Self-Organizing Gaussian Grids, PLAS](https://arxiv.org/abs/2312.13299) (read): GPU grid sort with 4-way permutations in blocks against a blurred target, radius shrinking.
+- [Direct binary search halftoning](https://doi.org/10.1117/12.135959) (snippet): swaps with exact filtered-error deltas.
+- [Long-range conserved Ising coarsening](https://arxiv.org/abs/2410.13447) (read half) and [nonlocal exchange](https://arxiv.org/abs/1805.05775) (snippet): how patch size may grow over time.
+- [Asynchronous annealing for placement](https://eprints.soton.ac.uk/469023/) (snippet): stale parallel annealing did better than synchronous.
+- Self-organizing maps and the grid sorters above all go from large to small radius. No study of small to large was found.
+
+Ideas to try from it: radius large to small judged at 128, blur-and-rematch moves, several levels visited repeatedly, 4-way permutations.
+
+## Judge-exact swap rule (NumPy prototype, 2026-12-02)
+
+The sorter decides a swap as if the neighborhood averages stayed fixed. To first order the judge's score changes with `r - K^T r` (r = pixel minus neighborhood average, K = averaging), not with the average. Prototype on 256x256 random colors, radius 8, random disjoint pairs with stale fields (not the CUDA sorter):
+
+| run | score |
+| --- | --- |
+| current rule, 1000 attempts per pixel | 75.5 |
+| judge-exact rule, 1000 attempts per pixel | 138 |
+| current 500, then current 250 (3 seeds) | 129.6 |
+| current 500, then judge-exact 250 (3 seeds) | 127.3 |
+
+The two tables used different step sizes and counts of attempts, so compare only within them. From noise, the judge-exact rule is much worse. As a polish it is about 1.7% better per attempt, while needing extra box filter passes per step, so it was not implemented. Likely cause of the first result (not tested): for smooth structure `I - K` is small, and the exact gradient applies it twice, so the push on large-scale layout is far weaker.
+
 ## Planned investigations (as of 2026-12-02)
 
 None of these have results yet. Expected effects are guesses.
