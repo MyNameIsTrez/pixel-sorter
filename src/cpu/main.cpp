@@ -74,9 +74,11 @@ int main(int argc, char *argv[])
 
 	// A seed for the random number generator
 	std::random_device rd;
-	// mersenne_twister_engine seeded with rd()
+	const uint32_t seed = args.has_seed ? args.seed : rd();
+	std::cout << "Seed: " << seed << std::endl;
+	// mersenne_twister_engine seeded with the seed
 	// TODO: Profile whether a faster RNG function should be used
-	std::mt19937 rng(rd());
+	std::mt19937 rng(seed);
 	// Range [0, opaque_pixel_count)
 	std::uniform_int_distribution<std::mt19937::result_type> get_rand(0, opaque_pixel_count - 1);
 
