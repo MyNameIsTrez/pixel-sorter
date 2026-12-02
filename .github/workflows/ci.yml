@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install requirements
+        run: pip install -r requirements.txt
+
+      - name: Build the C++ sorter
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zlib1g-dev
+          make
+
+      - name: Sort the heart for a few seconds
+        run: |
+          python rgb2lab.py input/heart.png input_npy/heart.npy
+          timeout --signal=INT 5 build/pixel-sorter input_npy/heart.npy output_npy/heart.npy || test $? -eq 124
+          python lab2rgb.py output_npy/heart.npy output/heart.png
+          python verify.py input/heart.png output/heart.png
+
+      - name: Verify the CIELAB integer encoding is lossless
+        run: python tools/lab_uint.py
+
+      - name: Generate the large inputs
+        run: |
+          python tools/generate_input.py palette 640 480
+          python tools/generate_input.py all-colors

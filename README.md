@@ -115,7 +115,7 @@ mp4 files are larger and of lower quality than webm files, but are more widely s
 
 ## C++ version
 
-`cpp/main.cpp` is a faster C++ port of `sort.py` that takes the same `.npy` files. Build it by running `make`, and run it with `build/pixel-sorter input_npy/heart.npy output_npy/heart.npy`. It needs zlib.
+`cpp/main.cpp` is the optimized CPU implementation, and takes the same `.npy` files as the unfinished GPU version `sort.py`. Build it by running `make`, and run it with `build/pixel-sorter input_npy/heart.npy output_npy/heart.npy`. It needs zlib.
 
 ## Profiling cpp/main.cpp
 
