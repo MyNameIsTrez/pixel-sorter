@@ -3,7 +3,9 @@
 #include "common.h"
 #include "cpu/cpu_sort.h"
 
+#include <algorithm>
 #include <cassert>
+#include <chrono>
 #include <iostream>
 #include <random>
 
@@ -11,8 +13,7 @@ class CpuSorter : public Sorter
 {
 public:
 	CpuSorter(SortProblem &problem, uint32_t seed)
-		: sort_minority_threshold(problem.args.sort_minority_threshold),
-		  pixels(std::move(problem.pixels)),
+		: pixels(std::move(problem.pixels)),
 		  width(problem.width),
 		  height(problem.height),
 		  kernel_radius(problem.kernel_radius),
@@ -46,6 +47,10 @@ public:
 	{
 		if (majority)
 		{
+			const bool probing = majority_steps + 1 == next_probe_step;
+			const double energy_before = probing ? get_energy() : 0;
+			const auto start = std::chrono::steady_clock::now();
+
 			sort_majority(pixels, neighbor_totals, neighbor_counts, normal_to_opaque_index_lut, width, pair_count, swaps, attempted_swaps, get_rand, rng, transparent);
 
 			get_neighbor_totals(neighbor_totals, neighbor_totals_copy, pixels, width, height, kernel_radius);
@@ -53,11 +58,13 @@ public:
 			assert(neighbor_totals == get_neighbor_totals_slow_reference(pixels, width, height, kernel_radius));
 #endif
 
-			// TODO: Profile whether this casting is slow
-			if (attempted_swaps / static_cast<double>(swaps) > sort_minority_threshold)
+			majority_steps++;
+
+			if (probing)
 			{
-				majority = false;
-				std::cout << "\nRunning sort_minority()" << std::endl;
+				next_probe_step = majority_steps + std::min<uint64_t>(majority_steps, 128);
+				const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+				probe_minority((energy_before - get_energy()) / seconds);
 			}
 		}
 		else
@@ -72,7 +79,53 @@ public:
 	}
 
 private:
-	double sort_minority_threshold;
+	// sort_majority() recalculates all of the neighbor totals after every step, which costs the same no matter how few
+	// swaps there were, while sort_minority() updates the totals once per swap, which gets cheaper the rarer swapping
+	// becomes. sort_minority() also judges every swap against exact totals, so a swap of it is worth more than one of
+	// sort_majority(), which is why comparing attempts per second would pick the wrong one. Which of the two makes the
+	// energy drop faster depends on the image size, the kernel radius and the progress so far, so this measures that at
+	// steps 1, 2, 4, 8, ..., 128, 256, 384, ..., by sorting a small batch with sort_minority(), and switches for good once it wins. The batch
+	// isn't wasted, since it is real sorting, and the totals are exact after both modes.
+	void probe_minority(double majority_energy_drop_per_second)
+	{
+		const double energy_before = get_energy();
+		const auto start = std::chrono::steady_clock::now();
+
+		sort_minority(pixels, neighbor_totals, neighbor_counts, normal_to_opaque_index_lut, width, height, std::min(pair_count, std::max(pair_count / 256, 4096)), kernel_radius, swaps, attempted_swaps, get_rand, rng, transparent);
+
+		const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+		const double minority_energy_drop_per_second = (energy_before - get_energy()) / seconds;
+
+		if (minority_energy_drop_per_second > majority_energy_drop_per_second)
+		{
+			majority = false;
+			std::cout << "\nRunning sort_minority()" << std::endl;
+		}
+	}
+
+	// The sum of the squared differences between every opaque pixel and the average of its neighbors, which is
+	// what the judge measures, and which sorting lowers
+	double get_energy() const
+	{
+		double energy = 0;
+
+		for (size_t i = 0; i < neighbor_counts.size(); i++)
+		{
+			if (pixels[i * 4 + 3] == 0)
+			{
+				continue;
+			}
+
+			for (int channel = 0; channel < 3; channel++)
+			{
+				const double difference = pixels[i * 4 + channel] - neighbor_totals[i * 4 + channel] / static_cast<double>(neighbor_counts[i]);
+				energy += difference * difference;
+			}
+		}
+
+		return energy;
+	}
+
 	std::vector<uint16_t> pixels;
 	int width;
 	int height;
@@ -80,6 +133,8 @@ private:
 	int pair_count;
 	bool transparent;
 	bool majority = true;
+	uint64_t majority_steps = 0;
+	uint64_t next_probe_step = 1;
 
 	std::mt19937 rng;
 	std::uniform_int_distribution<std::mt19937::result_type> get_rand;

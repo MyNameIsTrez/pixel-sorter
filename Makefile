@@ -15,7 +15,7 @@ BENCH_SECONDS ?= 60
 BENCH_SAVE_SECONDS ?= 2
 BENCH_KERNEL_RADIUS ?= 100
 BENCH_TARGET ?=
-BENCH_ARGS ?= --sort-minority-threshold 50
+BENCH_ARGS ?=
 
 .PHONY: all pgo bench clean
 all:
@@ -27,7 +27,7 @@ pgo: $(PGO_INPUT)
 	rm -rf build/pgo
 	cmake -S . -B build -DPIXEL_SORTER_PGO=generate $(CMAKE_ARGS)
 	cmake --build build --parallel 4 --target pixel-sorter
-	timeout --signal=INT $(PGO_SECONDS) $(BIN) $< build/pgo/output.npy --kernel-radius 200 --sort-minority-threshold 900 || test $$? -eq 124
+	timeout --signal=INT $(PGO_SECONDS) $(BIN) $< build/pgo/output.npy --kernel-radius 200 || test $$? -eq 124
 	cmake -S . -B build -DPIXEL_SORTER_PGO=use $(CMAKE_ARGS)
 	cmake --build build --parallel 4 --target pixel-sorter
 

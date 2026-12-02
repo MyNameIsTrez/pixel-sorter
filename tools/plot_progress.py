@@ -18,9 +18,9 @@ LEFT, RIGHT, TOP, BOTTOM = 70, 110, 30, 55
 CLASSES = ["s0", "s1", "s2", "s3"]
 
 
-def judge(judge_path, kernel_radius, npy_paths):
+def judge(judge_path, kernel_radius, reference, npy_paths):
     result = subprocess.run(
-        [judge_path, "--kernel-radius", str(kernel_radius), *map(str, npy_paths)],
+        [judge_path, "--kernel-radius", str(kernel_radius), "--reference", str(reference), *map(str, npy_paths)],
         check=True,
         capture_output=True,
         text=True,
@@ -113,14 +113,14 @@ def main():
     parser.add_argument("--judge", default="build/judge")
     args = parser.parse_args()
 
-    input_score = judge(args.judge, args.kernel_radius, [args.input])[0]
+    input_score = judge(args.judge, args.kernel_radius, args.input, [args.input])[0]
 
     series = {}
     for run in args.runs:
         label, csv_path = run.split("=", 1)
         with open(csv_path, newline="") as f:
             frames = list(csv.DictReader(f))
-        scores = judge(args.judge, args.kernel_radius, [frame["npy_path"] for frame in frames])
+        scores = judge(args.judge, args.kernel_radius, args.input, [frame["npy_path"] for frame in frames])
         series[label] = [(0.0, input_score)] + [(float(frame[args.x]), score) for frame, score in zip(frames, scores)]
 
         print(f"{label}: {input_score:.1f} -> {scores[-1]:.1f} after {frames[-1][args.x]} {args.x}")

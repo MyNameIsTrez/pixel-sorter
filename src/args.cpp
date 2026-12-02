@@ -5,7 +5,7 @@
 #include <iostream>
 
 Args::Args(int argc, char *argv[])
-	: seconds_between_prints(1), seconds_between_saves(10), kernel_radius(100), no_overwriting_output(false), saved_image_leading_zero_count(4), sort_minority_threshold(5), has_seed(false), seed(0), input_npy_path(), output_npy_path()
+	: seconds_between_prints(1), seconds_between_saves(10), kernel_radius(100), no_overwriting_output(false), saved_image_leading_zero_count(4), has_seed(false), seed(0), input_npy_path(), output_npy_path()
 {
 	int c;
 
@@ -21,7 +21,6 @@ Args::Args(int argc, char *argv[])
 			{"kernel-radius", required_argument, 0, 'k'},
 			{"no-overwriting-output", no_argument, 0, 'n'},
 			{"saved-image-leading-zero-count", required_argument, 0, 'z'},
-			{"sort-minority-threshold", required_argument, 0, 'm'},
 			{"seed", required_argument, 0, 'e'},
 			{0, 0, 0, 0}};
 
@@ -57,10 +56,6 @@ Args::Args(int argc, char *argv[])
 
 		case 'z':
 			saved_image_leading_zero_count = std::stoi(optarg);
-			break;
-
-		case 'm':
-			sort_minority_threshold = std::stod(optarg);
 			break;
 
 		case 'e':
@@ -111,7 +106,5 @@ void Args::print_help(char *program_name)
 		   "                        Save all output images, instead of the default behavior of overwriting (default: False)\n"
 		   "  -z SAVED_IMAGE_LEADING_ZERO_COUNT, --saved-image-leading-zero-count SAVED_IMAGE_LEADING_ZERO_COUNT\n"
 		   "                        The number of leading zeros on saved images; this has no effect if the -n switch isn't passed! (default: 4)\n"
-		   "  -m SORT_MINORITY_THRESHOLD, --sort-minority-threshold SORT_MINORITY_THRESHOLD\n"
-		   "                        The attempted_swaps / swaps after which sort_minority() will be used, which gradually gets faster the rarer swapping becomes. It is faster than sort_majority() when KERNEL_RADIUS is small (default: 5)\n"
 		   "  --seed SEED           Seed for the random number generator, which makes runs reproducible as long as they do the same number of loops (default: random)\n";
 }

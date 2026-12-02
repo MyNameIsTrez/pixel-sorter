@@ -13,7 +13,6 @@ public:
 	int kernel_radius;
 	bool no_overwriting_output;
 	int saved_image_leading_zero_count;
-	double sort_minority_threshold;
 	bool has_seed;
 	uint32_t seed;
 	std::filesystem::path input_npy_path;
