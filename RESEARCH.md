@@ -12,6 +12,15 @@ Running notes on what was tried, measured and read, so that the next attempt doe
 | Local vs global (`--cheat-tile-size`, 2560x1600 noise) | Tiles of 32: 1702, 256: 599, 1024: 127, global: 59. Hilbert order followed by global swaps: 68.3. Hilbert followed by tiles of 256: 306. |
 | Swaps per recompute (`--cuda-swap-passes`) | 1 is best. |
 
+## SASS of the swap kernel (sm_89, `cuobjdump -sass`)
+
+Dump with `cuobjdump -sass -fun <mangled name> build/CMakeFiles/cuda_sorter.dir/src/cuda/cuda_sorter.cu.o`. There is no `ncu` or `nsys` on this machine, so SASS plus CUDA event timing is all we have.
+
+- 704 instructions and 30 registers, no spills, no local memory.
+- Memory traffic is small: 2 `LDG.128` (the two totals), 2 `LDG.64` (the two pixels), 2 `LDG.E`, 2 `STG.64` and one `RED.64` for the swap count (after a `VOTE.ANY`, so one atomic per warp).
+- Compute is not small: 183 `IMAD`, 123 `LOP3`, 68 `SHF`, 14 `MUFU` (13 `MUFU.RCP`) and 13 `IMAD.HI.U32`. That is runtime integer division and float division, from `i % width`, `i / width`, the tile arithmetic (`tile_size` is a runtime value even when tiling is off) and the neighbor average (`total / count`).
+- So the kernel is not purely memory bound. Cheap fixes to try: compile the tile path out with a template parameter, replace the divisions by width with a precomputed reciprocal multiply or by carrying x and y, and replace the per-pixel float division by a multiply with a reciprocal.
+
 ## What the libraries offer (CUDA 13.5, CCCL 3.5)
 
 - cuRAND has Philox, but it is a generator, not a permutation, so it cannot make disjoint pairs by itself.
