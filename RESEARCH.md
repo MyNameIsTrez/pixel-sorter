@@ -373,6 +373,21 @@ The totals are now packed into 64 bits (three 21 bit fields), so a record is 16 
 
 Outputs are no longer byte identical with the old binary, since the totals lose a few hundredths of a stored unit at this radius.
 
+## Three steps with annealing, 600 s (2026-12-02)
+
+512 for 30 s, 256 for 60 s, then 128 for 510 s annealing from 1000000 with a half life of 3.5e10 attempts: 23.98 and 24.07 (seeds 1 and 2), against 25.00 and 24.89 without annealing. The annealed runs used the 16 byte record binary, which is 12% faster, so a control without annealing on that binary is needed before crediting annealing with the 3.7%.
+
+## C++ sorter speed (2026-12-02)
+
+4096x4096, radius 128, seed 1, 1e8 attempts, one thread, wall time including startup. All outputs byte identical. Measured while a GPU run was going.
+
+| change | time |
+| --- | --- |
+| after the row major vertical pass | 19.5 s |
+| pairs drawn 16 ahead and prefetched, row sums written straight to their buffer | 16.5 s |
+
+The loop in `update_neighbors` that adds a delta to every total in the window: GCC 16 autovectorizes it with permutes (`vpermt2q`, `vpermq`); written as a GCC 8 wide vector type it becomes one `vpaddq`. In a microbenchmark on a 257x257 window at random positions GCC takes about 130 us either way, clang 93 us for the plain loop and 280 us for a hand chunked one. In the sorter none of the variants changed the time (36.2 s against 36.4 to 37.0 s at 3e8 attempts), and a clang build was not faster, so the code was left as it was. The loop streams 2 MB per window from DRAM, so smaller totals (uint32) are the lead.
+
 ## Planned investigations (as of 2026-12-02)
 
 None of these have results yet. Expected effects are guesses.
