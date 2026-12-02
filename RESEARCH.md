@@ -585,6 +585,22 @@ No single part is the limit everywhere, but power is: a 4096 run draws 41 to 42 
 
 At 4096 the box passes are DRAM bandwidth bound. The swap kernel (70% of a step) uses neither bandwidth nor arithmetic: it already has the maximum resident warps, and they wait on scattered loads. To try: several pairs per thread with all loads issued before any decision, for more misses in flight (may be capped elsewhere, e.g. TLB or L1 miss queue, not measured). At 512 the vertical pass launches too few blocks to occupy all SMs: try shorter chunks. Under the power cap any extra activity may lower the clock, so judge every change by wall time.
 
+## Size sweep: greedy, radius side/32, evenly thinned colors (2026-12-03, seed 1)
+
+Score by attempts per pixel (RTX 4060 Laptop, seconds in brackets):
+
+| per pixel | 128 | 256 | 512 | 1024 |
+| --- | --- | --- | --- | --- |
+| 30 | 674 | 670 | 677 | 668 |
+| 300 | 162 | 160 | 164 | 160 |
+| 3,000 | 49.6 (0.2) | 50.6 (0.2) | 51.9 (0.3) | 50.6 (1.1) |
+| 10,000 | 34.2 (0.5) | 34.3 (0.6) | 34.1 (1.1) | 33.9 (3.7) |
+| 30,000 | 28.7 (1.4) | 27.3 (1.7) | 26.0 (3.2) | 26.8 (12) |
+| 100,000 | 26.8 (4.6) | 23.9 (6.2) | 21.9 (12) | |
+| 300,000 | 26.0 (14) | 22.9 (19) | 20.3 (37) | |
+
+Up to about 10,000 attempts per pixel the curves collapse onto one another, which supports screening at small sizes. They separate later, as small images level off higher. 512x512 at about 10 s (80,000 per pixel) is still improving: use it for screening.
+
 ## Idea: other acceptance and cooling curves (prompted by the user, 2026-12-02, not tried)
 
 The current rule accepts a swap that is worse by d with probability exp(-d / temperature) (Metropolis, drawn as a random threshold). Nothing known to us says that is best for a run of limited length. Try: heat bath (logistic) acceptance, threshold accepting (hard cutoff at the temperature), a curve fitted to data, and cooling shapes other than exponential halving.
