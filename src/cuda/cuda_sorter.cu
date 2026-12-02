@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cub/block/block_scan.cuh>
+#include <cmath>
 #include <cstdlib>
 #include <iostream>
 #include <random>
@@ -113,7 +114,7 @@ struct __align__(32) Record
 	uint2 padding;
 };
 
-__global__ void swap_kernel(ushort4 *pixels, const Record *records, const int *normal_to_opaque_index_lut, Permutation perm, int pair_count, int width, int height, int kernel_radius, int tile_size, int block_pairing, int opaque_count, unsigned long long *swaps)
+__global__ void swap_kernel(ushort4 *pixels, const Record *records, const int *normal_to_opaque_index_lut, Permutation perm, int pair_count, int width, int height, int kernel_radius, int tile_size, int block_pairing, int opaque_count, float temperature, unsigned long long *swaps)
 {
 	const int thread = blockIdx.x * blockDim.x + threadIdx.x;
 	bool swapped = false;
@@ -185,7 +186,14 @@ __global__ void swap_kernel(ushort4 *pixels, const Record *records, const int *n
 			-get_color_difference(pixel1, average1) + get_color_difference(pixel2, average1) +
 			-get_color_difference(pixel2, average2) + get_color_difference(pixel1, average2);
 
-		if (score_difference < 0)
+		// With a temperature, a worse swap is accepted with probability exp(-difference / temperature)
+		float threshold = 0.0f;
+		if (temperature > 0.0f)
+		{
+			const float u = (mix(perm.keys[3] ^ (static_cast<uint32_t>(thread) * 0x9e3779b1U)) >> 8) * (1.0f / 16777216.0f) + (0.5f / 16777216.0f);
+			threshold = -temperature * __logf(u);
+		}
+		if (static_cast<float>(score_difference) < threshold)
 		{
 			// Like on the CPU, the alpha stays with the position
 			pixels[i1] = make_ushort4(pixel2.x, pixel2.y, pixel2.z, pixel1.w);
@@ -372,7 +380,9 @@ class CudaSorter : public Sorter
 {
 public:
 	CudaSorter(SortProblem &problem, uint32_t seed)
-		: host_pixels(std::move(problem.pixels)),
+		: anneal_temperature(problem.args.cuda_anneal_temperature),
+		  anneal_half_life(problem.args.cuda_anneal_half_life),
+		  host_pixels(std::move(problem.pixels)),
 		  width(problem.width),
 		  height(problem.height),
 		  kernel_radius(problem.kernel_radius),
@@ -454,6 +464,16 @@ public:
 		cudaFree(d_normal_to_opaque_index_lut);
 	}
 
+	// The temperature halves every cuda_anneal_half_life attempts, and 0 means greedy
+	float current_temperature() const
+	{
+		if (anneal_temperature <= 0 || anneal_half_life <= 0)
+		{
+			return 0.0f;
+		}
+		return static_cast<float>(anneal_temperature * std::exp2(-static_cast<double>(attempted_swaps) / anneal_half_life));
+	}
+
 	void step() override
 	{
 		CUDA_CHECK(cudaMemset(d_swaps, 0, sizeof(unsigned long long)));
@@ -474,7 +494,7 @@ public:
 				key = rng();
 			}
 
-			swap_kernel<<<get_block_count(pair_count), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, d_normal_to_opaque_index_lut, perm, pair_count, width, height, kernel_radius, tile_size, block_pairing, opaque_pixel_count, d_swaps);
+			swap_kernel<<<get_block_count(pair_count), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, d_normal_to_opaque_index_lut, perm, pair_count, width, height, kernel_radius, tile_size, block_pairing, opaque_pixel_count, current_temperature(), d_swaps);
 			CUDA_CHECK(cudaGetLastError());
 		}
 
@@ -523,6 +543,8 @@ private:
 		CUDA_CHECK(cudaGetLastError());
 	}
 
+	double anneal_temperature;
+	double anneal_half_life;
 	std::vector<uint16_t> host_pixels;
 	int width;
 	int height;

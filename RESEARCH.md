@@ -120,3 +120,32 @@ CUDA reaches 56.3 after 120 s and gets below 107 after 2 s. The CPU sorter reach
 ## Pixel and totals in one 32 byte record (2026-12-02)
 
 Profile of the unpaired default at radius 100: the swap kernel takes 1.73 ms per step at 39% DRAM throughput (latency bound on four scattered sector loads per pair), the row pass 0.14 ms and the vertical pass 0.30 ms (both about 80% DRAM). The vertical pass now writes a 32 byte `Record` (totals plus the pixel it copies from the pixel array), so the swap kernel loads one sector per pixel instead of two. The output is byte-identical (same score 60.0039 at 8e9 attempts, seed 1), and the time for 8e9 attempts went from 12.9 s to 11.4 s (12% faster). The records are rebuilt every step, so the swap kernel only writes the pixel array.
+
+## Why block pairing plateaus higher (2026-12-02)
+
+At 1e10 attempts both modes accept the same number of swaps (15.7 million unpaired, 15.6 million with run 32), but the score is 59.0 unpaired and 62.5 paired. So the paired swaps are individually worth less. This fits the stale totals: the 32 pixels of a run have nearly the same neighborhood, so they make the same kind of move against the same stale average within one step, and the later ones overshoot. It is consistent with `--cuda-swap-passes` above 1 also being worse, but it is not proven (a test would be to stagger the lanes over several steps).
+
+## Annealing (experiment, 2026-12-02)
+
+`--cuda-anneal-temperature T0 --cuda-anneal-half-life H` accepts a worsening swap when its score difference is below `-T ln(u)`, with the temperature T halving every `half_life` attempts. Temperatures are in stored units squared (one Lab unit is 82 stored units). 1080x2340, radius 100, 2e10 attempts:
+
+| schedule | seeds 1 to 5 | mean |
+| --- | --- | --- |
+| greedy | 57.4, 64.1, 64.5, 63.9, 60.8 | 62.1 |
+| 1e6, 2e9 | 54.5, 60.2, 60.3, 61.6, 60.5 | 59.4 |
+| 2e6, 2e9 | 52.4, ?, 61.7, ... | |
+
+Too hot at the end ruins it (T0 1e6 with half-life 8e9 ends at 69, 1e7 at 96), so the final temperature has to be near zero. Greedy seeds differ by up to 11% here, much more than the 1.3 to 3.5% I measured earlier, which is why the large 4096x4096 image is the better test (below).
+
+Large image, 4096x4096 palette, radius 100, seed 1, 1.3e11 attempts (about 8 per pixel, 3.5 minutes each):
+
+| schedule | score |
+| --- | --- |
+| greedy | 36.5 |
+| T0 1e6, half-life 1.3e10 | 34.9 |
+| T0 2e6, half-life 1.3e10 | 28.6 |
+| T0 4e6, half-life 1.3e10 | 26.5 |
+| T0 8e6, half-life 1.3e10 | 25.8 |
+| T0 4e6, half-life 1.0e10 | 26.7 |
+
+Annealing lowers the large-image score by up to 29% at the same number of attempts, and the gain is still growing at 8e6, so hotter starts and longer schedules are the next thing to try. The half-life should leave T close to 0 at the end (here T0 / 1000). Single seeds, but the effect is far above the spread seen on this size.
