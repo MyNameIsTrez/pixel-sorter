@@ -174,101 +174,40 @@ std::vector<uint64_t> get_neighbor_totals_slow_reference(const std::vector<uint1
 }
 #endif
 
-static void vertical_pass(std::vector<uint64_t> &neighbor_totals, std::vector<uint64_t> &neighbor_totals_copy, int width, int height, int kernel_radius)
+// Walks row by row with one running sum per column, since walking down a column jumps width * 32 bytes per pixel
+static void vertical_pass(std::vector<uint64_t> &neighbor_totals, const std::vector<uint64_t> &row_totals, int width, int height, int kernel_radius)
 {
-	for (int px = 0; px < width; px++)
+	const size_t row_size = static_cast<size_t>(width) * 4;
+	std::vector<uint64_t> window(row_size, 0);
+
+	// The rows above the radius of the first row
+	for (int y = 0; y < std::min(kernel_radius, height); y++)
 	{
-		int pxi = px * 4;
-
-		uint64_t neighbor_total_l = 0;
-		uint64_t neighbor_total_a = 0;
-		uint64_t neighbor_total_b = 0;
-
-		// Give the topmost pixel its final neighbor total
-		for (int kdy = 0; kdy <= std::min(kernel_radius, height - 1); kdy++)
+		for (size_t i = 0; i < row_size; i++)
 		{
-			assert(kdy < height);
-
-			int pi = pxi + kdy * width * 4;
-
-			neighbor_total_l += neighbor_totals_copy[pi + 0];
-			neighbor_total_a += neighbor_totals_copy[pi + 1];
-			neighbor_total_b += neighbor_totals_copy[pi + 2];
+			window[i] += row_totals[y * row_size + i];
 		}
-		neighbor_totals[pxi + 0] = neighbor_total_l;
-		neighbor_totals[pxi + 1] = neighbor_total_a;
-		neighbor_totals[pxi + 2] = neighbor_total_b;
+	}
 
-		// Give the rest of the top edge pixels their final neighbor total
-		for (int py = 1 + kernel_radius; py <= std::min(kernel_radius * 2, height - 1); py++)
+	for (int py = 0; py < height; py++)
+	{
+		if (py + kernel_radius < height)
 		{
-			assert(py < height);
-
-			int pi_added = pxi + py * width * 4;
-			neighbor_total_l += neighbor_totals_copy[pi_added + 0];
-			neighbor_total_a += neighbor_totals_copy[pi_added + 1];
-			neighbor_total_b += neighbor_totals_copy[pi_added + 2];
-
-			int pi = pxi + (py - kernel_radius) * width * 4;
-			neighbor_totals[pi + 0] = neighbor_total_l;
-			neighbor_totals[pi + 1] = neighbor_total_a;
-			neighbor_totals[pi + 2] = neighbor_total_b;
-		}
-
-		if (kernel_radius + 1 < height - kernel_radius)
-		{
-			// Give the center pixels (they are the majority) their final neighbor total
-			for (int py = kernel_radius + 1; py < height - kernel_radius; py++)
+			const uint64_t *added = &row_totals[(py + kernel_radius) * row_size];
+			for (size_t i = 0; i < row_size; i++)
 			{
-				assert(py < height);
-
-				int pi_subtracted = pxi + (py - kernel_radius - 1) * width * 4;
-				neighbor_total_l -= neighbor_totals_copy[pi_subtracted + 0];
-				neighbor_total_a -= neighbor_totals_copy[pi_subtracted + 1];
-				neighbor_total_b -= neighbor_totals_copy[pi_subtracted + 2];
-
-				int pi_added = pxi + (py + kernel_radius) * width * 4;
-				neighbor_total_l += neighbor_totals_copy[pi_added + 0];
-				neighbor_total_a += neighbor_totals_copy[pi_added + 1];
-				neighbor_total_b += neighbor_totals_copy[pi_added + 2];
-
-				int pi = pxi + py * width * 4;
-				neighbor_totals[pi + 0] = neighbor_total_l;
-				neighbor_totals[pi + 1] = neighbor_total_a;
-				neighbor_totals[pi + 2] = neighbor_total_b;
+				window[i] += added[i];
 			}
 		}
-		else
+		if (py - kernel_radius - 1 >= 0)
 		{
-			// Give the center pixels the earlier neighbor total, if the kernel_radius is huge
-			for (int py = std::max(height - kernel_radius, 1); py <= std::min(kernel_radius, height - 1); py++)
+			const uint64_t *subtracted = &row_totals[(py - kernel_radius - 1) * row_size];
+			for (size_t i = 0; i < row_size; i++)
 			{
-				assert(py >= 0);
-				assert(py < height);
-
-				int pi = pxi + py * width * 4;
-				neighbor_totals[pi + 0] = neighbor_total_l;
-				neighbor_totals[pi + 1] = neighbor_total_a;
-				neighbor_totals[pi + 2] = neighbor_total_b;
+				window[i] -= subtracted[i];
 			}
 		}
-
-		// Give the rest of the bottom edge pixels their final neighbor total
-		for (int py = std::max(height - kernel_radius, kernel_radius + 1); py < height; py++)
-		{
-			assert(py >= 0);
-			assert(py < height);
-
-			int pi_subtracted = pxi + (py - kernel_radius - 1) * width * 4;
-			neighbor_total_l -= neighbor_totals_copy[pi_subtracted + 0];
-			neighbor_total_a -= neighbor_totals_copy[pi_subtracted + 1];
-			neighbor_total_b -= neighbor_totals_copy[pi_subtracted + 2];
-
-			int pi = pxi + py * width * 4;
-			neighbor_totals[pi + 0] = neighbor_total_l;
-			neighbor_totals[pi + 1] = neighbor_total_a;
-			neighbor_totals[pi + 2] = neighbor_total_b;
-		}
+		std::copy(window.begin(), window.end(), neighbor_totals.begin() + py * row_size);
 	}
 }
 

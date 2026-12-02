@@ -312,6 +312,8 @@ Large to small lowers the score by a third. The length of the first stage hardly
 
 `perf record -e cycles:u`, 40 s on 4096x4096, default radius, one thread: `get_neighbor_totals` 46%, `sort_minority` 17%, `should_swap` 13%, `sort_majority` 12%, `uniform_int_distribution` 8%.
 
+The vertical pass of `get_neighbor_totals` walked down columns, jumping width * 32 bytes per step. Walking row by row with one running sum per column gives identical totals (checked against brute force in 588 size and radius cases) and makes the whole function about 4 times faster on 2048x2048 (108 ms to 27 ms, measured while a GPU run was active). The effect on the sorter's score over time is not measured yet.
+
 ## Planned investigations (as of 2026-12-02)
 
 None of these have results yet. Expected effects are guesses.
