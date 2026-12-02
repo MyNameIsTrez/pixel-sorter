@@ -7,6 +7,7 @@ Example, with sorter flags after "--":
 
 Each record holds the config, the score and the commit that produced it. It is out of date for a purpose if the code
 differs from that commit: git diff <commit> -- src CMakeLists.txt
+Purge stale records from the file whenever useful; git history keeps them.
 """
 
 import argparse
