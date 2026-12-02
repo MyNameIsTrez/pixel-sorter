@@ -400,6 +400,20 @@ Why: the score change splits exactly into a part the gradient predicts and the s
 
 Not ruled out: steps solved against the quadratic term (for example a few iterations that recompute the gradient within the group before scoring), spatially separated subsets so moves don't add up, and images with more distinct colors.
 
+## Annealing temperature and half life at 600 s (2026-12-02)
+
+Three steps (512 for 30 s, 256 for 60 s, 128 for 510 s), annealing in the last stage, seed 1, 16 byte record binary. Greedy: 24.97.
+
+| temperature | half life (attempts) | score |
+| --- | --- | --- |
+| 1000000 | 1e10 | 24.19 |
+| 1000000 | 3.5e10 | 23.98 |
+| 1000000 | 1e11 | 27.64 |
+| 3000000 | 3.5e10 | 23.85 |
+| 300000 | 3.5e10 | 24.22 |
+
+The temperature is not critical between 3e5 and 3e6. Cooling too slowly is far worse than too fast; the likely cause is that the run ends while still hot (not checked).
+
 ## Planned investigations (as of 2026-12-02)
 
 None of these have results yet. Expected effects are guesses.
