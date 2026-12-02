@@ -333,6 +333,8 @@ None of these have results yet. Expected effects are guesses.
 
 **Checkpointing (to ponder).** Keep partially sorted images (committed or not) so experiments can skip the early phase. Main risk, raised by the repo owner: conclusions could differ a lot from runs that start from noise. The layout is mostly settled early and hard to change later, so a checkpoint fixes it, and methods get compared only on how they refine that one layout. If used: several checkpoints from different seeds, only for late-phase changes (kernel speed, final-radius settings), and confirm winners from noise. An exact checkpoint also needs the seed and attempt count that produced it, which are enough to regenerate it with the same binary.
 
+**SIMD in the C++ sorter**, preferably by writing loops that autovectorize. The new vertical pass uses AVX-512 `vpaddq`/`vpsubq`. Next: 32-bit sums (twice the width and half the memory; with CIELAB values they fit up to a radius of about 220), and evaluating batches of disjoint pairs with stale sums so swap evaluation can vectorize (this changes behavior, so compare score per attempt too).
+
 **Judge and sorter objective.** The scoring function may be changed freely.
 - Several radii scored together (try first).
 - Kernel weights falling off with distance (Gaussian-like, by repeated box passes), round and diamond shapes.
