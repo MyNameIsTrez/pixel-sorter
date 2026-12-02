@@ -561,7 +561,7 @@ The user's personal goal is highly sorted camera frames at 60 FPS, and 1024x1024
 
 Plan for the small color sets (user's idea of every Nth color): interleave the channel bits (green, red, blue, highest first), take every Nth value in that order, and stretch each channel's levels to 0..255. Taking every Nth #RRGGBB number directly would only thin out blue. The 4096 file must stay byte identical; the 2048 proxy image will change. Then measure attempt rate and time to plateau at 128, 256, 512 and 1024, and pick a screening size that is still short of the plateau at 10 s. The generator and benchmarks only support power of two dimensions (user agreed); the sorters keep accepting any size.
 
-To measure (user, 2026-12-02): the cost of the swap counter's atomicAdd (one per warp with a swap, all on one address). A/B with and without it, same seed and attempts, outputs must be byte identical, early (many swaps) and late (few) in a run, plus ncu.
+To measure (user, 2026-12-02): the cost of the swap counter's atomicAdd (one per warp with a swap, all on one address). A/B with and without it, same seed and attempts, outputs must be byte identical, early (many swaps) and late (few) in a run, plus ncu. In the same session: the __syncthreads in horizontal_pass, and the blocking cudaMemcpy of the counter after every step (GPU idle between steps; likely small at 4096, possibly dominant at 128), at a large and a small size.
 
 ## Idea: other acceptance and cooling curves (prompted by the user, 2026-12-02, not tried)
 
