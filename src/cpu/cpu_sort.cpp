@@ -56,7 +56,8 @@ static void set_pixel(std::vector<uint16_t> &pixels, xy pos, int width, lab lab)
 	pixels[i + 2] = lab.b;
 }
 
-static void update_neighbors(std::vector<uint64_t> &neighbor_totals, xy center, lab old_pixel, lab new_pixel, int width, int height, int kernel_radius)
+template <typename Total>
+static void update_neighbors(std::vector<Total> &neighbor_totals, xy center, lab old_pixel, lab new_pixel, int width, int height, int kernel_radius)
 {
 	// TODO: By padding the input image it should be possible to get rid of these bounds variables
 	int dy_min = -std::min(center.y, kernel_radius);
@@ -94,13 +95,14 @@ static double get_color_difference(lab pixel, lab neighbor_pixel)
 			b_diff * b_diff);
 }
 
-static lab get_neighbor_average(const std::vector<uint64_t> &neighbor_totals, const std::vector<float> &neighbor_counts, xy pos, int width)
+template <typename Total>
+static lab get_neighbor_average(const std::vector<Total> &neighbor_totals, const std::vector<float> &neighbor_counts, xy pos, int width)
 {
 	int i = get_index(pos, width) * 4;
 
-	uint64_t l = neighbor_totals[i + 0];
-	uint64_t a = neighbor_totals[i + 1];
-	uint64_t b = neighbor_totals[i + 2];
+	Total l = neighbor_totals[i + 0];
+	Total a = neighbor_totals[i + 1];
+	Total b = neighbor_totals[i + 2];
 
 	float c = neighbor_counts[get_index(pos, width)];
 
@@ -110,7 +112,8 @@ static lab get_neighbor_average(const std::vector<uint64_t> &neighbor_totals, co
 			static_cast<uint16_t>(b / c)};
 }
 
-static bool should_swap(const std::vector<uint64_t> &neighbor_totals, const std::vector<float> &neighbor_counts, lab pixel1, lab pixel2, xy pos1, xy pos2, int width)
+template <typename Total>
+static bool should_swap(const std::vector<Total> &neighbor_totals, const std::vector<float> &neighbor_counts, lab pixel1, lab pixel2, xy pos1, xy pos2, int width)
 {
 	lab i1_neighbor_average = get_neighbor_average(neighbor_totals, neighbor_counts, pos1, width);
 	double i1_old_score = get_color_difference(pixel1, i1_neighbor_average);
@@ -175,10 +178,11 @@ std::vector<uint64_t> get_neighbor_totals_slow_reference(const std::vector<uint1
 #endif
 
 // Walks row by row with one running sum per column, since walking down a column jumps width * 32 bytes per pixel
-static void vertical_pass(std::vector<uint64_t> &neighbor_totals, const std::vector<uint64_t> &row_totals, int width, int height, int kernel_radius)
+template <typename Total>
+static void vertical_pass(std::vector<Total> &neighbor_totals, const std::vector<Total> &row_totals, int width, int height, int kernel_radius)
 {
 	const size_t row_size = static_cast<size_t>(width) * 4;
-	std::vector<uint64_t> window(row_size, 0);
+	std::vector<Total> window(row_size, 0);
 
 	// The rows above the radius of the first row
 	for (int y = 0; y < std::min(kernel_radius, height); y++)
@@ -193,7 +197,7 @@ static void vertical_pass(std::vector<uint64_t> &neighbor_totals, const std::vec
 	{
 		if (py + kernel_radius < height)
 		{
-			const uint64_t *added = &row_totals[(py + kernel_radius) * row_size];
+			const Total *added = &row_totals[(py + kernel_radius) * row_size];
 			for (size_t i = 0; i < row_size; i++)
 			{
 				window[i] += added[i];
@@ -201,7 +205,7 @@ static void vertical_pass(std::vector<uint64_t> &neighbor_totals, const std::vec
 		}
 		if (py - kernel_radius - 1 >= 0)
 		{
-			const uint64_t *subtracted = &row_totals[(py - kernel_radius - 1) * row_size];
+			const Total *subtracted = &row_totals[(py - kernel_radius - 1) * row_size];
 			for (size_t i = 0; i < row_size; i++)
 			{
 				window[i] -= subtracted[i];
@@ -211,15 +215,16 @@ static void vertical_pass(std::vector<uint64_t> &neighbor_totals, const std::vec
 	}
 }
 
-static void horizontal_pass(std::vector<uint64_t> &neighbor_totals, const std::vector<uint16_t> &pixels, int width, int height, int kernel_radius)
+template <typename Total>
+static void horizontal_pass(std::vector<Total> &neighbor_totals, const std::vector<uint16_t> &pixels, int width, int height, int kernel_radius)
 {
 	for (int py = 0; py < height; py++)
 	{
 		int pyi = py * width * 4;
 
-		uint64_t neighbor_total_l = 0;
-		uint64_t neighbor_total_a = 0;
-		uint64_t neighbor_total_b = 0;
+		Total neighbor_total_l = 0;
+		Total neighbor_total_a = 0;
+		Total neighbor_total_b = 0;
 
 		// Give the leftmost pixel its final neighbor total
 		// Given a width of 10 and kernel_radius of 2, this adds [0, 2] and writes [0]
@@ -348,7 +353,8 @@ static void horizontal_pass(std::vector<uint64_t> &neighbor_totals, const std::v
 // (x=2, y=0) aka 3 is the center, and the neighbor total is 2+3+5+6:
 // 1 [2 3]
 // 4 [5 6]
-void get_neighbor_totals(std::vector<uint64_t> &neighbor_totals, std::vector<uint64_t> &neighbor_totals_copy, const std::vector<uint16_t> &pixels, int width, int height, int kernel_radius)
+template <typename Total>
+void get_neighbor_totals(std::vector<Total> &neighbor_totals, std::vector<Total> &neighbor_totals_copy, const std::vector<uint16_t> &pixels, int width, int height, int kernel_radius)
 {
 	// The vertical pass reads rows it has already overwritten, so the row sums need their own buffer
 	horizontal_pass(neighbor_totals_copy, pixels, width, height, kernel_radius);
@@ -358,8 +364,8 @@ void get_neighbor_totals(std::vector<uint64_t> &neighbor_totals, std::vector<uin
 // Draws pairs of positions ahead of when they are used, and prefetches what judging them reads, since the random
 // loads from memory are what the swap loops would otherwise wait for. The pairs and their order are the same as
 // when drawing them one at a time.
-template <typename Function>
-static void for_random_pairs(const std::vector<uint16_t> &pixels, const std::vector<uint64_t> &neighbor_totals, const std::vector<float> &neighbor_counts, const std::vector<int> &normal_to_opaque_index_lut, int pair_count, std::uniform_int_distribution<std::mt19937::result_type> &get_rand, std::mt19937 &rng, bool transparent, Function function)
+template <typename Total, typename Function>
+static void for_random_pairs(const std::vector<uint16_t> &pixels, const std::vector<Total> &neighbor_totals, const std::vector<float> &neighbor_counts, const std::vector<int> &normal_to_opaque_index_lut, int pair_count, std::uniform_int_distribution<std::mt19937::result_type> &get_rand, std::mt19937 &rng, bool transparent, Function function)
 {
 	static const int LOOKAHEAD = 16;
 	int upcoming[LOOKAHEAD][2];
@@ -386,7 +392,8 @@ static void for_random_pairs(const std::vector<uint16_t> &pixels, const std::vec
 	}
 }
 
-void sort_minority(std::vector<uint16_t> &pixels, std::vector<uint64_t> &neighbor_totals, const std::vector<float> &neighbor_counts, const std::vector<int> &normal_to_opaque_index_lut, int width, int height, int pair_count, int kernel_radius, uint64_t &swaps, uint64_t &attempted_swaps, std::uniform_int_distribution<std::mt19937::result_type> &get_rand, std::mt19937 &rng, bool transparent)
+template <typename Total>
+void sort_minority(std::vector<uint16_t> &pixels, std::vector<Total> &neighbor_totals, const std::vector<float> &neighbor_counts, const std::vector<int> &normal_to_opaque_index_lut, int width, int height, int pair_count, int kernel_radius, uint64_t &swaps, uint64_t &attempted_swaps, std::uniform_int_distribution<std::mt19937::result_type> &get_rand, std::mt19937 &rng, bool transparent)
 {
 	// TODO: Use a C++ parallel-loop here, to get it closer to sort.cl
 	for_random_pairs(pixels, neighbor_totals, neighbor_counts, normal_to_opaque_index_lut, pair_count, get_rand, rng, transparent, [&](int rand_i1, int rand_i2)
@@ -412,7 +419,8 @@ void sort_minority(std::vector<uint16_t> &pixels, std::vector<uint64_t> &neighbo
 	});
 }
 
-void sort_majority(std::vector<uint16_t> &pixels, std::vector<uint64_t> &neighbor_totals, const std::vector<float> &neighbor_counts, const std::vector<int> &normal_to_opaque_index_lut, int width, int pair_count, uint64_t &swaps, uint64_t &attempted_swaps, std::uniform_int_distribution<std::mt19937::result_type> &get_rand, std::mt19937 &rng, bool transparent)
+template <typename Total>
+void sort_majority(std::vector<uint16_t> &pixels, std::vector<Total> &neighbor_totals, const std::vector<float> &neighbor_counts, const std::vector<int> &normal_to_opaque_index_lut, int width, int pair_count, uint64_t &swaps, uint64_t &attempted_swaps, std::uniform_int_distribution<std::mt19937::result_type> &get_rand, std::mt19937 &rng, bool transparent)
 {
 	// TODO: Use a C++ parallel-loop here, to get it closer to sort.cl
 	for_random_pairs(pixels, neighbor_totals, neighbor_counts, normal_to_opaque_index_lut, pair_count, get_rand, rng, transparent, [&](int rand_i1, int rand_i2)
@@ -433,3 +441,12 @@ void sort_majority(std::vector<uint16_t> &pixels, std::vector<uint64_t> &neighbo
 		attempted_swaps++;
 	});
 }
+
+// The totals are 32 bit wherever they fit, which halves what the sorter reads and writes, and 64 bit otherwise
+#define INSTANTIATE(Total)                                                                                                                                            \
+	template void get_neighbor_totals(std::vector<Total> &, std::vector<Total> &, const std::vector<uint16_t> &, int, int, int);                                         \
+	template void sort_minority(std::vector<uint16_t> &, std::vector<Total> &, const std::vector<float> &, const std::vector<int> &, int, int, int, int, uint64_t &, uint64_t &, std::uniform_int_distribution<std::mt19937::result_type> &, std::mt19937 &, bool); \
+	template void sort_majority(std::vector<uint16_t> &, std::vector<Total> &, const std::vector<float> &, const std::vector<int> &, int, int, uint64_t &, uint64_t &, std::uniform_int_distribution<std::mt19937::result_type> &, std::mt19937 &, bool);
+
+INSTANTIATE(uint32_t)
+INSTANTIATE(uint64_t)

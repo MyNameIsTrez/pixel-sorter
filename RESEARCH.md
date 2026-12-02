@@ -386,7 +386,9 @@ Outputs are no longer byte identical with the old binary, since the totals lose 
 | after the row major vertical pass | 19.5 s |
 | pairs drawn 16 ahead and prefetched, row sums written straight to their buffer | 16.5 s |
 
-The loop in `update_neighbors` that adds a delta to every total in the window: GCC 16 autovectorizes it with permutes (`vpermt2q`, `vpermq`); written as a GCC 8 wide vector type it becomes one `vpaddq`. In a microbenchmark on a 257x257 window at random positions GCC takes about 130 us either way, clang 93 us for the plain loop and 280 us for a hand chunked one. In the sorter none of the variants changed the time (36.2 s against 36.4 to 37.0 s at 3e8 attempts), and a clang build was not faster, so the code was left as it was. The loop streams 2 MB per window from DRAM, so smaller totals (uint32) are the lead.
+Then 32 bit neighbor totals where `window pixels * largest channel value` fits (up to radius about 220 for CIELAB palettes), with 64 bit as the fallback. Same seed, byte identical: 3e8 attempts went from 36.7 s to 16.5 s (2.2x), 1e8 from 17.0 s to 8.5 s. This was the lead from the next paragraph.
+
+The loop in `update_neighbors` that adds a delta to every total in the window: GCC 16 autovectorizes it with permutes (`vpermt2q`, `vpermq`); written as a GCC 8 wide vector type it becomes one `vpaddq`. In a microbenchmark on a 257x257 window at random positions GCC takes about 130 us either way, clang 93 us for the plain loop and 280 us for a hand chunked one. In the sorter none of the variants changed the time (36.2 s against 36.4 to 37.0 s at 3e8 attempts), and a clang build was not faster, so the code was left as it was. The loop streams 2 MB per window from DRAM, so smaller totals (uint32) were the lead (done, above).
 
 ## Planned investigations (as of 2026-12-02)
 

@@ -9,6 +9,7 @@
 #include <iostream>
 #include <random>
 
+template <typename Total>
 class CpuSorter : public Sorter
 {
 public:
@@ -31,7 +32,7 @@ public:
 
 		get_neighbor_totals(neighbor_totals, neighbor_totals_copy, pixels, width, height, kernel_radius);
 #ifndef NDEBUG
-		assert(neighbor_totals == get_neighbor_totals_slow_reference(pixels, width, height, kernel_radius));
+		assert(matches_slow_reference());
 #endif
 
 		std::cout << "Calculating neighbor_counts" << std::endl;
@@ -55,7 +56,7 @@ public:
 
 			get_neighbor_totals(neighbor_totals, neighbor_totals_copy, pixels, width, height, kernel_radius);
 #ifndef NDEBUG
-			assert(neighbor_totals == get_neighbor_totals_slow_reference(pixels, width, height, kernel_radius));
+			assert(matches_slow_reference());
 #endif
 
 			majority_steps++;
@@ -79,6 +80,14 @@ public:
 	}
 
 private:
+#ifndef NDEBUG
+	bool matches_slow_reference() const
+	{
+		const std::vector<uint64_t> reference = get_neighbor_totals_slow_reference(pixels, width, height, kernel_radius);
+		return std::equal(neighbor_totals.begin(), neighbor_totals.end(), reference.begin(), reference.end());
+	}
+
+#endif
 	// sort_majority() recalculates all of the neighbor totals after every step, which costs the same no matter how few
 	// swaps there were, while sort_minority() updates the totals once per swap, which gets cheaper the rarer swapping
 	// becomes. sort_minority() also judges every swap against exact totals, so a swap of it is worth more than one of
@@ -139,13 +148,20 @@ private:
 	std::mt19937 rng;
 	std::uniform_int_distribution<std::mt19937::result_type> get_rand;
 
-	std::vector<uint64_t> neighbor_totals;
-	std::vector<uint64_t> neighbor_totals_copy;
+	std::vector<Total> neighbor_totals;
+	std::vector<Total> neighbor_totals_copy;
 	std::vector<float> neighbor_counts;
 	std::vector<int> normal_to_opaque_index_lut;
 };
 
 std::unique_ptr<Sorter> make_cpu_sorter(SortProblem &problem, uint32_t seed)
 {
-	return std::make_unique<CpuSorter>(problem, seed);
+	// Sorting keeps the channel values, so no window can ever sum to more than this
+	const uint64_t window = static_cast<uint64_t>(std::min(problem.width, 2 * problem.kernel_radius + 1)) * std::min(problem.height, 2 * problem.kernel_radius + 1);
+	const uint16_t max_value = *std::max_element(problem.pixels.begin(), problem.pixels.end());
+	if (window * max_value <= UINT32_MAX)
+	{
+		return std::make_unique<CpuSorter<uint32_t>>(problem, seed);
+	}
+	return std::make_unique<CpuSorter<uint64_t>>(problem, seed);
 }
