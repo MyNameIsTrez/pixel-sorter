@@ -39,6 +39,7 @@ def verify(input_rgb_image_path, output_lab_npy_path):
     pixels[pixels[:, :, 3] == 0] = 0
 
     print("Saving output LAB image")
+    Path(output_lab_npy_path).parent.mkdir(parents=True, exist_ok=True)
     np.save(output_lab_npy_path, pixels)
 
     print("Done! 🎉")

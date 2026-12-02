@@ -709,6 +709,10 @@ static void print_status(int saved_results, std::chrono::steady_clock::time_poin
 
 static void save_result(const std::vector<uint16_t> &pixels, const std::vector<size_t> &shape, const std::filesystem::path &output_npy_path)
 {
+	if (output_npy_path.has_parent_path())
+	{
+		std::filesystem::create_directories(output_npy_path.parent_path());
+	}
 	cnpy::npy_save(output_npy_path, pixels.data(), shape, "w");
 }
 

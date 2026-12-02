@@ -32,6 +32,7 @@ def shuffle(input_image_path, output_image_path):
             offset += 1
 
     output_img = Image.fromarray(output_arr)
+    Path(output_image_path).parent.mkdir(parents=True, exist_ok=True)
     output_img.save(output_image_path)
 
     print("Done! 🎉")

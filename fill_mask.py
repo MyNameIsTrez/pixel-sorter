@@ -49,6 +49,7 @@ def fill_mask(input_image_path, input_mask_image_path, output_filled_mask_image_
             offset += 1
 
     output_img = Image.fromarray(output_arr)
+    Path(output_filled_mask_image_path).parent.mkdir(parents=True, exist_ok=True)
     output_img.save(output_filled_mask_image_path)
 
     print("Done! 🎉")

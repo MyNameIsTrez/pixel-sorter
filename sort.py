@@ -41,6 +41,7 @@ def save_result(pixels, queue, pixels_buf, width, height, output_npy_path):
         queue, saved, pixels_buf, origin=(0, 0), region=(width, height)
     ).wait()
 
+    Path(output_npy_path).parent.mkdir(parents=True, exist_ok=True)
     np.save(output_npy_path, saved)
 
 

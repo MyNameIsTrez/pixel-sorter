@@ -41,6 +41,7 @@ def verify(input_lab_npy_path, output_rgb_image_path):
     pixels = np.round(pixels).astype(np.uint8)
 
     print("Saving output RGB image")
+    Path(output_rgb_image_path).parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(pixels).save(output_rgb_image_path)
 
     print("Done! 🎉")
