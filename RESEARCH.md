@@ -730,3 +730,7 @@ Design: six schedules (T0 : half life in attempts per pixel), radius side/32, 80
 | 3e6 : 1000 | 15.08 | 13.80 | 12.52 |
 
 The same three schedules lead at every size (3e6 : 1000 ties them at 1024) and the same one is last, so schedules can be screened with 10 s runs at 512. Differences among the leaders are within the seed spread. Not checked above 1024.
+
+## Oklab looks smoother than CIELAB (2026-12-03)
+
+The user's judgement of the three color space images in the README: the Oklab one looks by far the smoothest. The sorters and the judge use CIELAB. To try: sort and judge in Oklab at 512x512 and compare the images by eye, since scores in different color spaces are not comparable. Guess, not tested: CIELAB's known unevenness, notably in the blues, is why.
