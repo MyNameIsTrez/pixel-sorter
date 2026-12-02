@@ -229,3 +229,26 @@ Same command and seed.
 Final score 52.5, so fixing the false plateaus did not help. Continuing greedily at radius 128 for 500 s more (2185 s in total) gives 44.4, still worse than greedy from noise after 1190 s (36.8) and multiresolution after 1208 s (26.3). This supports the hypothesis for this schedule and stop rule (one seed each).
 
 Why (from looking at the images, not yet tested by experiment): the schedule's result has the same color family split over several separate patches (several blue and several white areas). Small radii decide where colors gather using only local information, so many separate centers form, and greedy swaps at larger radii do not merge distant patches. Multiresolution ends with one region per color family, because it decides the layout on a small image where the radius covers it. Every patch boundary adds to the score.
+
+## Planned investigations (as of 2026-12-02)
+
+None of these have results yet. Expected effects are guesses.
+
+**Running now:** how the judge's kernel radius (8, 64, 512) affects the time to level off and the level reached, for a README graph.
+
+**Multiresolution settings.** The current values are first guesses: shrink factor 4, one small level, 5e10 small-image swaps, small-image temperature 1.6e7 (carried over from a full-size sweep at radius 100), greedy refinement. Vary one at a time: factors 2, 4, 8, 16, then temperature and swap count, then more levels. Screen with short refinements over several seeds, confirm winners at full length.
+
+**Why layout matters** (tests the explanation of the radius schedule result):
+- Run multiresolution with several small-image seeds. Does the final score follow the small image's score?
+- Reverse the radius schedule (512, then 128), scored at 128.
+
+**Judge and sorter objective.** The scoring function may be changed freely.
+- Several radii scored together (try first).
+- Kernel weights falling off with distance (Gaussian-like, by repeated box passes), round and diamond shapes.
+- Color space: Oklab first, also linear RGB. Neighbor averaging in linear light.
+- Color difference: unsquared distance, CIEDE2000.
+- Sorter and judge need not use the same objective.
+
+Scores from different metrics are not comparable: compare the images side by side, and score every output with each metric. The histogram check stays.
+
+**Other:** time to reach within some margin of a target set by a long run of the best method (the margin must allow for about 9% seed spread), annealing schedules matched to the time budget, further kernel speedups.
