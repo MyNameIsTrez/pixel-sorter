@@ -369,7 +369,9 @@ Annealing adds about 1.5% on both seeds, far less than the 29% it gave over gree
 
 The 12.8 ms total matches the measured rate, and the bytes match the model within 15%. The swap kernel is the longest and is far from bandwidth bound; the two passes are close to it.
 
-The totals are now packed into 64 bits (three 21 bit fields), so a record is 16 bytes instead of 32. 2e10 attempts, radius 128: 30.2 s to 26.5 s (12% faster, both seeds). Judge scores, seeds 1 / 2: 51.70 / 53.93 before, 51.67 / 53.40 after. Outputs are no longer byte identical with the old binary, since the totals lose a few hundredths of a stored unit at this radius.
+The totals are now packed into 64 bits (three 21 bit fields), so a record is 16 bytes instead of 32. 2e10 attempts, radius 128: 30.2 s to 26.5 s (12% faster, both seeds). Judge scores, seeds 1 / 2: 51.70 / 53.93 before, 51.67 / 53.40 after. Profiled again: the vertical pass went from 4.76 to 2.98 ms (437 MB read, 254 MB written, still 91% of DRAM throughput), the swap kernel from 6.94 to 6.83 ms, so a step is 10.9 ms instead of 12.8. Next targets: the swap kernel's latency bound loads, then the vertical pass's reads.
+
+Outputs are no longer byte identical with the old binary, since the totals lose a few hundredths of a stored unit at this radius.
 
 ## Planned investigations (as of 2026-12-02)
 
