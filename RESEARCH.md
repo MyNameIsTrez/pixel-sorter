@@ -357,6 +357,13 @@ Research on this (2026-12-02, by a subagent; nothing found that matches it, whic
 
 Proposed move to test (the subagent's derivation, not verified): take a group of similar colors and exactly the positions they occupy; compute `h = (I-K)^T (I-K) x`; sort positions by `-h.d` and colors by their projection on an axis `d`, and match by rank (damped, for example only a random fraction of the group); keep it only if the exact score drops. Test on a stalled greedy result at 1024x1024 first, with group sizes and fractions, against continued pair swaps.
 
+**Formal proofs in Lean** (idea from the repo owner). Everything so far is empirical, but simpler cases may be provable. Candidates, smallest first, none attempted:
+- Exchanging two pixels `p1, p2` with averages `a1, a2` held fixed changes the squared distance to the averages by `2 (p1 - p2).(a1 - a2)`, so the swap rule is exact for that surrogate. It is not exact for the judge, whose averages move; a small counterexample is worth stating too.
+- A greedy sorter that only accepts strict decreases of the true score terminates (finitely many arrangements). This does not cover the current rule with stale or moving averages, where termination is open.
+- The Feistel permutation with cycle walking is a bijection, so the pairs of one pass are disjoint and the histogram is kept without locks.
+- The 32-bit neighbor totals cannot overflow within the accepted radii.
+- Harder and more interesting: a lower bound on the score for a given histogram, which would say how far from optimal the best runs are. Start with two colors in one dimension.
+
 **Judge and sorter objective.** The scoring function may be changed freely.
 - Several radii scored together (try first).
 - Kernel weights falling off with distance (Gaussian-like, by repeated box passes), round and diamond shapes.
