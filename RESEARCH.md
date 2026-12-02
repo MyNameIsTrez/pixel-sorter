@@ -390,6 +390,16 @@ Then 32 bit neighbor totals where `window pixels * largest channel value` fits (
 
 The loop in `update_neighbors` that adds a delta to every total in the window: GCC 16 autovectorizes it with permutes (`vpermt2q`, `vpermq`); written as a GCC 8 wide vector type it becomes one `vpaddq`. In a microbenchmark on a 257x257 window at random positions GCC takes about 130 us either way, clang 93 us for the plain loop and 280 us for a hand chunked one. In the sorter none of the variants changed the time (36.2 s against 36.4 to 37.0 s at 3e8 attempts), and a clang build was not faster, so the code was left as it was. The loop streams 2 MB per window from DRAM, so smaller totals (uint32) were the lead (done, above).
 
+## Color group moves: a first test fails (2026-12-02)
+
+512x512 palette image (255 distinct colors), radius 16, greedy CUDA sort for 30 s (score 33.731, matched exactly by the script). Then 3600 trials of the move proposed above: groups of the 1000, 10000 or 100000 nearest colors, a fraction 0.02, 0.2 or 1 of each, step `eta` 0.3 to 10, kept if the exact score drops. Code: `tools/experiments/color_groups.py` in commit e83efcf (`color_groups.py sorted.npy 16 3600`).
+
+Result: 33.731 to 33.715 (0.05%) in about 9 minutes of one CPU thread, nearly all from 10000 pixel groups at `eta` 1. For comparison, 30 more seconds of the GPU sorter gave 33.45938786 greedy and 28.32767197 annealed.
+
+Why: the score change splits exactly into a part the gradient predicts and the square of the residual change. The first was negative as intended, the second 5 to 30 times larger. For example 100000 pixels at `eta` 10: predicted -40.8, actual +229. Many pixels moving together in one direction add up in the neighbor averages, so the linear step overshoots badly. Groups of 1000 did nothing at all, because their nearest colors are copies of one color.
+
+Not ruled out: steps solved against the quadratic term (for example a few iterations that recompute the gradient within the group before scoring), spatially separated subsets so moves don't add up, and images with more distinct colors.
+
 ## Planned investigations (as of 2026-12-02)
 
 None of these have results yet. Expected effects are guesses.
