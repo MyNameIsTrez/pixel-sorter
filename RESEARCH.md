@@ -475,7 +475,7 @@ Speed:
 
 ## Queue (in order)
 
-1. Fix nvcc warnings, run compute-sanitizer, push the sanitizer CI step.
+1. Done: nvcc warnings as errors (the code was already clean), compute-sanitizer memcheck and racecheck found nothing, ASan and UBSan step in CI.
 2. Sort onward from the block layout (greedy and annealed, 120 s and 600 s, two seeds).
 3. Multithreaded C++ sorter; graph lines "CPU, 1 thread" and "CPU, all 24 threads"; then large to small and annealing in C++.
 4. Speed ideas: block pairing 2, then totals every k steps, then warp matching.

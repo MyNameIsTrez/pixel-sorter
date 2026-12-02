@@ -59,6 +59,8 @@ if(CMAKE_CUDA_COMPILER)
 	endif()
 	enable_language(CUDA)
 	set(CMAKE_CUDA_STANDARD 17)
+	# The last flag catches accidental double precision, which is very slow on the GPU
+	set(CMAKE_CUDA_FLAGS "--Werror all-warnings -Xcompiler=-Wall,-Wextra --ptxas-options=-Werror,--warn-on-double-precision-use")
 
 	add_library(cuda_sorter STATIC src/cuda/cuda_sorter.cu)
 	target_link_libraries(cuda_sorter PUBLIC core)

@@ -53,3 +53,13 @@ jobs:
         run: |
           python tools/generate_input.py palette 640 480
           python tools/generate_input.py all-colors
+
+      - name: Check for memory errors and undefined behavior with sanitizers
+        run: |
+          flags="-g -O1 -march=native -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -Wno-maybe-uninitialized"
+          cmake -S . -B build-sanitize -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG="$flags" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+          cmake --build build-sanitize --parallel 4
+          # 2e6 attempts cover many neighbor total updates on the heart
+          build-sanitize/pixel-sorter input_npy/heart.npy /tmp/sanitized.npy --kernel-radius 5 --seed 1 --max-attempted-swaps 2000000
+          build-sanitize/judge --kernel-radius 5 --reference input_npy/heart.npy /tmp/sanitized.npy
+          build-sanitize/pixel-convert --self-test

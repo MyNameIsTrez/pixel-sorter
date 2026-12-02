@@ -19,6 +19,7 @@ Find the fastest way to reach the lowest judge score on huge images. Anything go
 - Binaries are in `build/`: `pixel-sorter` (CPU), `pixel-sorter-cuda`, `judge`, `pixel-sorter-demo`.
 - All Python scripts live in `tools/` (`pip install -r tools/requirements.txt`: numpy, pillow and scikit-image). Put the venv in the session scratchpad, since a reboot wipes `/tmp`.
 - Use `--max-attempted-swaps N` and `--seed S` for exact, reproducible comparisons: the same seed and input give a byte-identical output. Do not cut runs off by time when comparing strategies.
+- Every so often check memory safety: CI builds the C++ with ASan and UBSan; for the GPU run `compute-sanitizer --tool memcheck` and `--tool racecheck` on a small image. nvcc, host compiler and ptxas warnings are errors in `CMakeLists.txt`.
 
 ## Measuring
 
