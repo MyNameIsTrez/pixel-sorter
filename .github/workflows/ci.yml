@@ -32,6 +32,11 @@ jobs:
           python lab2rgb.py output_npy/heart.npy output/heart.png
           python verify.py input/heart.png output/heart.png
 
+      - name: Check that sorting lowered the judge's score
+        run: |
+          build/judge --kernel-radius 10 input_npy/heart.npy output_npy/heart.npy | tee scores.csv
+          awk -F, 'NR==1 {before=$2} NR==2 {after=$2} END {if (after >= before) {print "The score didn'"'"'t improve"; exit 1}}' scores.csv
+
       - name: Verify the CIELAB integer encoding is lossless
         run: python tools/lab_uint.py
 

@@ -117,6 +117,20 @@ mp4 files are larger and of lower quality than webm files, but are more widely s
 
 `src/cpu/main.cpp` is the optimized CPU implementation, and takes the same `.npy` files as the unfinished GPU version `sort.py`. Build it by running `make`, and run it with `build/pixel-sorter input_npy/heart.npy output_npy/heart.npy`. It needs zlib.
 
+## Measuring how sorted an image is
+
+`build/judge` (built by `make`) gives a `.npy` file a score: the mean squared CIELAB difference between every pixel and the average color of the pixels around it. This is the same thing the sorters minimize, but it is calculated independently of them. **A lower score means a better sorted image.** Sorting by hex color value or zipping an image can't game it, since only similar colors being next to each other lowers the score.
+
+`build/judge --kernel-radius 100 input_npy/heart.npy output_npy/heart.npy` prints a `path,score` line per file. Scores are only comparable when they were calculated with the same kernel radius.
+
+To compare sorters, `make bench` runs a sorter on an input for `BENCH_SECONDS` (default 60) with a fixed seed, scores every frame it saved, and writes a graph of score against time to `build/bench/<BENCH_NAME>/progress.svg`. Any of these can be overridden, for example:
+
+```bash
+make bench BENCH_INPUT=input_npy/3440x1440_palette.npy BENCH_TARGET=500
+```
+
+`BENCH_TARGET` also reports how many seconds the sorter needed to get below that score. `tools/plot_progress.py` can put several runs into a single graph.
+
 ## Profiling src/cpu/main.cpp
 
 Clone [FlameGraph](https://github.com/brendangregg/FlameGraph), open a terminal in that directory, and run these commands:

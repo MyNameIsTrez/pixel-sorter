@@ -2,18 +2,34 @@ CXX ?= c++
 CXXFLAGS := -Wall -Wextra -Werror -Wpedantic -Wfatal-errors -g -std=c++17 -DNDEBUG -Ofast -march=native -Isrc
 SRC := src/cpu/main.cpp src/cpu/cpu_sort.cpp src/common.cpp src/args.cpp src/cnpy.cpp
 BIN := build/pixel-sorter
+JUDGE := build/judge
+JUDGE_SRC := src/judge/main.cpp src/cpu/cpu_sort.cpp src/common.cpp src/args.cpp src/cnpy.cpp
+HEADERS := $(wildcard src/*.h src/*/*.h)
 
 # Profile-guided optimization settings
 PGO_DIR := build/pgo
 PGO_INPUT ?= input_npy/1080x2340_palette.npy
 PGO_SECONDS ?= 20
 
-.PHONY: all pgo clean
-all: $(BIN)
+# Benchmark settings; see the README
+BENCH_NAME ?= cpu
+BENCH_BIN ?= $(BIN)
+BENCH_INPUT ?= input_npy/1080x2340_palette.npy
+BENCH_SECONDS ?= 60
+BENCH_SAVE_SECONDS ?= 2
+BENCH_KERNEL_RADIUS ?= 100
+BENCH_TARGET ?=
 
-$(BIN): $(SRC) $(wildcard src/*.h src/*/*.h)
+.PHONY: all pgo bench clean
+all: $(BIN) $(JUDGE)
+
+$(BIN): $(SRC) $(HEADERS)
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) $(SRC) -lz -o $@
+
+$(JUDGE): $(JUDGE_SRC) $(HEADERS)
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) $(JUDGE_SRC) -lz -o $@
 
 # Rebuilds $(BIN) using a profile recorded from a short run on $(PGO_INPUT)
 pgo: $(PGO_INPUT)
@@ -22,6 +38,13 @@ pgo: $(PGO_INPUT)
 	$(CXX) $(CXXFLAGS) -fprofile-generate=$(PGO_DIR) $(SRC) -lz -o $(BIN)
 	timeout --signal=INT $(PGO_SECONDS) $(BIN) $< $(PGO_DIR)/output.npy --kernel-radius 200 --sort-minority-threshold 900 || test $$? -eq 124
 	$(CXX) $(CXXFLAGS) -fprofile-use=$(PGO_DIR) -Wno-missing-profile $(SRC) -lz -o $(BIN)
+
+# Runs $(BENCH_BIN) on $(BENCH_INPUT) for $(BENCH_SECONDS) seconds, and plots the score of its frames with the judge
+bench: $(BENCH_BIN) $(JUDGE) $(BENCH_INPUT)
+	rm -rf build/bench/$(BENCH_NAME)
+	@mkdir -p build/bench/$(BENCH_NAME)
+	timeout --signal=INT $(BENCH_SECONDS) $(BENCH_BIN) $(BENCH_INPUT) build/bench/$(BENCH_NAME)/run.npy --no-overwriting-output --seconds-between-saves $(BENCH_SAVE_SECONDS) --kernel-radius $(BENCH_KERNEL_RADIUS) --seed 1 > build/bench/$(BENCH_NAME)/log.txt || test $$? -eq 124
+	python tools/plot_progress.py --input $(BENCH_INPUT) --output build/bench/$(BENCH_NAME)/progress.svg --kernel-radius $(BENCH_KERNEL_RADIUS) $(if $(BENCH_TARGET),--target $(BENCH_TARGET)) $(BENCH_NAME)=build/bench/$(BENCH_NAME)/run_frames.csv
 
 # input_npy/<name>.npy is made from input/<name>.png
 input_npy/%.npy: input/%.png

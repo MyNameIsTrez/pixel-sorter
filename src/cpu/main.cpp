@@ -54,12 +54,6 @@ int main(int argc, char *argv[])
 	std::cout << "Calculating normal_to_opaque_index_lut" << std::endl;
 	std::vector<int> normal_to_opaque_index_lut = get_normal_to_opaque_index_lut(pixels, pixels_size);
 
-	const std::filesystem::path output_npy_path = get_output_npy_path(
-		args.output_npy_path,
-		args.no_overwriting_output,
-		args.saved_image_leading_zero_count,
-		saved_results);
-
 	if (signal(SIGINT, sigint_handler_running) == SIG_ERR)
 	{
 		abort();
@@ -94,7 +88,7 @@ int main(int argc, char *argv[])
 		loops++;
 
 		try_print(last_printed_time, args.seconds_between_prints, saved_results, prev_now, loops, swaps, prev_swaps, attempted_swaps, prev_attempted_swaps, prev_attempted_swaps_per_second, prev_attempted_swaps_per_swap, start_time);
-		try_save(last_saved_time, args, saved_results, pixels, arr.shape);
+		try_save(last_saved_time, args, saved_results, pixels, arr.shape, start_time, attempted_swaps);
 
 		sort_majority(pixels, neighbor_totals, neighbor_counts, normal_to_opaque_index_lut, width, pair_count, swaps, attempted_swaps, get_rand, rng, transparent);
 
@@ -120,12 +114,18 @@ int main(int argc, char *argv[])
 		loops++;
 
 		try_print(last_printed_time, args.seconds_between_prints, saved_results, prev_now, loops, swaps, prev_swaps, attempted_swaps, prev_attempted_swaps, prev_attempted_swaps_per_second, prev_attempted_swaps_per_swap, start_time);
-		try_save(last_saved_time, args, saved_results, pixels, arr.shape);
+		try_save(last_saved_time, args, saved_results, pixels, arr.shape, start_time, attempted_swaps);
 
 		sort_minority(pixels, neighbor_totals, neighbor_counts, normal_to_opaque_index_lut, width, height, pair_count, kernel_radius, swaps, attempted_swaps, get_rand, rng, transparent);
 	}
 
+	const std::filesystem::path output_npy_path = get_output_npy_path(
+		args.output_npy_path,
+		args.no_overwriting_output,
+		args.saved_image_leading_zero_count,
+		saved_results);
 	save_result(pixels, arr.shape, output_npy_path);
+	record_frame(args, saved_results, std::chrono::duration<double>(std::chrono::steady_clock::now() - start_time).count(), attempted_swaps, output_npy_path);
 	saved_results++;
 
 	print_status(saved_results, prev_now, loops, swaps, prev_swaps, attempted_swaps, prev_attempted_swaps, prev_attempted_swaps_per_second, prev_attempted_swaps_per_swap, start_time);

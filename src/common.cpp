@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
@@ -139,7 +140,25 @@ std::filesystem::path get_output_npy_path(
 	}
 }
 
-void try_save(std::chrono::steady_clock::time_point &last_saved_time, const Args &args, int &saved_results, const std::vector<uint16_t> &pixels, const std::vector<size_t> &shape)
+void record_frame(const Args &args, int saved_results, double seconds, uint64_t attempted_swaps, const std::filesystem::path &npy_path)
+{
+	if (!args.no_overwriting_output)
+	{
+		return;
+	}
+
+	const std::filesystem::path csv_path = args.output_npy_path.parent_path() / (args.output_npy_path.stem().string() + "_frames.csv");
+
+	// The first frame starts a new file, so that old runs don't pile up in it
+	std::ofstream csv(csv_path, saved_results == 0 ? std::ios::trunc : std::ios::app);
+	if (saved_results == 0)
+	{
+		csv << "frame,seconds,attempted_swaps,npy_path\n";
+	}
+	csv << saved_results << "," << seconds << "," << attempted_swaps << "," << npy_path.string() << "\n";
+}
+
+void try_save(std::chrono::steady_clock::time_point &last_saved_time, const Args &args, int &saved_results, const std::vector<uint16_t> &pixels, const std::vector<size_t> &shape, const std::chrono::steady_clock::time_point &start_time, uint64_t attempted_swaps)
 {
 	const auto now = std::chrono::steady_clock::now();
 
@@ -152,6 +171,7 @@ void try_save(std::chrono::steady_clock::time_point &last_saved_time, const Args
 			saved_results);
 
 		save_result(pixels, shape, output_npy_path);
+		record_frame(args, saved_results, std::chrono::duration<double>(now - start_time).count(), attempted_swaps, output_npy_path);
 		saved_results++;
 
 		last_saved_time = std::chrono::steady_clock::now();

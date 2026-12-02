@@ -22,7 +22,11 @@ std::filesystem::path get_output_npy_path(
 	int saved_image_leading_zero_count,
 	int saved_results);
 
-void try_save(std::chrono::steady_clock::time_point &last_saved_time, const Args &args, int &saved_results, const std::vector<uint16_t> &pixels, const std::vector<size_t> &shape);
+// With --no-overwriting-output, appends a "frame,seconds,attempted_swaps,npy_path" line to "<output stem>_frames.csv",
+// so that the saved frames can later be plotted against time or iterations
+void record_frame(const Args &args, int saved_results, double seconds, uint64_t attempted_swaps, const std::filesystem::path &npy_path);
+
+void try_save(std::chrono::steady_clock::time_point &last_saved_time, const Args &args, int &saved_results, const std::vector<uint16_t> &pixels, const std::vector<size_t> &shape, const std::chrono::steady_clock::time_point &start_time, uint64_t attempted_swaps);
 
 void try_print(std::chrono::steady_clock::time_point &last_printed_time, int seconds_between_prints, int &saved_results, std::chrono::steady_clock::time_point &prev_now, uint64_t &loops, uint64_t &swaps, uint64_t &prev_swaps, uint64_t &attempted_swaps, uint64_t &prev_attempted_swaps, double &prev_attempted_swaps_per_second, double &prev_attempted_swaps_per_swap, const std::chrono::steady_clock::time_point &start_time);
 
