@@ -1,6 +1,6 @@
 CXX ?= c++
 CXXFLAGS := -Wall -Wextra -Werror -Wpedantic -Wfatal-errors -g -std=c++17 -DNDEBUG -Ofast -march=native -Isrc
-SRC := src/cpu/main.cpp src/cpu/cpu_sort.cpp src/common.cpp src/args.cpp src/cnpy.cpp
+SRC := src/cpu/main.cpp src/cpu/cpu_sorter.cpp src/cpu/cpu_sort.cpp src/run.cpp src/common.cpp src/args.cpp src/cnpy.cpp
 BIN := build/pixel-sorter
 JUDGE := build/judge
 JUDGE_SRC := src/judge/main.cpp src/cpu/cpu_sort.cpp src/common.cpp src/args.cpp src/cnpy.cpp
