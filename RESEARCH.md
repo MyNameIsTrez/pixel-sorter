@@ -429,6 +429,17 @@ Further runs, same design:
 
 Radius 128, seed 1, 600 s each, one run at a time. CPU ends at 55.0, greedy CUDA at 36.6, three step annealed at 23.9. Time to reach 56: CPU 561 s, greedy CUDA 21.7 s (26x). CPU startup takes about 4 s before the score moves. The annealed stage first raises the score from about 30 to about 390 before cooling brings it down: at temperature 3e6 many worsening swaps are accepted. Yet it ends below greedy, so something useful survives the heating, presumably the large scale layout (not checked). Worth trying: lower temperatures with a matching half life, which would waste less time undoing the earlier stages (3e5 gave 24.22 against 23.85, so lower alone is not enough).
 
+## Idea: feedback controlled temperature (user's idea, 2026-12-02, not tried)
+
+Instead of a fixed schedule in attempted swaps, the sorter periodically takes the score of the whole image and recalculates the temperature from it. Why it could help: the fixed schedule must be matched to the run length and to the image, and a half life that is too long ends far worse than greedy (27.6).
+
+Candidate rules:
+- Follow a target score curve: raise the temperature when the score is below the curve, lower it when above. The curve can be fitted from a good fixed schedule run.
+- Steer by the acceptance fraction of worsening swaps (as in Lam and Delosme's adaptive schedule, from memory, to be checked).
+- Cool when the score stops moving at the current temperature (equilibrium reached), which spends time only where the image is still changing.
+
+To check first: what the periodic score costs on the GPU (the sorter already has a score kernel), and that the score alone is informative: while hot the score is high even though the large scale layout may be improving, so a score taken at a larger radius may be a better signal. Compare at equal attempted swaps against the fixed schedule, on at least two seeds and two run lengths, since adapting to the run length is the point.
+
 ## Planned investigations (as of 2026-12-02)
 
 None of these have results yet. Expected effects are guesses.
