@@ -481,7 +481,7 @@ Speed:
 4. Speed ideas: block pairing 2, then totals every k steps, then warp matching.
 5. Judge: several radii on saved outputs, grain measures.
 6. Feedback controlled temperature.
-7. Drop alpha at input (the owner does not care about preserving it). Treat every pixel as opaque in the sorters, converter, demo and judge, and make the judge compare shape and color histogram only, ignoring the alpha channel entirely so it cannot be used to hide pixels from the score. This removes the opaque index lookup table (4 bytes per pixel) and the validity checks. On the GPU the record likely stays 16 bytes (8 totals plus 6 color, padded), unless the two freed bytes find a use.
+7. Drop alpha at input (the owner does not care about preserving it). Treat every pixel as opaque in the sorters, converter, demo and judge, and make the judge compare shape and color histogram only, ignoring the alpha channel entirely so it cannot be used to hide pixels from the score. This removes the opaque index lookup table (4 bytes per pixel) and the validity checks. On the GPU the record likely stays 16 bytes (8 totals plus 6 color, padded), unless the two freed bytes find a use. Also remove everything in the repo about transparent images, such as `input/heart.png` and other transparent test inputs (CI and the README examples need an opaque image instead) and the transparency handling in the tools, since it distracts from the research. Do this right after the block layout runs, before the multithreading work.
 
 ## Planned investigations (as of 2026-12-02)
 
