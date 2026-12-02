@@ -547,7 +547,9 @@ Proxy result, 2048x2048, radii 256/128/64, judged at 64, seed 2 (script: quarter
 | 3,000,000, 2e10 | 18.14 | 16.77 |
 | greedy | 24.41 | 22.70 |
 
-Large differences carry over (greedy, the hottest setting). The settings within 1% do not keep their order. One seed each, so noise and a real size effect cannot be told apart yet; seed 1 of the proxy is next.
+Seed 1 of the proxy, in the same row order: 16.22, 16.17, 16.25, 16.36, 16.08, 16.86, 22.48. The two proxy seeds differ by up to 0.9%. Both rank 3,000,000 with the short half life below no annealing (by 0.9 and 1.7%), while at full size seed 2 had it 0.8% above: possibly a size effect, but full size has only one seed.
+
+Large differences carry over (greedy, the hottest setting). The settings within 1% do not keep their order. One seed each, so noise and a real size effect cannot be told apart from one seed.
 
 Image size is part of the configuration (user, 2026-12-02): a different ranking at a small size is a result about that size. Tune at 1024, 2048 and 4096, see whether the best settings move smoothly with size, and fit that trend. Radius relative to image size and the cache fit both change with size.
 
