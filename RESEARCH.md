@@ -539,7 +539,7 @@ Image size is part of the configuration (user, 2026-12-02): a different ranking 
 
 ## Idea: distance weighted kernel (user, 2026-12-02, not tried)
 
-The 2023 OpenCL code (commit 86033e6) weighted neighbors by 1 / (distance squared + 1); today's sorters and judge use a flat square box. Weights keep the score meaningful when the radius covers the image. Options: cuFFT convolution (any weights, cost nearly independent of size; unmeasured), sum or repetition of box blurs (cheap, approximate), NPP nppiFilterBorder (direct, too slow at radius 128). Thrust and CUB have no convolution. The judge must change with it, so all baselines would need redoing.
+The 2023 OpenCL code (commit 86033e6) weighted neighbors by 1 / (distance squared + 1); today's sorters and judge use a flat square box. Weights keep the score meaningful when the radius covers the image. Options: cuFFT convolution (any weights, cost nearly independent of size; unmeasured), sum or repetition of box blurs (cheap, approximate), NPP nppiFilterBorder (direct, too slow at radius 128). Thrust and CUB have no convolution. The judge must change with it, so all baselines would need redoing. cuFFT may well be slower than our own implementation (user): it is general purpose, and we know things it cannot use, such as a fixed symmetric real kernel, uint16 input, that only a truncated average is needed, that stale or approximate results are acceptable, and that few pixels change per step late in a run. Measure cuFFT as the baseline to beat.
 
 ## Idea: other acceptance and cooling curves (prompted by the user, 2026-12-02, not tried)
 
