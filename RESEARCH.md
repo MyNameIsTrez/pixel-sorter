@@ -569,6 +569,8 @@ Result for the atomic (2026-12-02): no measurable cost. 8e9 attempts, three runs
 
 Result for the per step counter read (2026-12-02): it left the GPU idle between short steps. Reading it every 64 steps instead gave, three runs each: 4096 (8e9 attempts) unchanged at 10.8 to 11.0 s; 512 (8e9 attempts) 4.5 to 4.0 s (1.13x); 128 (3e9 attempts) 12.7 to 8.6 s (1.48x). Outputs byte identical. Implemented as one read per 2^23 attempts, which is every step at 4096; the score buffer is now separate. The __syncthreads in horizontal_pass are not measured yet.
 
+Implemented 2026-12-03 as `pixel-convert --colors width height output.npy`. It replaces `--quarter-colors`, whose 2048 image (commit b07c168) the proxy tables above used; the new 2048 image differs.
+
 ## Idea: other acceptance and cooling curves (prompted by the user, 2026-12-02, not tried)
 
 The current rule accepts a swap that is worse by d with probability exp(-d / temperature) (Metropolis, drawn as a random threshold). Nothing known to us says that is best for a run of limited length. Try: heat bath (logistic) acceptance, threshold accepting (hard cutoff at the temperature), a curve fitted to data, and cooling shapes other than exponential halving.

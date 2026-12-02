@@ -3,7 +3,7 @@
 //   pixel-convert input.png output.npy    (RGBA, 8 bits per channel is what is stored; 16 bit PNGs are reduced to 8)
 //   pixel-convert input.npy output.png
 //   pixel-convert --all-colors output.npy (the benchmark input: all 2^24 RGB colors once, shuffled, 4096x4096)
-//   pixel-convert --quarter-colors output.npy (a scaled down proxy: every other red and blue level, 2048x2048)
+//   pixel-convert --colors W H output.npy (a smaller image with evenly thinned colors, power of two sizes)
 //   pixel-convert --self-test             (checks that all 2^24 RGB colors survive the round trip)
 //
 // Pixels with an alpha of 0 get LAB values of 0, as the encoding says.
@@ -198,17 +198,33 @@ void npy_to_png(const std::string &input, const std::string &output)
 	write_png(output, image);
 }
 
-// A square image with every RGB color whose red and blue are multiples of level_step exactly once, in a random but
-// always identical order. A step of 1 is all 2^24 colors (4096x4096), and 2 is a quarter of them (2048x2048).
-void write_colors(const std::string &output, uint32_t level_step)
+// An image with evenly spread RGB colors, each exactly once, in a random but always identical order. A 4096x4096 image
+// holds all 2^24 colors. The dimensions must be powers of two, and smaller images drop the finest bits of green, red and
+// blue in turn, with the remaining levels stretched to 0..255.
+void write_colors(const std::string &output, uint32_t width, uint32_t height)
 {
-	const uint32_t side = 4096 / level_step;
-	std::vector<uint32_t> colors;
-	for (uint32_t color = 0; color < 1u << 24; color++)
+	if (width == 0 || height == 0 || (width & (width - 1)) != 0 || (height & (height - 1)) != 0 || static_cast<uint64_t>(width) * height > 1u << 24)
 	{
-		if ((color >> 16) % level_step == 0 && (color & 255) % level_step == 0)
+		throw std::runtime_error("the width and height must be powers of two, with at most 2^24 pixels");
+	}
+	const int bits = __builtin_ctz(width) + __builtin_ctz(height);
+	const uint32_t green_levels = 1u << ((bits + 2) / 3);
+	const uint32_t red_levels = 1u << ((bits + 1) / 3);
+	const uint32_t blue_levels = 1u << (bits / 3);
+	const auto stretch = [](uint32_t level, uint32_t levels)
+	{
+		return levels == 1 ? 0u : (level * 255 + (levels - 1) / 2) / (levels - 1);
+	};
+
+	std::vector<uint32_t> colors;
+	for (uint32_t red = 0; red < red_levels; red++)
+	{
+		for (uint32_t green = 0; green < green_levels; green++)
 		{
-			colors.push_back(color);
+			for (uint32_t blue = 0; blue < blue_levels; blue++)
+			{
+				colors.push_back(stretch(red, red_levels) << 16 | stretch(green, green_levels) << 8 | stretch(blue, blue_levels));
+			}
 		}
 	}
 	const uint32_t color_count = static_cast<uint32_t>(colors.size());
@@ -231,7 +247,7 @@ void write_colors(const std::string &output, uint32_t level_step)
 		} });
 
 	make_parent_directory(output);
-	cnpy::npy_save(output, lab.data(), std::vector<size_t>{side, side, 4}, "w");
+	cnpy::npy_save(output, lab.data(), std::vector<size_t>{height, width, 4}, "w");
 }
 
 int self_test()
@@ -285,13 +301,13 @@ int main(int argc, char *argv[])
 
 		if (argc == 3 && std::string(argv[1]) == "--all-colors")
 		{
-			write_colors(argv[2], 1);
+			write_colors(argv[2], 4096, 4096);
 			return 0;
 		}
 
-		if (argc == 3 && std::string(argv[1]) == "--quarter-colors")
+		if (argc == 5 && std::string(argv[1]) == "--colors")
 		{
-			write_colors(argv[2], 2);
+			write_colors(argv[4], static_cast<uint32_t>(std::stoul(argv[2])), static_cast<uint32_t>(std::stoul(argv[3])));
 			return 0;
 		}
 
@@ -316,7 +332,7 @@ int main(int argc, char *argv[])
 	std::cerr << "Usage: pixel-convert input.png output.npy\n"
 				 "       pixel-convert input.npy output.png\n"
 				 "       pixel-convert --all-colors output.npy\n"
-				 "       pixel-convert --quarter-colors output.npy\n"
+				 "       pixel-convert --colors width height output.npy\n"
 				 "       pixel-convert --self-test\n";
 	return 1;
 }
