@@ -15,7 +15,7 @@
 
 ## Quick start
 
-You need a C++17 compiler, CMake, `make`, zlib, and Python with `pip install -r tools/requirements.txt` for the conversion scripts.
+You need a C++17 compiler, CMake, `make`, zlib, and optionally libpng (for `pixel-convert`), OpenCV (for the demo) and CUDA. Python with `pip install -r tools/requirements.txt` runs the other scripts.
 
 ```bash
 make
@@ -40,6 +40,7 @@ The sorter repeatedly picks two random pixels and swaps them if that puts both n
 
 | Program | What it does |
 | --- | --- |
+| `build/pixel-convert in.png out.npy` | The same as `tools/rgb2lab.py` and `tools/lab2rgb.py` (in either direction, by file extension), about 5 times faster, and it needs libpng. `--self-test` checks that all 2^24 RGB colors survive the round trip. |
 | `tools/rgb2lab.py in.png out.npy` | Converts an image to the `.npy` the sorter reads. |
 | `tools/lab2rgb.py in.npy out.png` | Converts a sorter result back to an image. |
 | `tools/verify.py in.png out.png` | Checks that two images contain exactly the same colors, the same number of times. |

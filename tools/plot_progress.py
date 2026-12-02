@@ -50,7 +50,7 @@ def format_x(value, x_key):
     return f"{value:g}"
 
 
-def render(series, x_key, y_max, target):
+def render(series, x_key, y_max, target, hlines=()):
     x_max = nice_ceiling(max(x for points in series.values() for x, _ in points))
     plot_w, plot_h = WIDTH - LEFT - RIGHT, HEIGHT - TOP - BOTTOM
 
@@ -92,6 +92,10 @@ def render(series, x_key, y_max, target):
         out.append(f'<line class="target" x1="{LEFT}" x2="{LEFT + plot_w}" y1="{py(target):.1f}" y2="{py(target):.1f}"/>')
         out.append(f'<text x="{LEFT + 6}" y="{py(target) - 6:.1f}">target {target:g}</text>')
 
+    for label, value in hlines:
+        out.append(f'<line class="target" x1="{LEFT}" x2="{LEFT + plot_w}" y1="{py(value):.1f}" y2="{py(value):.1f}"/>')
+        out.append(f'<text x="{LEFT + plot_w - 6}" y="{py(value) - 6:.1f}" text-anchor="end">{label} ({value:.0f})</text>')
+
     for cls, (label, points) in zip(CLASSES, series.items()):
         path = " ".join(f"{px(x):.1f},{py(y):.1f}" for x, y in points)
         out.append(f'<polyline class="line {cls}" points="{path}"/>')
@@ -110,6 +114,7 @@ def main():
     parser.add_argument("--kernel-radius", type=int, default=100, help="The judge's kernel radius, which is the same for all runs (default: 100)")
     parser.add_argument("--x", choices=["seconds", "attempted_swaps"], default="seconds")
     parser.add_argument("--target", type=float, help="Also report how long each run took to get a score below this (frames are interpolated)")
+    parser.add_argument("--hline", action="append", default=[], metavar="label=value", help="Draw a dashed horizontal line, for example an asymptote; can be repeated")
     parser.add_argument("--judge", default="build/judge")
     args = parser.parse_args()
 
@@ -131,7 +136,8 @@ def main():
             else:
                 print(f"{label}: got below {args.target:g} after {reached:.1f} {args.x}")
 
-    svg = render(series, args.x, nice_ceiling(input_score), args.target)
+    hlines = [(h.split("=", 1)[0], float(h.split("=", 1)[1])) for h in args.hline]
+    svg = render(series, args.x, nice_ceiling(input_score), args.target, hlines)
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     Path(args.output).write_text(svg)
 

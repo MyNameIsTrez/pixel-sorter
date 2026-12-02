@@ -22,7 +22,7 @@ jobs:
       - name: Build the C++ sorter
         run: |
           sudo apt-get update
-          sudo apt-get install -y zlib1g-dev
+          sudo apt-get install -y zlib1g-dev libpng-dev
           make
 
       - name: Sort the heart for a few seconds
@@ -32,6 +32,16 @@ jobs:
           timeout --signal=INT 5 build/pixel-sorter input_npy/heart.npy output_npy/heart.npy --kernel-radius 5 --seed 1 || test $? -eq 124
           python tools/lab2rgb.py output_npy/heart.npy output/heart.png
           python tools/verify.py input/heart.png output/heart.png
+
+      - name: Check that the C++ converter agrees with the Python one
+        run: |
+          build/pixel-convert --self-test
+          build/pixel-convert input/elephant.png /tmp/elephant_cpp.npy
+          python tools/rgb2lab.py input/elephant.png /tmp/elephant_py.npy
+          # scikit-image works in float32, so a few pixels can differ by one stored unit (0.01 of a LAB value)
+          python -c "import numpy as np; a=np.load('/tmp/elephant_cpp.npy').astype(int); b=np.load('/tmp/elephant_py.npy').astype(int); d=abs(a-b).max(); print('max difference', d); exit(0 if d <= 1 else 1)"
+          build/pixel-convert /tmp/elephant_cpp.npy /tmp/elephant_back.png
+          python tools/verify.py input/elephant.png /tmp/elephant_back.png
 
       - name: Check that sorting lowered the judge's score
         run: |
