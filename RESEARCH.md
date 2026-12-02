@@ -504,6 +504,10 @@ Two 30 s rounds each, one sorter at a time. GPU attempts per second: 741/756 mil
 - Construct the output directly (RGB cube along space filling curves into smooth gradients). Allowed under "anything goes", and a baseline to beat.
 - Ignore the input and copy a prepared output, since the color set is known in advance. The judge accepts it; only counting all work in the time rules it out.
 
+## Sorting onward from the 64x64 block layout (palette input, seed 1 only, stopped early for the input switch)
+
+120 s: greedy 28.16, annealed 1e5 28.06, annealed 3e5 27.85 (half life 4e9). 600 s greedy 27.30. From the unsorted image greedy reaches about 41 at 120 s and 37 at 600 s, and three step annealing about 26 and 23.6. So a good starting layout helps greedy a lot, but did not beat the annealed runs from the unsorted image.
+
 ## Queue (in order)
 
 1. Done: nvcc warnings as errors (the code was already clean), compute-sanitizer memcheck and racecheck found nothing, ASan and UBSan step in CI.
