@@ -528,6 +528,10 @@ The current rule accepts a swap that is worse by d with probability exp(-d / tem
 
 https://kerneltuner.github.io/kernel_tuner/stable tunes GPU kernels with search strategies including Bayesian optimization (https://arxiv.org/abs/2111.14991, reported better than its other strategies), simulated annealing, genetic algorithm, differential evolution, basin hopping and random sampling. Two uses: (a) compile time and launch parameters of the swap and box kernels for speed, its intended job; (b) the schedule (switch times, radii, temperature, half life) with the judge score as the objective, which needs it to accept a custom cost function (not verified). Each (b) evaluation takes 600 s, about 60 per 10 hours, so fix seed, use few parameters, and check that optima found on shorter runs transfer before relying on them.
 
+## Idea: scaled down proxy runs for tuning (2026-12-02, to test right after the annealing sweep)
+
+2048x2048 with an evenly spread quarter of the colors, shuffled; radii halved (256, 128, 64); attempted swaps and half life a quarter; temperature unchanged (assumed). Each run should take about 2.5 minutes. It is a good proxy only if it ranks the methods in the same order as full size: greedy, three step, and the annealing settings of the sweep. Stop by attempted swaps, not time. A 1024x1024 version is the next step if that works.
+
 ## Queue (in order)
 
 1. Done: nvcc warnings as errors (the code was already clean), compute-sanitizer memcheck and racecheck found nothing, ASan and UBSan step in CI.
