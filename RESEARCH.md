@@ -335,6 +335,8 @@ None of these have results yet. Expected effects are guesses.
 
 **SIMD in the C++ sorter**, preferably by writing loops that autovectorize. The new vertical pass uses AVX-512 `vpaddq`/`vpsubq`. Next: 32-bit sums (twice the width and half the memory; with CIELAB values they fit up to a radius of about 220), and evaluating batches of disjoint pairs with stale sums so swap evaluation can vectorize (this changes behavior, so compare score per attempt too).
 
+**Whole-color exchanges** (idea from the repo owner): swap all instances of one color with another in one move. The histogram stays only if the counts match, so otherwise exchange as many positions as the rarer color has. Groups of similar colors may work better than exact colors. A move changes averages over large areas, so it needs exact rescoring. First test: on a small finished sort, try a few thousand such exchanges and count how many lower the score. Possibly related (from memory, not checked): alpha-beta swap moves in graph cuts.
+
 **Judge and sorter objective.** The scoring function may be changed freely.
 - Several radii scored together (try first).
 - Kernel weights falling off with distance (Gaussian-like, by repeated box passes), round and diamond shapes.
