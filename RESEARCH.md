@@ -414,6 +414,17 @@ Three steps (512 for 30 s, 256 for 60 s, 128 for 510 s), annealing in the last s
 
 The temperature is not critical between 3e5 and 3e6. Cooling too slowly is far worse than too fast; the likely cause is that the run ends while still hot (not checked).
 
+Further runs, same design:
+
+| temperature | half life | seed | score |
+| --- | --- | --- | --- |
+| 3000000 | 3.5e10 | 2 | 23.84 |
+| 3000000 | 2e10 | 1 | 23.67 |
+| 300000 | 1e11 | 1 | 24.41 |
+| 30000 | 3.5e10 | 1 | 24.93 |
+
+3e6 with 3.5e10 repeats across seeds (23.85, 23.84), a 4.5% gain over greedy. At 3e4 annealing does nothing (greedy 24.97). A long half life does not rescue a low temperature.
+
 ## README graph at 4096x4096 (2026-12-02)
 
 Radius 128, seed 1, 600 s each, one run at a time. CPU ends at 55.0, greedy CUDA at 36.6, three step annealed at 23.9. Time to reach 56: CPU 561 s, greedy CUDA 21.7 s (26x). CPU startup takes about 4 s before the score moves. The annealed stage first raises the score from about 30 to about 390 before cooling brings it down: at temperature 3e6 many worsening swaps are accepted. Yet it ends below greedy, so something useful survives the heating, presumably the large scale layout (not checked). Worth trying: lower temperatures with a matching half life, which would waste less time undoing the earlier stages (3e5 gave 24.22 against 23.85, so lower alone is not enough).
