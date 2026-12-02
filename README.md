@@ -8,23 +8,23 @@
 	<a href="https://github.com/MyNameIsTrez/pixel-sorter/actions/workflows/ci.yml"><img src="https://github.com/MyNameIsTrez/pixel-sorter/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
 </p>
 
-- **Lossless:** pixels are only swapped, so the output has exactly the same colors as the input. `verify.py` checks this.
+- **Lossless:** pixels are only swapped, so the output has exactly the same colors as the input. `tools/verify.py` checks this.
 - **Perceptual:** colors are compared in CIELAB, where equal differences look equally different to the human eye.
 - **Fast:** a C++ sorter that updates neighbor averages with sliding-window passes the compiler can vectorize.
 - **Measurable:** `build/judge` scores how sorted an image is, and `make bench` plots that score over time.
 
 ## Quick start
 
-You need a C++17 compiler, CMake, `make`, zlib, and Python with `pip install -r requirements.txt` for the conversion scripts.
+You need a C++17 compiler, CMake, `make`, zlib, and Python with `pip install -r tools/requirements.txt` for the conversion scripts.
 
 ```bash
 make
-python rgb2lab.py input/heart.png input_npy/heart.npy
+python tools/rgb2lab.py input/heart.png input_npy/heart.npy
 build/pixel-sorter input_npy/heart.npy output_npy/heart.npy --kernel-radius 5
-python lab2rgb.py output_npy/heart.npy output/heart.png
+python tools/lab2rgb.py output_npy/heart.npy output/heart.png
 ```
 
-The sorter runs until you press Ctrl+C. It saves the result periodically and on exit, so you can run `lab2rgb.py` in another terminal to watch its progress.
+The sorter runs until you press Ctrl+C. It saves the result periodically and on exit, so you can run `tools/lab2rgb.py` in another terminal to watch its progress.
 
 `build/pixel-sorter-cuda` takes the same arguments and sorts on an NVIDIA GPU, which is far faster. It is only built when CUDA is installed.
 
@@ -34,18 +34,17 @@ Run `build/pixel-sorter --help` for all options. `--cheat-tile-size N` (CUDA onl
 
 The sorter repeatedly picks two random pixels and swaps them if that puts both next to pixels with more similar colors. A pixel's neighbors are all pixels within the kernel radius, and their average color comes from a horizontal and a vertical sliding-window pass over the image.
 
-`rgb2lab.py` converts an image to CIELAB, stored losslessly as unsigned integers in a `.npy` file, and `lab2rgb.py` converts the sorted result back.
+`tools/rgb2lab.py` converts an image to CIELAB, stored losslessly as unsigned integers in a `.npy` file, and `tools/lab2rgb.py` converts the sorted result back.
 
 ## Reference
 
 | Program | What it does |
 | --- | --- |
-| `rgb2lab.py in.png out.npy` | Converts an image to the `.npy` the sorter reads. |
-| `lab2rgb.py in.npy out.png` | Converts a sorter result back to an image. |
-| `verify.py in.png out.png` | Checks that two images contain exactly the same colors, the same number of times. |
-| `shuffle.py in.png out.png` | Shuffles the opaque pixels of an image, which makes a good input. |
-| `fill_mask.py in.png mask.png out.png` | Fills the white pixels of a black-and-white mask with the opaque pixels of an image. |
+| `tools/rgb2lab.py in.png out.npy` | Converts an image to the `.npy` the sorter reads. |
+| `tools/lab2rgb.py in.npy out.png` | Converts a sorter result back to an image. |
+| `tools/verify.py in.png out.png` | Checks that two images contain exactly the same colors, the same number of times. |
 | `tools/generate_input.py` | Generates big inputs: `palette 3440 1440` tiles `input/palette.png`, and `all-colors` writes every RGB color once. |
+| `tools/shuffle_npy.py SEED in.npy out.npy` | Shuffles the opaque pixels of a `.npy` with a seed, which makes a good, reproducible input. |
 | `tools/lab_uint.py` | Proves that the unsigned integer encoding of CIELAB loses no information. |
 | `tools/cheat_sort.py` | Sorts with hacks like global hex order, a Hilbert curve layout or independent tiles. The judge accepts them (the pixels are only moved) but scores them far worse than the real sorters, which proves it can't be fooled. |
 | `build/pixel-sorter-demo` | The live camera demo above. |
@@ -81,7 +80,7 @@ Set `BENCH_BIN=build/pixel-sorter-cuda BENCH_NAME=cuda` to benchmark the GPU bac
 
 ### Making a video
 
-Run the sorter with `-n` to keep every saved frame, convert the frames with `lab2rgb.py`, and then run:
+Run the sorter with `-n` to keep every saved frame, convert the frames with `tools/lab2rgb.py`, and then run:
 
 ```bash
 ffmpeg -framerate 1 -i output/elephant_%04d.png -crf 0 -s 1024x662 -sws_flags neighbor -r 30 output/output.webm

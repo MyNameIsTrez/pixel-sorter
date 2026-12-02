@@ -17,7 +17,7 @@ Find the fastest way to reach the lowest judge score on huge images. Anything go
 
 - `make` builds everything (and resets PGO to OFF), `make demo` builds the OpenCV camera demo, `make bench` runs the CPU vs CUDA comparison (variables are listed in the Makefile), `make pgo` builds with profile-guided optimization. A stale PGO profile fails with a coverage-mismatch error: run `make`.
 - Binaries are in `build/`: `pixel-sorter` (CPU), `pixel-sorter-cuda`, `judge`, `pixel-sorter-demo`.
-- Python tools in `tools/` need numpy, pillow and scikit-image. Put the venv in the session scratchpad, since a reboot wipes `/tmp`.
+- All Python scripts live in `tools/` (`pip install -r tools/requirements.txt`: numpy, pillow and scikit-image). Put the venv in the session scratchpad, since a reboot wipes `/tmp`.
 - Use `--max-attempted-swaps N` and `--seed S` for exact, reproducible comparisons: the same seed and input give a byte-identical output. Do not cut runs off by time when comparing strategies.
 
 ## Measuring

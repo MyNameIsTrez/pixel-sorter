@@ -5,7 +5,7 @@
 
 #include <algorithm>
 
-// rgb2lab.py stores CIELAB as unsigned integers: (value + 128) * 82
+// tools/rgb2lab.py stores CIELAB as unsigned integers: (value + 128) * 82
 static const double PRECISION_COMPENSATION = 82.0;
 
 double get_score(const std::vector<uint16_t> &pixels, int width, int height, int kernel_radius)

@@ -27,7 +27,7 @@
 
 using Clock = std::chrono::steady_clock;
 
-// rgb2lab.py stores CIELAB as unsigned integers: (value + 128) * 82, with an alpha of 255
+// tools/rgb2lab.py stores CIELAB as unsigned integers: (value + 128) * 82, with an alpha of 255
 static const float PRECISION_COMPENSATION = 82.0f;
 static const float SIGNED_TO_UNSIGNED = 128.0f;
 
@@ -113,7 +113,7 @@ static DemoOptions parse_options(int argc, char *argv[])
 	return options;
 }
 
-// Encodes a BGR image the way rgb2lab.py does
+// Encodes a BGR image the way tools/rgb2lab.py does
 static std::vector<uint16_t> encode_lab(const cv::Mat &bgr)
 {
 	cv::Mat float_bgr;

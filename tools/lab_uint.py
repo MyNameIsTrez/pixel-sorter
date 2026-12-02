@@ -1,5 +1,5 @@
 # Verifies that storing CIELAB as unsigned integers loses no information for any of the 256**3 RGB colors.
-# This justifies `precision_compensation` in rgb2lab.py and lab2rgb.py: 82 is the lowest value that works.
+# This justifies `precision_compensation` in tools/rgb2lab.py and tools/lab2rgb.py: 82 is the lowest value that works.
 
 import numpy as np
 from skimage import color
