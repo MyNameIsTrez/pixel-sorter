@@ -12,14 +12,25 @@ Running notes on what was tried, measured and read, so that the next attempt doe
 | Local vs global (`--cheat-tile-size`, 2560x1600 noise) | Tiles of 32: 1702, 256: 599, 1024: 127, global: 59. Hilbert order followed by global swaps: 68.3. Hilbert followed by tiles of 256: 306. |
 | Swaps per recompute (`--cuda-swap-passes`) | 1 is best. |
 
-## SASS of the swap kernel (sm_89, `cuobjdump -sass`)
+## Nsight Compute profile (RTX 4060 Laptop, 1080x2340, radius 100, `ncu --set full`)
 
-Dump with `cuobjdump -sass -fun <mangled name> build/CMakeFiles/cuda_sorter.dir/src/cuda/cuda_sorter.cu.o`. There is no `ncu` or `nsys` on this machine, so SASS plus CUDA event timing is all we have.
+Profile first, then read SASS only where the profile points. Needs `nsight-compute` and `options nvidia NVreg_RestrictProfilingToAdminUsers=0` in `/etc/modprobe.d`. Command: `ncu --set full -o report --launch-skip 6 --launch-count 3 build/pixel-sorter-cuda in.npy out.npy -k 100 --max-attempted-swaps 100000000`. The report is saved as `.ncu-repz`.
 
-- 704 instructions and 30 registers, no spills, no local memory.
-- Memory traffic is small: 2 `LDG.128` (the two totals), 2 `LDG.64` (the two pixels), 2 `LDG.E`, 2 `STG.64` and one `RED.64` for the swap count (after a `VOTE.ANY`, so one atomic per warp).
-- Compute is not small: 183 `IMAD`, 123 `LOP3`, 68 `SHF`, 14 `MUFU` (13 `MUFU.RCP`) and 13 `IMAD.HI.U32`. That is runtime integer division and float division, from `i % width`, `i / width`, the tile arithmetic (`tile_size` is a runtime value even when tiling is off) and the neighbor average (`total / count`).
-- So the kernel is not purely memory bound. Cheap fixes to try: compile the tile path out with a template parameter, replace the divisions by width with a precomputed reciprocal multiply or by carrying x and y, and replace the per-pixel float division by a multiply with a reciprocal.
+| Kernel | Time | DRAM / L2 throughput | SM throughput | Stalled on |
+| --- | --- | --- | --- | --- |
+| `swap_kernel` | 1.74 ms | DRAM 39% | 10% | long scoreboard 50, LSU throttle 24 (cycles per issued instruction) |
+| `horizontal_pass` | 0.62 ms | L2 66%, L1 hit 41% | 5% | memory |
+| `vertical_pass` | 0.42 ms | DRAM 88% (225 GB/s) | 6% | memory |
+
+- `swap_kernel` is neither compute nor bandwidth bound. It is latency and load-queue bound: 5.05M sectors for 158k load requests is 32 sectors per request, so every lane fetches its own 32 byte sector for an 8 or 16 byte value (71% of sectors are excess). The dependent random loads are what it waits for.
+- The divisions and tile arithmetic seen in the SASS are irrelevant: SM throughput is 10%. Removing them would not help. (An earlier note suggested otherwise, before profiling.)
+- `vertical_pass` is at 88% of DRAM bandwidth, so only moving fewer bytes helps (smaller intermediate data).
+- `horizontal_pass` has 0.07 eligible warps per scheduler and 233 cycles per issued instruction, so it is latency bound, not at its limit.
+
+Ideas this suggests:
+1. Make the swap pairs coalesce: pair index `i` with `i ^ m` for a random `m` per step (and random row and column mixing). Each pair still occurs with equal probability across steps, and both sides of a warp read contiguous blocks. Quality per attempt must be measured, because every pair in one step then has the same offset.
+2. Halve the intermediate data: store the horizontal sums as 16 bit (if the channel values are quantized to 8 bits, 201 values sum to under 65536) instead of 32 bit.
+3. Fuse the horizontal and vertical passes through shared memory, if the halo allows.
 
 ## What the libraries offer (CUDA 13.5, CCCL 3.5)
 
@@ -40,11 +51,12 @@ Dump with `cuobjdump -sass -fun <mangled name> build/CMakeFiles/cuda_sorter.dir/
 
 ## Ideas, in the order planned
 
-1. Annealing: accept a worsening swap with probability exp(-delta/T), with T falling over the run. Compare with greedy at an exact attempt count, over several seeds.
-2. Incremental neighbor totals instead of a full recompute after every step.
-3. Smaller per-pixel data to reduce random-access traffic.
-4. A smarter 2D starting arrangement (a 1D sort start did not beat noise).
-5. Replica exchange, probably only worth it for small images.
+1. Coalesced `i ^ m` pairing, then smaller intermediate totals (see the profile above).
+2. Annealing: accept a worsening swap with probability exp(-delta/T), with T falling over the run. Compare with greedy at an exact attempt count, over several seeds.
+3. Incremental neighbor totals instead of a full recompute after every step.
+4. Smaller per-pixel data to reduce random-access traffic.
+5. A smarter 2D starting arrangement (a 1D sort start did not beat noise).
+6. Replica exchange, probably only worth it for small images.
 
 ## Results of the ideas
 
