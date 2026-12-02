@@ -168,3 +168,22 @@ About 48 bytes of GPU memory per pixel (52 with transparency), so about 145 mill
 ## Annealing against greedy over time (2026-12-02)
 
 1080x2340, radius 100, seed 1, about 120 s: greedy 56.3; annealed (T0 8e6, half-life 7e9 attempts) 48.9, the best so far (the greedy 600 s run with block pairing was 58.6). Greedy is far ahead early (below 107 after 2.0 s against 46.8 s); annealed overtakes greedy at about 70 s. So the schedule should be chosen from the time budget.
+
+## Image size and time to level off (2026-12-02)
+
+Greedy CUDA, radius 100, "within X%" of each run's own final score:
+
+| within | 1080x2340 (120 s run) | 4096x4096 (300 s run) |
+| --- | --- | --- |
+| 10% | 10 s | 102 s |
+| 5% | 16 s | 152 s |
+| 2% | 32 s | 212 s |
+| 1% | 52 s | 252 s |
+| final | 56.3 | 35.6, still falling |
+
+Four seeds on 4096x4096 stopped at 2.6e10 attempts scored 45.7, 49.2, 51.1 and 47.5, so the seed spread of a half-converged large image is not smaller than that of the small image.
+
+## Starting arrangements (experiments, 2026-12-02)
+
+- Colors in 3D Hilbert order laid along a 2D Hilbert curve (1080x2340): starts at 364, but only reaches 80.6 after 2e10 greedy attempts (57.4 from noise). Hypothesis: swapping single pixels can't rearrange the large-scale blocks it starts with.
+- Multiresolution: sort a quarter-size image (every 16th color, radius 25, annealed), upscale it bilinearly as a target map, assign the real pixels by matching Hilbert color order, then sort at full size. On 4096x4096 the small sort takes 66 s, the upscale 14 s, and the start scores 63.0; greedy refinement reaches 29.5 after 20 s and 22.2 after 193 s, against 35.6 for greedy from noise after 300 s. On 1080x2340 a ten times longer small sort improved the refined score from 54.9 to 52.9, and annealing the full-size refinement did not help. One seed, and the script is not in the repo yet.
