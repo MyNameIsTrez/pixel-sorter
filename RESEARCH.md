@@ -149,3 +149,18 @@ Large image, 4096x4096 palette, radius 100, seed 1, 1.3e11 attempts (about 8 per
 | T0 4e6, half-life 1.0e10 | 26.7 |
 
 Annealing lowers the large-image score by up to 29% at the same number of attempts, and the gain is still growing at 8e6, so hotter starts and longer schedules are the next thing to try. The half-life should leave T close to 0 at the end (here T0 / 1000). Single seeds, but the effect is far above the spread seen on this size.
+
+Hotter starts on the same 4096x4096 setup (1.3e11 attempts, seed 1):
+
+| T0 | half-life | score |
+| --- | --- | --- |
+| 8e6 | 1.3e10 | 25.8 |
+| 1.6e7 | 1.3e10 | 26.7 |
+| 3.2e7 | 1.3e10 | 26.0 |
+| 1.6e7 | 1.6e10 | 28.0 |
+
+From T0 4e6 upward the score is flat at about 26, so the start temperature is no longer the limit at this budget. One run of this sweep was killed because other processes ran the machine out of memory; it was redone.
+
+## Largest image the CUDA sorter can take (from the code, not tested)
+
+About 48 bytes of GPU memory per pixel (52 with transparency), so about 145 million pixels on the 8 GB GPU; at most 65535 rows (the y dimension of the row pass grid); and under about 536 million pixels because `run.cpp` counts channels in an `int`.
