@@ -87,10 +87,11 @@ struct Lab
 
 __device__ __forceinline__ Lab get_neighbor_average(uint4 total, int count)
 {
+	// The totals are a quarter of the real ones, see pack_sums()
 	const float c = static_cast<float>(count);
-	return {static_cast<uint16_t>(static_cast<float>(total.x) / c),
-			static_cast<uint16_t>(static_cast<float>(total.y) / c),
-			static_cast<uint16_t>(static_cast<float>(total.z) / c)};
+	return {static_cast<uint16_t>(static_cast<float>(total.x << 2) / c),
+			static_cast<uint16_t>(static_cast<float>(total.y << 2) / c),
+			static_cast<uint16_t>(static_cast<float>(total.z << 2) / c)};
 }
 
 // Integers are exact here, unlike floats, and make the same decisions as the CPU backend's doubles
@@ -188,8 +189,23 @@ __global__ void swap_kernel(ushort4 *pixels, const uint4 *neighbor_totals, const
 	}
 }
 
+// The horizontal sums go through memory in 64 bits instead of 128: three 21 bit fields, each the sum divided by
+// 4 (rounded down), which loses less than a thousandth of a color unit once averaged over the neighbors
+__device__ __forceinline__ uint2 pack_sums(uint32_t l, uint32_t a, uint32_t b)
+{
+	const unsigned long long packed = static_cast<unsigned long long>(l >> 2) | (static_cast<unsigned long long>(a >> 2) << 21) | (static_cast<unsigned long long>(b >> 2) << 42);
+	return make_uint2(static_cast<uint32_t>(packed), static_cast<uint32_t>(packed >> 32));
+}
+
+__device__ __forceinline__ uint3 unpack_sums(uint2 packed)
+{
+	const unsigned long long p = static_cast<unsigned long long>(packed.x) | (static_cast<unsigned long long>(packed.y) << 32);
+	const uint32_t mask = (1u << 21) - 1;
+	return make_uint3(static_cast<uint32_t>(p) & mask, static_cast<uint32_t>(p >> 21) & mask, static_cast<uint32_t>(p >> 42) & mask);
+}
+
 // Every thread slides a window along a chunk of a row. Neighboring threads are on neighboring rows.
-__global__ void horizontal_pass(const ushort4 *pixels, uint4 *out, int width, int height, int kernel_radius, int chunk)
+__global__ void horizontal_pass(const ushort4 *pixels, uint2 *out, int width, int height, int kernel_radius, int chunk)
 {
 	const int thread = blockIdx.x * blockDim.x + threadIdx.x;
 	const int chunks_per_row = (width + chunk - 1) / chunk;
@@ -203,7 +219,7 @@ __global__ void horizontal_pass(const ushort4 *pixels, uint4 *out, int width, in
 	const int x_end = min(x_start + chunk, width);
 
 	const ushort4 *in_row = pixels + static_cast<size_t>(row) * width;
-	uint4 *out_row = out + static_cast<size_t>(row) * width;
+	uint2 *out_row = out + static_cast<size_t>(row) * width;
 
 	uint32_t l = 0;
 	uint32_t a = 0;
@@ -218,7 +234,7 @@ __global__ void horizontal_pass(const ushort4 *pixels, uint4 *out, int width, in
 
 	for (int x = x_start; x < x_end; x++)
 	{
-		out_row[x] = make_uint4(l, a, b, 0);
+		out_row[x] = pack_sums(l, a, b);
 
 		if (x + 1 + kernel_radius < width)
 		{
@@ -238,7 +254,7 @@ __global__ void horizontal_pass(const ushort4 *pixels, uint4 *out, int width, in
 }
 
 // Every thread slides a window along a chunk of a column. Neighboring threads are on neighboring columns, so the loads are coalesced.
-__global__ void vertical_pass(const uint4 *in, uint4 *out, int width, int height, int kernel_radius, int chunk)
+__global__ void vertical_pass(const uint2 *in, uint4 *out, int width, int height, int kernel_radius, int chunk)
 {
 	const int thread = blockIdx.x * blockDim.x + threadIdx.x;
 	const int chunks_per_column = (height + chunk - 1) / chunk;
@@ -256,7 +272,7 @@ __global__ void vertical_pass(const uint4 *in, uint4 *out, int width, int height
 	uint32_t b = 0;
 	for (int y = max(0, y_start - kernel_radius); y <= min(height - 1, y_start + kernel_radius); y++)
 	{
-		const uint4 p = in[static_cast<size_t>(y) * width + column];
+		const uint3 p = unpack_sums(in[static_cast<size_t>(y) * width + column]);
 		l += p.x;
 		a += p.y;
 		b += p.z;
@@ -268,14 +284,14 @@ __global__ void vertical_pass(const uint4 *in, uint4 *out, int width, int height
 
 		if (y + 1 + kernel_radius < height)
 		{
-			const uint4 p = in[static_cast<size_t>(y + 1 + kernel_radius) * width + column];
+			const uint3 p = unpack_sums(in[static_cast<size_t>(y + 1 + kernel_radius) * width + column]);
 			l += p.x;
 			a += p.y;
 			b += p.z;
 		}
 		if (y - kernel_radius >= 0)
 		{
-			const uint4 p = in[static_cast<size_t>(y - kernel_radius) * width + column];
+			const uint3 p = unpack_sums(in[static_cast<size_t>(y - kernel_radius) * width + column]);
 			l -= p.x;
 			a -= p.y;
 			b -= p.z;
@@ -339,7 +355,7 @@ public:
 
 		CUDA_CHECK(cudaMalloc(&d_pixels, pixel_count * sizeof(ushort4)));
 		CUDA_CHECK(cudaMalloc(&d_neighbor_totals, pixel_count * sizeof(uint4)));
-		CUDA_CHECK(cudaMalloc(&d_totals_scratch, pixel_count * sizeof(uint4)));
+		CUDA_CHECK(cudaMalloc(&d_totals_scratch, pixel_count * sizeof(uint2)));
 		CUDA_CHECK(cudaMalloc(&d_swaps, sizeof(unsigned long long)));
 		CUDA_CHECK(cudaMemcpy(d_pixels, host_pixels.data(), pixel_count * sizeof(ushort4), cudaMemcpyHostToDevice));
 
@@ -420,9 +436,12 @@ private:
 		const uint16_t max_value = *std::max_element(host_pixels.begin(), host_pixels.end());
 		const unsigned long long max_count = static_cast<unsigned long long>(std::min(width, 2 * kernel_radius + 1)) * std::min(height, 2 * kernel_radius + 1);
 
-		if (max_count * max_value > 0xffffffffull)
+		const unsigned long long max_row_count = std::min(width, 2 * kernel_radius + 1);
+
+		// The totals are 32 bits, and the row sums between the passes are 21 bits after dividing them by 4
+		if (max_count * max_value > 0xffffffffull || max_row_count * max_value >= (1ull << 23))
 		{
-			std::cerr << "The CUDA backend stores neighbor totals in 32 bits, which a kernel radius of " << kernel_radius << " overflows; use a smaller one" << std::endl;
+			std::cerr << "The CUDA backend stores neighbor totals in 32 bits and row sums in 23 bits, which a kernel radius of " << kernel_radius << " overflows; use a smaller one" << std::endl;
 			exit(EXIT_FAILURE);
 		}
 	}
@@ -453,7 +472,7 @@ private:
 
 	ushort4 *d_pixels = nullptr;
 	uint4 *d_neighbor_totals = nullptr;
-	uint4 *d_totals_scratch = nullptr;
+	uint2 *d_totals_scratch = nullptr;
 	int *d_normal_to_opaque_index_lut = nullptr;
 	unsigned long long *d_swaps = nullptr;
 };
