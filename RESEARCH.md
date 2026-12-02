@@ -631,6 +631,8 @@ Band test (2026-12-03, negative). Holding one temperature for 60,000 attempts pe
 
 Autotuner: held off (user and agent agree, 2026-12-03). Tables (`tools/results_table.py`) are enough for two or three settings; reconsider at five or six interacting ones. Gap: `tools/experiment.py` cannot yet record multi stage (chained) runs.
 
+Radius stages before annealing (512, 2026-12-03, negative): a first stage at radius 32 or 64 (2,000 to 15,000 of 80,000 attempts per pixel, greedy or annealed), then annealed radius 16, judged at 16. Radius 32 first: 13.8 to 14.9; radius 64 first: 16.6 to 17.5; radius 16 only: 13.0. Already the shortest radius 64 stage does the damage. Guess, not checked on images: its large layout survives the later annealing.
+
 ## Experiment records for autotuning (user, 2026-12-03)
 
 `tools/experiment.py` runs one config and appends config, score, time and commit hash to `results/runs.jsonl`, which an autotuner (for example Kernel Tuner) can read; a record is stale if `git diff <commit> -- src CMakeLists.txt` shows relevant changes (the runner refuses uncommitted code). Lines marked backfilled were imported from the screen above without times.
