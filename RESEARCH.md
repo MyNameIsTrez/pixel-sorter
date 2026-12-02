@@ -520,6 +520,10 @@ Radius 128 score, 600 s, `pixel-convert --all-colors`. Three step is 512 for 30 
 
 Annealing hurts slightly here. Hypothesis, not tested: the temperature and half life do not suit this input. Sweep them.
 
+## Idea: other acceptance and cooling curves (prompted by the user, 2026-12-02, not tried)
+
+The current rule accepts a swap that is worse by d with probability exp(-d / temperature) (Metropolis, drawn as a random threshold). Nothing known to us says that is best for a run of limited length. Try: heat bath (logistic) acceptance, threshold accepting (hard cutoff at the temperature), a curve fitted to data, and cooling shapes other than exponential halving.
+
 ## Queue (in order)
 
 1. Done: nvcc warnings as errors (the code was already clean), compute-sanitizer memcheck and racecheck found nothing, ASan and UBSan step in CI.
