@@ -1,12 +1,10 @@
+build/
 .venv
 .vscode/settings.json
 input_npy/*.npy
 output/*.png
 output_npy/*.npy
 .python-version
-a.out
-cnpy.gcda
-main.gcda
 sort.log
 
 # Generated images; recreate with shuffle.py and tools/generate_input.py

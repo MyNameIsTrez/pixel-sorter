@@ -72,17 +72,13 @@ I did not finish my PyOpenCL port of [CUDA-Shuffle](https://github.com/djns99/CU
 
 Verifies that the color counts of the input and output image are identical.
 
-If the color counts aren't identical and you started the program with VS Code's Python debugger, the VS Code `Run and Debug` view on the left allows you to inspect the colors and counts of the input and output image.
-
-`rgb2lab.py` converts an RGB image to LAB values, and writes it to a numpy `.npy` binary file. `lab2rgb.py` converts that back to an RGB image. `sort.cpp` takes this `.npy` file as an input, and outputs another `.npy` file. This frees `sort.py` from needing color conversion code.
+`rgb2lab.py` converts an RGB image to LAB values, and writes it to a numpy `.npy` binary file. `lab2rgb.py` converts that back to an RGB image. `cpp/main.cpp` takes this `.npy` file as an input, and outputs another `.npy` file. This frees `sort.py` from needing color conversion code.
 
 Example usage:
 
 1. `python rgb2lab.py input/heart.png output/heart_rgb2lab.npy`
 2. `python lab2rgb.py output/heart_rgb2lab.npy output/heart_lab2rgb.png`
 3. `python verify.py input/heart.png output/heart_lab2rgb.png`
-
-If you open this repository in VS Code, you can launch and configure these programs using the `.vscode/launch.json` file.
 
 ### fill_mask.py
 
@@ -117,12 +113,16 @@ mp4 files are larger and of lower quality than webm files, but are more widely s
 
 `ffmpeg -framerate 10.0 -i local/media/gifs/%1d.png -s 160x160 -sws_flags neighbor -r 30 output/gif.gif`
 
+## C++ version
+
+`cpp/main.cpp` is a faster C++ port of `sort.py` that takes the same `.npy` files. Build it by running `make`, and run it with `build/pixel-sorter input_npy/heart.npy output_npy/heart.npy`. It needs zlib.
+
 ## Profiling cpp/main.cpp
 
 Clone [FlameGraph](https://github.com/brendangregg/FlameGraph), open a terminal in that directory, and run these commands:
 
 ```bash
-sudo perf record -F 99 -p $(pgrep a.out) -g -- sleep 10 &&
+sudo perf record -F 99 -p $(pgrep pixel-sorter) -g -- sleep 10 &&
 sudo perf script > out.perf &&
 ./stackcollapse-perf.pl out.perf > out.folded &&
 ./flamegraph.pl out.folded > kernel.svg
@@ -130,11 +130,7 @@ sudo perf script > out.perf &&
 
 Open `kernel.svg` in your browser and click around.
 
-Manually regenerating the gcda files is necessary for some reason, rather than being able to launch the program with VS Code debugger.
-To do this you first need to recompile with `c++ -Wall -Wextra -Werror -Wpedantic -Wfatal-errors -g -std=c++17 -DNDEBUG -Ofast -march=native -fprofile-generate cpp/main.cpp cpp/cnpy.cpp -lz`
-And then you need to run it for at least a few seconds with `./a.out output_npy/big_palette.npy output_npy/big_palette.npy --kernel-radius 200 --seconds-between-saves 60 --sort-minority-threshold 900`
-
-Generate an image with `python3 lab2rgb.py output_npy/big_palette.npy output/big_palette.png`
+`make pgo` rebuilds the binary using a profile recorded from a short run (`PGO_SECONDS`, default 20) on `PGO_INPUT`, which by default is generated on demand from `tools/generate_input.py`.
 
 You can view the generated assembly with Compiler Explorer [here](https://godbolt.org/z/Tjbrqn6b6).
 
