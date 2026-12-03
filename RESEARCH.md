@@ -649,7 +649,7 @@ https://kerneltuner.github.io/kernel_tuner/stable tunes GPU kernels with search 
 
 2048x2048 with an evenly spread quarter of the colors, shuffled; radii halved (256, 128, 64); attempted swaps and half life a quarter; temperature unchanged (assumed). Each run should take about 2.5 minutes. It is a good proxy only if it ranks the methods in the same order as full size: greedy, three step, and the annealing settings of the sweep. Stop by attempted swaps, not time. A 1024x1024 version is the next step if that works.
 
-## Queue (in order)
+## Older queue (box score; revisit what still applies)
 
 1. Done: nvcc warnings as errors (the code was already clean), compute-sanitizer memcheck and racecheck found nothing, ASan and UBSan step in CI.
 2. Sort onward from the block layout (greedy and annealed, 120 s and 600 s, two seeds).
@@ -870,3 +870,28 @@ Both agree with every preference the user has stated about these images (9 s ove
 ## DPQ fails the blur 1 against blur 16 check (2026-12-03)
 
 The user prefers blur_1 over blur_16 (1024, 100k steps) because blur_16 has banding. DPQ_2 (0.355 vs 0.387), DPQ_16 (0.805 vs 0.879), wave width (396 vs 430 px) and grain RMS (2.3 vs 1.2) all say the opposite. None of them sees banding, so there is no single eye-free score yet.
+
+## Where the search for a looks measure stands (2026-12-03, pick up here later)
+
+What the user said about prototype images (the only ground truth):
+
+- Dithered beats flat (box-like) scoring; blur 3 ("coarse_dither") beats blur 1.5.
+- Elephant target: the eye-matched version beats the exact one.
+- Large sections of a color are good, many small patches (blur 64, 128) are not.
+- More finished runs are better: blur_0.5_400k over blur_0.5, blur 3 at 9 s over 0.4 s.
+- blur_1 over blur_16, because blur_16 has banding.
+- Blurs 1 to 5 are hard to tell apart.
+
+Tried as a single eye-free score: wave width, grain RMS, DPQ_2 and DPQ_16 (sections above). Each matches some preferences; all four rank blur_16 over blur_1. None sees banding. Open ideas: a banding measure (unevenness of the color gradient in smooth areas); any candidate must get every pair above right, then predict new pairs the user has not seen.
+
+Decision (user): optimize the blur 3 score for now and leave the looks measure for later.
+
+## Plan: blur 3 score (2026-12-03)
+
+Score of an image I, per Oklab channel: with G_s a Gaussian of sigma s and H = identity - G_16 (removes broad gradients), score = mean of 0.05 (H I)^2 + (G_3 H I)^2. Edges are mirrored (decision: no wrap-around, and the filters stay symmetric so the swap formula stays valid).
+
+1. Add the score to `score.{h,cpp}` and `judge` (exact, separable, CPU), next to the box score.
+2. CUDA sorter: per step c = H (0.05 + G_3 G_3) H I with separable passes; swap change 2 d.(c_i - c_j) + 2 |d|^2 (a(0) - a(i-j)). Check against the judge and the prototype.
+3. Tune temperature, swap fraction per step and pairing at 512x512, ~10 s.
+4. Speed: cheaper wide blur (box cascade or running sums, downsampled G_16), fewer recomputes per swap. Profile first.
+5. Then CPU sorter, demo, README, and remove the box score once nothing needs it.
