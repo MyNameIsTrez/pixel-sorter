@@ -1226,3 +1226,7 @@ Owner's answer (blind, 2026-12-03): D best by far; A and C nearly identical; B a
 The owner then confirmed B is second, so the whole predicted order matched.
 
 Next: tune multires against box128 + 0.07 × box512 at 4096x4096 (5,400 attempts per pixel, seed 1): factor 2, 4, 8 and small radius 32, 64, 128 where the small image is big enough; then a second seed on the best two.
+
+### Why B looks blacker than D (2026-12-03, hypothesis)
+
+The owner: B seems to have much more black, which distracts, and D disperses it better. Pixel counts are identical by construction. Lightness channel, Gaussian blurred (sigma 32 image pixels): the dark share (L < 0.3) is 2.3% in B and 2.4% in D. What differs is placement: B has 74% of its dark area in the central half of the image and D has 0% (all toward the edges), and the brightest spot within 512 px of a dark pixel averages L 0.70 in B against 0.48 in D. So B's black is central and next to white. Guess, not tested: that is why it stands out. Neither the box score nor the combined score has a term for where a color is or what it borders at that distance.
