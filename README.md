@@ -90,7 +90,7 @@ Experiments, measurements and negative results are written up in [RESEARCH.md](R
 build/pixel-sorter-demo --fps 30
 ```
 
-Sorts your camera image live, next to the original, with the score and FPS on top. Every frame gets 1000 / FPS milliseconds, so a faster sorter produces a more sorted image. What is on screen is two frames behind: each frame is prepared while the one before it is sorted, which in turn happens while the one before that is shown. That leaves the sorter nearly all of the time. `--blur` sorts for the blur score on the GPU (the score on screen then refreshes every 30th frame, and a camera-sized image looks grainier than with the default in the same time), `--cpu` uses the CPU sorter, `--width`, `--height` and `--kernel-radius` change the image size and the sorting, and `--frames N` quits after N frames and prints the averages.
+Sorts your camera image live, next to the original, with the score and FPS on top. Every frame gets 1000 / FPS milliseconds, so a faster sorter produces a more sorted image. What is on screen is three frames behind: while one frame is sorted, the next is prepared and the previous one is shown. That leaves the sorter nearly all of the time. `--blur` sorts for the blur score on the GPU (the score on screen then refreshes every 30th frame, and a camera-sized image looks grainier than with the default in the same time), `--cpu` uses the CPU sorter, `--width`, `--height` and `--kernel-radius` change the image size and the sorting, and `--frames N` quits after N frames and prints the averages.
 
 ## Color spaces
 

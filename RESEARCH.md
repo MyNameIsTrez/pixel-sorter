@@ -1694,3 +1694,7 @@ Where a 60 FPS frame goes (median, from frame start; `--scale 5`, 400 frames): s
 The owner allowed more delay: "the video already has easily 100+ ms of delay anyways". The next camera frame is now downscaled and encoded while the current one is sorted. `--scale 5 --frames 400`, two alternating runs, steps per frame old / new: at 60 FPS 325, 324 / 390, 388; at 30 FPS 790, 779 / 845, 842. FPS unchanged (about 58 and 29.7).
 
 The camera delivers 30 FPS at 640x480 (`v4l2-ctl --list-formats-ext`), so at `--fps 60` each camera picture is sorted about twice. Where the 100+ ms of delay the owner sees comes from was not measured.
+
+## A third frame of delay (2026-12-03)
+
+The sorting thread now only steps; the next frame's sorter is created, and the previous result copied back and freed, on the main thread meanwhile. `--scale 5 --frames 400`, two alternating runs, steps per frame before / after: at 60 FPS 388, 385 / 404, 403 (58.1 / 58.4 FPS); at 30 FPS 846, 841 / 861, 849. So about 4% at 60 and 1% at 30. A 0.5 ms margin instead of 1.5 gave 429, 422 at 60 but 57.6 FPS, so 1.5 stays. `--cpu` and `--blur` still run. Delay frames are used up as a way to more sorting: about 97% of the time left after the margin now goes to stepping (404 steps of 36 us is 14.7 of 15.2 ms).

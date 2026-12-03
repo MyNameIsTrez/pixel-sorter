@@ -273,28 +273,22 @@ int main(int argc, char *argv[])
 	uint64_t frame_number = 0;
 	int scored_frames = 0;
 
-	// The previous frame, which is shown while the current one is sorted. That adds a frame of delay, and in return the
-	// GPU doesn't sit idle during the showing, which takes a good part of a 60 FPS frame
-	struct SortedFrame
+	// A frame on its way through the demo's three stages, which run at the same time on different frames: preparing it,
+	// sorting it, and showing it. That adds frames of delay, and in return the sorting thread does nothing but sort
+	struct Frame
 	{
 		cv::Mat original;
-		std::vector<uint16_t> pixels;
+		std::unique_ptr<Sorter> sorter;
 		int kernel_radius = 0;
-		uint64_t attempted_swaps = 0;
 		uint64_t steps = 0;
 	};
-	SortedFrame previous;
+	// The frame being shown, which is empty at first
+	Frame previous;
 	// Time kept free at the end of a frame for copying the pixels back and starting the next frame
 	const auto margin = std::chrono::microseconds(1500);
 
-	// A camera frame downscaled and encoded, ready to be sorted. It is made while the frame before it is being sorted,
-	// which adds another frame of delay
-	struct PreparedFrame
-	{
-		cv::Mat original;
-		std::vector<uint16_t> pixels;
-	};
-	const auto prepare = [&]() -> PreparedFrame
+	// A camera frame downscaled, encoded and given a sorter, which is empty if the camera failed
+	const auto prepare = [&]() -> Frame
 	{
 		cv::Mat camera_frame;
 		if (!grabber.get_latest(camera_frame))
@@ -310,67 +304,67 @@ int main(int argc, char *argv[])
 		{
 			small = small.colRange(0, small.cols - 1).clone();
 		}
-		return {small, encode_lab(small)};
+
+		const int pixel_count = small.cols * small.rows;
+		const int kernel_radius = std::min(options.kernel_radius, std::max(small.cols, small.rows) - 1);
+		SortProblem problem{args, encode_lab(small), small.cols, small.rows, kernel_radius, pixel_count, pixel_count / 2, false};
+
+		// The sorters print what they are doing, which would be every frame
+		std::streambuf *cout_buffer = std::cout.rdbuf(nullptr);
+		std::unique_ptr<Sorter> sorter = make_sorter(problem, random_device());
+		std::cout.rdbuf(cout_buffer);
+
+		return {small, std::move(sorter), kernel_radius};
 	};
-	PreparedFrame next = prepare();
+	Frame next = prepare();
 
 	while (true)
 	{
 		const auto frame_start = Clock::now();
 
-		if (next.pixels.empty())
+		if (!next.sorter)
 		{
 			std::cerr << "Couldn't read a frame from the camera" << std::endl;
 			return EXIT_FAILURE;
 		}
 
-		const PreparedFrame current = std::move(next);
-		const int width = current.original.cols;
-		const int height = current.original.rows;
-
-		const int kernel_radius = std::min(options.kernel_radius, std::max(width, height) - 1);
+		Frame current = std::move(next);
 		const auto deadline = frame_start + std::chrono::duration_cast<Clock::duration>(frame_duration) - margin;
-		const uint32_t seed = random_device();
-		std::future<SortedFrame> sorting = std::async(std::launch::async, [&, current, width, height, kernel_radius, deadline, seed]
-													  {
-			const int pixel_count = width * height;
-			SortProblem problem{args, current.pixels, width, height, kernel_radius, pixel_count, pixel_count / 2, false};
-
-			// The sorters print what they are doing, which would be every frame
-			std::streambuf *cout_buffer = std::cout.rdbuf(nullptr);
-			std::unique_ptr<Sorter> sorter = make_sorter(problem, seed);
-			std::cout.rdbuf(cout_buffer);
-
-			SortedFrame result{current.original, {}, kernel_radius};
+		std::future<uint64_t> sorting = std::async(std::launch::async, [sorter = current.sorter.get(), deadline]
+												   {
+			uint64_t steps = 0;
 			do
 			{
 				sorter->step();
-				result.steps++;
+				steps++;
 			} while (Clock::now() < deadline);
-
-			result.pixels = sorter->get_pixels();
-			result.attempted_swaps = sorter->attempted_swaps;
-			return result; });
+			return steps; });
 
 		// The first frame has no previous one to show
-		if (!previous.pixels.empty())
+		if (previous.sorter)
 		{
+			const std::vector<uint16_t> pixels = previous.sorter->get_pixels();
+			const uint64_t attempted_swaps = previous.sorter->attempted_swaps;
+			previous.sorter.reset();
+			const int width = previous.original.cols;
+			const int height = previous.original.rows;
+
 			// The blur score takes several milliseconds, so it isn't computed every frame
 			if (!options.blur || frame_number % 30 == 0)
 			{
-				score = options.blur ? get_blur_score(previous.pixels, previous.original.cols, previous.original.rows) : get_score(previous.pixels, previous.original.cols, previous.original.rows, previous.kernel_radius);
+				score = options.blur ? get_blur_score(pixels, width, height) : get_score(pixels, width, height, previous.kernel_radius);
 				total_score += score;
 				scored_frames++;
 			}
 			frame_number++;
-			cv::Mat sorted = decode_lab(previous.pixels, previous.original.cols, previous.original.rows);
+			cv::Mat sorted = decode_lab(pixels, width, height);
 
 			// The original on the left, and the sorted image on the right
 			cv::Mat combined;
 			cv::hconcat(previous.original, sorted, combined);
 			cv::resize(combined, combined, cv::Size(), options.window_scale, options.window_scale, cv::INTER_NEAREST);
 
-			draw_text(combined, std::string(backend_name) + ", " + std::to_string(previous.attempted_swaps / 1000000) + "M attempted swaps (" + std::to_string(previous.steps) + " steps)", 0);
+			draw_text(combined, std::string(backend_name) + ", " + std::to_string(attempted_swaps / 1000000) + "M attempted swaps (" + std::to_string(previous.steps) + " steps)", 0);
 			char buffer[64];
 			std::snprintf(buffer, sizeof(buffer), "score %.1f (lower is better), %.1f / %d FPS", score, shown_fps, options.fps);
 			draw_text(combined, buffer, 1);
@@ -384,7 +378,8 @@ int main(int argc, char *argv[])
 		}
 
 		next = prepare();
-		previous = sorting.get();
+		current.steps = sorting.get();
+		previous = std::move(current);
 
 		// Sleeping out the rest of the frame keeps the FPS consistent when the camera is faster than the budget
 		std::this_thread::sleep_until(frame_start + std::chrono::duration_cast<Clock::duration>(frame_duration));
