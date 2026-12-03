@@ -1557,3 +1557,25 @@ C is h1e8m
 Claude agrees with all three flaws the owner named: A's magenta vertical line, D's harsh edges and straight line, and the four teal squares at the bottom right of C. A's line and the cross that cuts C's patch into four lie about 3,584 pixels from the left or top, which is 4096 - 512: the clipped window lines. A and C used clipped borders, B mirrored ones.
 
 Note for test 13: before showing it, Claude wrote that shorter runs "look promising", which hints at its own ranking, so that test is not fully blind.
+
+Owner's answer to test 13: no preference, so a tie between 340, 1,350 and 5,400 attempted swaps per pixel. looks_score put 340 clearly last (4.48 against 3.3), so it was wrong here. They noted in all three that patches of one color could have been combined, for example C's bottom right cyan with the one in the middle (Claude agrees: the corner is a duller teal, RGB 68,177,132 against 55,204,211, and reads as a second cyan area).
+
+## Why do areas of one color stay apart? (2026-12-03)
+
+The owner suggested that merging patches is very hard once the image is nearly settled.
+
+- 4096x4096, hot annealing, mirrored, seed 1: radius 1000 gave more repeated areas, not fewer. A gradient start ended with the same box512 score (30.28) and the same kind of layout.
+- Brightness weight 1, 4, 16, 64: by eye weight 1 may repeat fewer hues (Claude's impression, not measured); 4 to 64 all repeat some.
+- 512x512, radius 64, W 16, half life N/12, box64:
+
+| N per pixel | seed 1 | seed 2 |
+| --- | --- | --- |
+| 2,000 | 36.34 | 35.33 |
+| 8,000 | 30.21 | 30.22 |
+| 32,000 | 28.94 | 28.94 |
+
+- Same size, 8,000 per pixel, other inputs: rotated by 180 degrees 30.18, transposed 30.19, new shuffle 1 30.19, shuffle 2 34.54, shuffle 3 30.22.
+
+Both seeds on one input gave nearly the same picture and orientation. Rotating or transposing the input changes the orientation, so the input's initial noise picks it: the start at T 1e8 does not erase the input.
+
+Conclusion: trapping is real (shuffle 2 ended in a different layout that scores 14% worse). The 30.2 layout, reached from the other inputs, still has two red areas and keeps them under four times slower cooling, which suggests the score likes them apart. That is not proof: it could be a trap that is easy to fall into. At 32,000 per pixel there are also wavy ripples along the green edges, not yet investigated.
