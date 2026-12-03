@@ -1673,3 +1673,14 @@ Owner's verdict after trying the fixed window: much prefers from scratch, "since
 After: 58.5 to 58.7 FPS at 60 (252 to 264 steps per frame), 29.5 at 30 (731 steps, was 577). The rest of the gap to 60 was not examined.
 
 Owner saw nearly unsorted frames flash by at `--fps 60 --scale 5`. 600 frame recordings at scale 3 and 5 had none after startup (at least 148 steps from the 1st percentile up), but the second frame got 1 step after the first took 160 to 170 ms to show: the demo subtracts the previous frame's display time from the sorting time. Guess: the same happens on any later display stall. Every frame now sorts for at least a quarter of the frame duration.
+
+## One frame of delay in the demo (2026-12-03, the owner's idea)
+
+The owner suggested a frame or two of latency so GPU work can queue up, guessing that waiting on GPU round trips costs much. Round trips within sorting cost little (the 2^23 against 2^20 measurement above), but the GPU sat idle while a frame was shown. Now each frame is sorted on another thread while the previous one is shown (one frame of delay). `--scale 5 --frames 400`, camera at the ceiling, runs alternating old / new, mean steps per frame:
+
+| --fps | old | new | FPS old / new | score old / new |
+| --- | --- | --- | --- | --- |
+| 60 | 252, 196 | 366, 363 | 58.8, 57.5 / 58.5, 58.1 | 3.5, 3.9 / 3.1, 3.0 |
+| 30 | 646, 654 | 844, 813 | 29.4, 29.3 / 29.5, 29.7 | 2.5, 2.5 / 2.5, 2.4 |
+
+At 60 FPS 365 steps are about 10.5e6 attempts, roughly 12.7 ms of the 16.7 at 830e6 attempts/s; where the rest goes was not measured. A second frame of delay was not tried.
