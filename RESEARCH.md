@@ -1164,3 +1164,7 @@ More stages and longer earlier stages both help; the curve has not flattened. No
 The scaled palette schedule does not carry over; a shorter one (64, 32, 16) helps by about 15%, and annealing helps more. These scores are far below the 2026-12-03 annealing screen's (22.4 without annealing), so that one must have used another input or units: not checked.
 
 Next, longer than usual on purpose: 4096x4096 all colors, radius 128, 5,400 attempts per pixel (about 2 minutes), seeds 1 and 2: radius 128 only; 512, 256, 128; radius 128 annealed (half life 600 per pixel).
+
+## Plan: starting layouts, sort small then enlarge (2026-12-03)
+
+The owner approved starting-layout research. First idea: tools/multires.py (sort an evenly spread sample on a small image, enlarge it as a map, place the real pixels along a Hilbert curve through color space), measured again against the current best, annealing from unsorted at one radius, with equal total time. Screen at 512x512 radius 16 with factors 2, 4 and 8, two seeds, with and without annealing in the full size stage (annealing could destroy the layout it was given, so the temperature needs retuning). Then confirm at 4096x4096 radius 128, and judge by eye whether each color ends up in one place. Moving or merging whole patches comes after.
