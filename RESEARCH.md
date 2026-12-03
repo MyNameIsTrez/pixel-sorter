@@ -1516,3 +1516,14 @@ B is h1e8m
 C is h1e8
 D is f_512
 ```
+
+**Owner (blind, test 12):** B (h1e8m) is the least distracting. A (h3e7) has a quite distracting magenta vertical line, C (h1e8) four blue squares in the bottom right corner, D (f_512) harsh lines.
+
+| | order |
+| --- | --- |
+| looks_score | h3e7, h1e8m, h1e8, f_512 |
+| edge ratio | h1e8m, h1e8, h3e7, f_512 |
+| Claude by eye (not blind) | h1e8m, h1e8, h3e7, f_512 |
+| Owner | h1e8m, then the other three (no order given) |
+
+The edge ratio and Claude had the owner's pick first, looks_score did not. All flaws the owner named in C and D are straight line artifacts of clipped borders (guess for A's line: the same). So mirrored borders plus hot annealing is the current best look. Claude had not pointed out A's line or C's squares before the answer.
