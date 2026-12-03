@@ -1579,3 +1579,16 @@ The owner suggested that merging patches is very hard once the image is nearly s
 Both seeds on one input gave nearly the same picture and orientation. Rotating or transposing the input changes the orientation, so the input's initial noise picks it: the start at T 1e8 does not erase the input.
 
 Conclusion: trapping is real (shuffle 2 ended in a different layout that scores 14% worse). The 30.2 layout, reached from the other inputs, still has two red areas and keeps them under four times slower cooling, which suggests the score likes them apart. That is not proof: it could be a trap that is easy to fall into. At 32,000 per pixel there are also wavy ripples along the green edges, not yet investigated.
+
+### Blind test 14: brightness weight 1 against 16
+
+The owner said weight 1 in the labeled comparison was the prettiest, without knowing why. Two new shuffles, seed 2, each sorted with weights 1 and 16 (5,400 per pixel, T 1e8, mirrored, radius 512). A and B share an input, as do C and D. All pass the judge's pixel check.
+
+```
+A is w16_b
+B is w1_b
+C is w16_c
+D is w1_c
+```
+
+Predictions before the owner answers. looks_score: D, A, C, B. Edge ratio: D, B, C, A. Claude by eye (not blind): D, A, C, B.
