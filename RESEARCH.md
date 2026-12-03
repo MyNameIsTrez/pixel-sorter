@@ -1373,3 +1373,17 @@ On earlier rankings (patches at 0.25% / 1%):
 | 5 | steps (25/19) = enlarge (25/22) >= gradient start (29/17) >> anneal (58/26) |
 
 It separates the very fragmented images (about 60 patches, always ranked last), but the gradient start has half the patches of the enlarge result that beat it "by far", and the "awful" image of test 3 has the fewest. So it is not added to looks_score. Counts for pale patches did not explain test 3 either (3 each). Guess: what matters there is how strongly a patch contrasts with its surroundings, which a count ignores. Limits: the hue bounds are arbitrary, and one image per case.
+
+## A standout measure, and blind test 7 (2026-12-03)
+
+Idea: what bothers the owner is how strongly areas differ from their wider surroundings. Measure: average to 512x512, subtract a Gaussian of sigma 256 image pixels from one of sigma 64 (per Oklab channel, stored/300), then `sqrt(mean(4 L^2 + a^2 + b^2))`. Lower is better. Of 80 variants (two widths apart by 4x, sigma 32 to 256; powers 1, 2, 4, 8; lightness, light only, dark only, color, or both), six order all 11 ranked pairs of tests 2, 3, 5 and 6 correctly (all lightness plus color at sigma 32 or 64), with a 3 to 7% spread over the tied images of test 4, where looks_score spreads 20%. looks_score also gets those 11 pairs right. With 80 tries on 11 pairs this can be luck, hence test 7, on three images where the two disagree completely:
+
+```
+looks_score: mrs_64,32,16 13.88 < sched4096_three_1 14.79 < bst1 32.82
+standout:    bst1 3.29 < sched4096_three_1 3.97 < mrs_64,32,16 4.37
+A is sched4096_three_1
+B is bst1
+C is mrs_64,32,16
+```
+
+bst1 is a very calm one-gradient layout left from earlier today (box128 10.99, against 4.1 and 4.6; passes the judge's pixel check). Claude's order by eye, before the owner answers (not blind, bst1 was seen alone first): B, A, C.
