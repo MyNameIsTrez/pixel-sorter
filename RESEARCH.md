@@ -1268,3 +1268,9 @@ The fraction matters far more than the factor, with the optimum near 1/8. A shri
 So color is blurred much more widely than luminance, and luminance has a negative wide lobe that discounts very broad variation (the code truncates the filters to 1 degree). It computes the difference between two images; no statement about very low frequencies was found in the files read. Using it needs an assumed viewing distance (pixels per degree).
 
 For the owner's screens, assume about 50 pixels per degree on the 3440x1440 ultrawide and 67 on the 2560x1600 laptop screen (from rough viewing distances, 2026-12-03). S-CIELAB's widths are then about 2 to 11 screen pixels for luminance and up to 41 for color on the ultrawide.
+
+### Weighting lightness in the wide term (2026-12-03)
+
+box128 + w × (k × lightness512 + color512), computed on every 4th pixel, against all rankings so far (the first four, the tied three's neighbors and the blind four). k = 0.5 fails; k from 1 to 6 each has a range of w that gives every ranking. The B to D ratio, which the owner saw as "by far", grows with k: 1.06 (k=1), 1.17 (k=2), 1.30 (k=6). Chosen: **k = 2, w = 0.05**, as `tools/looks_score.py`. The rankings do not pin k down, so this choice is a judgment.
+
+Next: let the sorter weight lightness too, by stretching the stored lightness by sqrt(k) around its minimum before sorting and undoing it after (exact for k >= 1, no sorter change). multires factor 8, small radius 64,32,16, k = 1, 2, 4, seeds 1 and 2, judged by looks_score on the unstretched result.
