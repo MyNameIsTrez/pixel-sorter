@@ -895,3 +895,9 @@ Score of an image I, per Oklab channel: with G_s a Gaussian of sigma s and H = i
 3. Tune temperature, swap fraction per step and pairing at 512x512, ~10 s.
 4. Speed: cheaper wide blur (box cascade or running sums, downsampled G_16), fewer recomputes per swap. Profile first.
 5. Then CPU sorter, demo, README, and remove the box score once nothing needs it.
+
+## Wanted second style: hard-edged cells (user, 2026-12-03, not started)
+
+The user wants, as a selectable objective, the look of their desktop background: hard edges between sorted colors. Measured on that image (3440x1440, kept out of the repo): only 255 distinct colors, 89.2% of neighboring pixels identical, 9.2% differ by 10+ levels, under 2% in between. It reads as flat, rounded, elongated cells of one color each, in a smooth overall layout, with grainy transition bands a few to some tens of pixels wide at part of the boundaries.
+
+Ideas, untested: (1) With 255 repeated colors flat cells follow from having thousands of copies of each color; our test images use every color once, so within a cell colors can only be near-identical (group them by a palette first, as a baseline to compare against). (2) A neighbor cost that stops growing, min(|difference|^2, t^2) over a small window, prefers one sharp step over a long ramp, unlike any quadratic filter score. (3) Which pixel repetition the style needs is a question for the user: should it work on all-distinct colors?

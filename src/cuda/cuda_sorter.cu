@@ -7,6 +7,8 @@
 // 2. The neighbor totals are recalculated with a horizontal and a vertical sliding-window pass.
 
 #include "convert/lab_codec.h"
+#include "cuda/blur_sorter.h"
+#include "cuda/common.cuh"
 #include "cuda/cuda_sorter.h"
 
 #include <cuda_runtime.h>
@@ -21,63 +23,10 @@
 #include <sstream>
 #include <string>
 
-#define CUDA_CHECK(call)                                                                                 \
-	do                                                                                                   \
-	{                                                                                                    \
-		const cudaError_t cuda_check_error = (call);                                                     \
-		if (cuda_check_error != cudaSuccess)                                                             \
-		{                                                                                                \
-			std::cerr << "CUDA error: " << cudaGetErrorString(cuda_check_error) << " (" << __FILE__ << ":" << __LINE__ << ")" << std::endl; \
-			exit(EXIT_FAILURE);                                                                          \
-		}                                                                                                \
-	} while (0)
-
 static const int BLOCK_SIZE = 256;
 // Enough threads in the passes to keep the GPU busy, even on images with few rows or columns
 static const int PASS_TARGET_THREADS = 1 << 16;
 static const int PASS_MIN_CHUNK = 64;
-
-// A random permutation of [0, n), made with a Feistel network, which is a bijection however its round function looks,
-// and cycle walking, which skips the outputs that are >= n
-struct Permutation
-{
-	uint32_t n;
-	int half_bits;
-	uint32_t keys[4];
-};
-
-__device__ __forceinline__ uint32_t mix(uint32_t x)
-{
-	x ^= x >> 16;
-	x *= 0x7feb352dU;
-	x ^= x >> 15;
-	x *= 0x846ca68bU;
-	x ^= x >> 16;
-	return x;
-}
-
-// The salt makes every tile get its own permutation, and is 0 for the global one
-__device__ __forceinline__ uint32_t permute(Permutation perm, uint32_t i, uint32_t salt = 0)
-{
-	const uint32_t mask = (1u << perm.half_bits) - 1;
-
-	do
-	{
-		uint32_t left = i >> perm.half_bits;
-		uint32_t right = i & mask;
-
-		for (int round = 0; round < 4; round++)
-		{
-			const uint32_t new_right = left ^ (mix(right ^ perm.keys[round] ^ mix(salt)) & mask);
-			left = right;
-			right = new_right;
-		}
-
-		i = (left << perm.half_bits) | right;
-	} while (i >= perm.n);
-
-	return i;
-}
 
 __device__ __forceinline__ int neighbor_count(int x, int y, int width, int height, int kernel_radius)
 {
@@ -718,5 +667,9 @@ private:
 
 std::unique_ptr<Sorter> make_cuda_sorter(SortProblem &problem, uint32_t seed)
 {
+	if (problem.args.cuda_blur)
+	{
+		return make_blur_sorter(problem, seed);
+	}
 	return std::make_unique<CudaSorter>(problem, seed);
 }

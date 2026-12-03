@@ -17,6 +17,9 @@ public:
 	bool has_seed;
 	uint32_t seed;
 	int cheat_tile_size;
+	bool cuda_blur;
+	double cuda_blur_fraction;
+	double cuda_blur_fraction_end;
 	int cuda_swap_passes;
 	int cuda_block_pairing;
 	std::string cuda_radius_schedule;

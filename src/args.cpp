@@ -5,7 +5,7 @@
 #include <iostream>
 
 Args::Args(int argc, char *argv[])
-	: seconds_between_prints(1), seconds_between_saves(10), kernel_radius(128), no_overwriting_output(false), saved_image_leading_zero_count(4), has_seed(false), seed(0), cheat_tile_size(0), cuda_swap_passes(1), cuda_block_pairing(0), cuda_radius_schedule(), plateau_percent(1), plateau_seconds(10), cuda_anneal_temperature(0), cuda_anneal_half_life(0), max_attempted_swaps(0), input_npy_path(), output_npy_path()
+	: seconds_between_prints(1), seconds_between_saves(10), kernel_radius(128), no_overwriting_output(false), saved_image_leading_zero_count(4), has_seed(false), seed(0), cheat_tile_size(0), cuda_blur(false), cuda_blur_fraction(0.25), cuda_blur_fraction_end(0.01), cuda_swap_passes(1), cuda_block_pairing(0), cuda_radius_schedule(), plateau_percent(1), plateau_seconds(10), cuda_anneal_temperature(0), cuda_anneal_half_life(0), max_attempted_swaps(0), input_npy_path(), output_npy_path()
 {
 	int c;
 
@@ -23,6 +23,9 @@ Args::Args(int argc, char *argv[])
 			{"saved-image-leading-zero-count", required_argument, 0, 'z'},
 			{"seed", required_argument, 0, 'e'},
 			{"cheat-tile-size", required_argument, 0, 't'},
+			{"cuda-blur", no_argument, 0, 'B'},
+			{"cuda-blur-fraction", required_argument, 0, 'F'},
+			{"cuda-blur-fraction-end", required_argument, 0, 'E'},
 			{"cuda-swap-passes", required_argument, 0, 'u'},
 			{"cuda-block-pairing", required_argument, 0, 'b'},
 			{"cuda-anneal-temperature", required_argument, 0, 'T'},
@@ -103,6 +106,18 @@ Args::Args(int argc, char *argv[])
 			cheat_tile_size = std::stoi(optarg);
 			break;
 
+		case 'B':
+			cuda_blur = true;
+			break;
+
+		case 'F':
+			cuda_blur_fraction = std::stod(optarg);
+			break;
+
+		case 'E':
+			cuda_blur_fraction_end = std::stod(optarg);
+			break;
+
 		case 'e':
 			has_seed = true;
 			seed = std::stoul(optarg);
@@ -156,6 +171,10 @@ void Args::print_help(char *program_name)
 		   "  --seed SEED           Seed for the random number generator, which makes runs reproducible as long as they do the same number of loops (default: random)\n"
 		   "  --cheat-tile-size TILE_SIZE\n"
 		   "                        CUDA only, an experiment that breaks the goal of the project: only swap pixels that are in the same TILE_SIZE x TILE_SIZE tile, to measure how much worse local optimization is than global optimization (default: 0, which is global)\n"
+		   "  --cuda-blur\n"
+		   "                        CUDA only, lower the blur score (judge --blur) instead of the one with a kernel radius, which --kernel-radius then doesn't affect; annealing temperatures are in that score's units, and alpha is ignored\n"
+		   "  --cuda-blur-fraction START, --cuda-blur-fraction-end END\n"
+		   "                        With --cuda-blur, the fraction of all pairs that a step tries to swap, which goes geometrically from START to END over --max-attempted-swaps and stays at END without it (default: 0.25 and 0.01)\n"
 		   "  --cuda-swap-passes PASSES\n"
 		   "                        CUDA only, how many batches of swaps are done between recalculating the neighbor totals, which is faster but staler the higher it is (default: 1)\n"
 		   "  --cuda-anneal-temperature T, --cuda-anneal-half-life ATTEMPTS\n"

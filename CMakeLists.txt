@@ -62,7 +62,7 @@ if(CMAKE_CUDA_COMPILER)
 	# The last flag catches accidental double precision, which is very slow on the GPU
 	set(CMAKE_CUDA_FLAGS "--Werror all-warnings -Xcompiler=-Wall,-Wextra --ptxas-options=-Werror,--warn-on-double-precision-use")
 
-	add_library(cuda_sorter STATIC src/cuda/cuda_sorter.cu)
+	add_library(cuda_sorter STATIC src/cuda/cuda_sorter.cu src/cuda/blur_sorter.cu)
 	target_link_libraries(cuda_sorter PUBLIC core)
 
 	add_executable(pixel-sorter-cuda src/cuda/main.cpp)
