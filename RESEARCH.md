@@ -10,7 +10,7 @@ Running notes on what was tried, measured and read, so that the next attempt doe
 | Where a CUDA step spends its time (radius 100) | Swap kernel 1.53 ms (63%), neighbor totals recompute 0.91 ms (37%). The swap kernel is limited by random memory access, not arithmetic. |
 | Run-to-run spread (5 and 40 billion attempts) | Sorter seeds: 1.3% and 2.5% standard deviation. Noise seeds: 3.5%. The spread does not shrink with more attempts, so differences below about 5% on a single run mean nothing. Runs with the same seed and noise are byte-identical. |
 | Local vs global (`--cheat-tile-size`, 2560x1600 noise) | Tiles of 32: 1702, 256: 599, 1024: 127, global: 59. Hilbert order followed by global swaps: 68.3. Hilbert followed by tiles of 256: 306. |
-| Swaps per recompute (`--cuda-swap-passes`) | 1 is best. |
+| Swaps per recompute (`--cuda-swap-passes`) | 1 is best. Superseded, see "Swap schedule of the greedy CUDA sort". |
 
 ## Nsight Compute profile (RTX 4060 Laptop, 1080x2340, radius 100, `ncu --set full`)
 
@@ -1753,3 +1753,32 @@ A minimum of 8 would be 7 to 20% faster still on the smallest cases but slower a
 After the change a traced step is 8.2 us vertical, 6.5 us horizontal and 4.1 us swaps. `nsys` also shows a 7 to 9 ms GPU idle gap in every frame, while the new sorting thread sits in `cuKernelGetName`. The demo does not call that, and the untraced demo does 632 steps, about 14 ms of GPU work in 15.2 ms of stepping, so the gap is taken to be the tracer's own cost per new thread (inferred, not proven). The 1.5 ms margin at the end of the frame is the other regular gap.
 
 `compute-sanitizer --tool memcheck` is clean at radius 4, 15 and 128 on 320x180, and `racecheck` on 64x64 and 320x180 for short runs. A `racecheck` run of 200,000 attempted swaps on 64x64 ends with "process didn't terminate successfully" and no further message, with and without this change, while 80,000 passes. Its cause is not known.
+
+## Swap schedule of the greedy CUDA sort (2026-12-03)
+
+The profile showed the swaps are only about a fifth of a camera sized step, the rest being the recompute of the neighbor totals. The old result that `--cuda-swap-passes 1` is best had been marked invalid (a bug fixed since). Re-measured with temporary code that read a schedule from an environment variable (not committed). Box score, greedy, 2 or 3 seeds.
+
+1. **Constant pass counts, equal time.** 8 passes scored 20.3 against 27.0 for 1 pass on 320x180 at 15 ms, but 10.5 against 9.1 at 1 s. At equal attempts every extra pass is worse, by 14 to 21%.
+2. **Many passes first, then fewer** was often worse than both constants. The cause: the first steps decide the result. 8 passes for only the first 10 attempts per pixel left the 512x512 score 12% worse after 16,000 attempts per pixel, and 8 passes for the first 100 as bad as 8 passes throughout. The score ratio stayed about the same at every later count, so the guess is that the large scale layout forms then and is not repaired afterwards.
+3. **So the reverse.** 1 pass up to 100 attempts per pixel and then 8 scored the same as 1 pass throughout at equal attempts (25.56 against 25.57, 6.97 against 6.96), so late passes are free. Fewer than all pairs per step at the start lowered the final score further, by 4 to 10% at equal attempts.
+
+The schedule chosen, by attempted swaps per opaque pixel: a sixteenth of the pairs per step below 1, a quarter below 3, all pairs with 1 pass below 30, then 16 passes. Going down to a 64th at the start was worse on short runs, and the other variants near this one were within a few percent. Step times for equal time comparisons were fitted per image as a + b * passes (320x180: 17.4 us + 6.0 us).
+
+| image, radius, time | 1 pass (before) | 8 passes | schedule |
+|---|---|---|---|
+| 64x64, 4, 15 ms | 20.9 | 14.5 | 13.2 |
+| 320x180, 15, 8 ms | 37.4 | 26.1 | 22.2 |
+| 320x180, 15, 15 ms | 26.9 | 20.3 | 15.8 |
+| 320x180, 15, 1 s | 9.14 | 10.48 | 8.27 |
+| 512x512, 16, 0.1 s | 14.2 | 10.6 | 8.36 |
+| 512x512, 16, 4 s | 3.91 | 4.05 | 3.38 |
+| 1024x1024, 32, 3 s | 5.66 | 4.75 | 3.85 |
+
+Further checks, all with the built default:
+
+- 4096x4096 all colors, radius 128, one seed, equal attempts: 340 per pixel 22.43 to 21.33 in 8.6 to 5.9 s, 2,000 per pixel 8.75 to 8.17 in 46 to 29 s. By eye at 1200 px I see no new artifacts.
+- The elephant at 320x180, radius 15, at equal estimated time: 8 ms 14.75 to 12.04, 15 ms 12.64 to 11.06, 32 ms 11.32 to 10.51. Same layout per seed, less grain by eye.
+- input/palette.png, radius 2, 4 and 8, median of 10 seeds: within 4% either way.
+- Annealing (the 340 per pixel recipe, judged at radius 512): the whole schedule 62.2 against 58.2 before, the fresh start alone 57.2, the late passes alone 59.3. The passes hurt and the fresh start is within the seed spread, so **annealed runs are unchanged**.
+
+The schedule is the default when not annealing, cheating or block pairing. `--cuda-swap-passes 1` gives the old behavior, byte identical. Not tried: whether annealed runs gain from another schedule, and the CPU sorter, which keeps its sums current anyway.

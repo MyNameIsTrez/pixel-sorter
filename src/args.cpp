@@ -5,7 +5,7 @@
 #include <iostream>
 
 Args::Args(int argc, char *argv[])
-	: seconds_between_prints(1), seconds_between_saves(10), kernel_radius(128), no_overwriting_output(false), saved_image_leading_zero_count(4), has_seed(false), seed(0), cheat_tile_size(0), cuda_blur(false), cuda_blur_fraction(0.15), cuda_blur_fraction_end(0.3), cuda_swap_passes(1), cuda_block_pairing(0), cuda_lightness_weight(1), cuda_mirror_borders(false), cuda_radius_schedule(), plateau_percent(1), plateau_seconds(10), cuda_anneal_temperature(0), cuda_anneal_half_life(0), max_attempted_swaps(0), input_npy_path(), output_npy_path()
+	: seconds_between_prints(1), seconds_between_saves(10), kernel_radius(128), no_overwriting_output(false), saved_image_leading_zero_count(4), has_seed(false), seed(0), cheat_tile_size(0), cuda_blur(false), cuda_blur_fraction(0.15), cuda_blur_fraction_end(0.3), cuda_swap_passes(0), cuda_block_pairing(0), cuda_lightness_weight(1), cuda_mirror_borders(false), cuda_radius_schedule(), plateau_percent(1), plateau_seconds(10), cuda_anneal_temperature(0), cuda_anneal_half_life(0), max_attempted_swaps(0), input_npy_path(), output_npy_path()
 {
 	int c;
 
@@ -186,7 +186,7 @@ void Args::print_help(char *program_name)
 		   "  --cuda-blur-fraction START, --cuda-blur-fraction-end END\n"
 		   "                        With --cuda-blur, the fraction of all pairs that a step tries to swap: START for the first 500 steps, then END (default: 0.15 and 0.3)\n"
 		   "  --cuda-swap-passes PASSES\n"
-		   "                        CUDA only, how many batches of swaps are done between recalculating the neighbor totals, which is faster but staler the higher it is (default: 1)\n"
+		   "                        CUDA only, how many batches of swaps are done between recalculating the neighbor totals, which is faster but staler the higher it is (default: 0, which is automatic: when not annealing, steps start with fewer pairs and later do 16 batches, see RESEARCH.md; otherwise 1)\n"
 		   "  --cuda-anneal-temperature T, --cuda-anneal-half-life ATTEMPTS\n"
 		   "                        CUDA only, accept a worsening swap with probability exp(-worsening / T), where T starts at the given value (in stored units squared, try 1e7) and halves every ATTEMPTS attempted swaps (try about a tenth of the total attempts); the sorter is greedy when T is 0 (default: 0, see RESEARCH.md)\n"
 		   "  --cuda-radius-schedule R1,R2,...\n"

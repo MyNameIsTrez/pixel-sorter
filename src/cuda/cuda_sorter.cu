@@ -30,6 +30,13 @@ static const int PASS_TARGET_THREADS = 1 << 16;
 static const int PASS_MIN_CHUNK = 16;
 static const int PASS_MIN_CHUNK_RADIUS_DIVISOR = 4;
 
+// The automatic schedule of a greedy sort, by the attempted swaps per opaque pixel so far (see RESEARCH.md). The first
+// swaps decide the large scale layout, so the neighbor totals have to be freshest then. Later, staleness costs nothing.
+static const int SIXTEENTH_OF_THE_PAIRS_UNTIL = 1;
+static const int QUARTER_OF_THE_PAIRS_UNTIL = 3;
+static const int ONE_SWAP_PASS_UNTIL = 30;
+static const int LATE_SWAP_PASSES = 16;
+
 // The index inside [0, size) whose pixel stands in for i, mirroring the image at its edges; i is at most size outside of it
 __device__ __forceinline__ int mirrored_index(int i, int size)
 {
@@ -387,6 +394,7 @@ public:
 		  opaque_pixel_count(problem.opaque_pixel_count),
 		  tile_size(problem.args.cheat_tile_size),
 		  swap_passes(std::max(1, problem.args.cuda_swap_passes)),
+		  automatic_schedule(problem.args.cuda_swap_passes == 0 && problem.args.cuda_anneal_temperature == 0 && problem.args.cheat_tile_size == 0 && problem.args.cuda_block_pairing == 0),
 		  block_pairing(problem.args.cuda_block_pairing),
 		  lightness_weight(problem.args.cuda_lightness_weight),
 		  mirror_borders(problem.args.cuda_mirror_borders),
@@ -502,7 +510,26 @@ public:
 	void step() override
 	{
 		// Every pass has its own permutation, but they all judge swaps against the same neighbor totals
-		for (int pass = 0; pass < swap_passes; pass++)
+		int pairs = pair_count;
+		int passes = swap_passes;
+		if (automatic_schedule)
+		{
+			const uint64_t opaque = static_cast<uint64_t>(opaque_pixel_count);
+			if (attempted_swaps < SIXTEENTH_OF_THE_PAIRS_UNTIL * opaque)
+			{
+				pairs = std::max(1, pair_count / 16);
+			}
+			else if (attempted_swaps < QUARTER_OF_THE_PAIRS_UNTIL * opaque)
+			{
+				pairs = std::max(1, pair_count / 4);
+			}
+			else if (attempted_swaps >= ONE_SWAP_PASS_UNTIL * opaque)
+			{
+				passes = LATE_SWAP_PASSES;
+			}
+		}
+
+		for (int pass = 0; pass < passes; pass++)
 		{
 			Permutation perm;
 			perm.n = tile_size > 0 ? tile_size * tile_size : block_pairing ? (opaque_pixel_count + block_pairing - 1) / block_pairing : opaque_pixel_count;
@@ -517,18 +544,18 @@ public:
 				key = rng();
 			}
 
-			swap_kernel<<<get_block_count(pair_count), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, d_normal_to_opaque_index_lut, perm, pair_count, width, height, kernel_radius, sum_shift + total_shift, tile_size, block_pairing, opaque_pixel_count, current_temperature(), lightness_weight, mirror_borders, swap_passes > 1 ? d_neighbor_totals : nullptr, d_swaps);
+			swap_kernel<<<get_block_count(pairs), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, d_normal_to_opaque_index_lut, perm, pairs, width, height, kernel_radius, sum_shift + total_shift, tile_size, block_pairing, opaque_pixel_count, current_temperature(), lightness_weight, mirror_borders, passes > 1 ? d_neighbor_totals : nullptr, d_swaps);
 			CUDA_CHECK(cudaGetLastError());
 		}
 
 		calculate_neighbor_totals();
 
-		attempted_swaps += static_cast<uint64_t>(pair_count) * swap_passes;
+		attempted_swaps += static_cast<uint64_t>(pairs) * passes;
 
 		// Reading the counter waits for the GPU, which leaves it idle until the next step is launched. Small images have
 		// such short steps that this matters, so wait only once per this many attempts, which is every step at 4096x4096.
 		// It is also how finely the demo can stop at its deadline: a million attempts are about 1.2 ms.
-		unread_attempts += static_cast<uint64_t>(pair_count) * swap_passes;
+		unread_attempts += static_cast<uint64_t>(pairs) * passes;
 		if (unread_attempts >= ATTEMPTS_PER_READ)
 		{
 			read_swaps();
@@ -684,6 +711,7 @@ private:
 	int opaque_pixel_count;
 	int tile_size;
 	int swap_passes;
+	bool automatic_schedule;
 	int block_pairing;
 	int lightness_weight;
 	bool mirror_borders;
