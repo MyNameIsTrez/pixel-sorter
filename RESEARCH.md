@@ -1188,3 +1188,5 @@ Against annealing from unsorted 2.59 / 2.56 and greedy 3.50 / 3.75: about 12% be
 ### Sort small then enlarge at 4096x4096 (2026-12-03)
 
 Radius 128, factor 8, at most 5,400 attempts per pixel, about 140 s. Small radius 16 (the same fraction of the width): greedy refine 4.47 / 4.39, refine annealed from 3e5 4.49 / 4.40 (seeds 1 / 2), against 4.58 / 4.59 for radius 512, 256, 128. By eye it repeats each color family in many places. Hypothesis: the small stage's radius is too short to gather colors. Seed 1, `--small-radius` 32: **3.91**; 64: 4.25. Repeats drop as the small radius grows, so the hypothesis holds; 64 has the fewest but scores worse than 32. One seed each. Next: a shrinking radius on the small image (64, 32, 16).
+
+The owner's ranking by eye (2026-12-03), matching mine: small radius 64 slightly ahead of 512, 256, 128, then small radius 32 clearly behind, and 16 the worst. Score order of the first three is 32, 64, steps: the box score at radius 128 does not capture split color families.
