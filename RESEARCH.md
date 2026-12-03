@@ -1001,3 +1001,9 @@ Not done, with reasons:
 - The default blur settings after 800 steps: judge --blur 5.4, still visibly grainier than the box sorter.
 
 Open: the user picks the look; then make the sigmas options (the judge has to take the same ones, and a broad sigma below 8 needs padding and COARSE checked again).
+
+Why eye sigma 1 looked like noise (2000 steps, broad 16, eye-1 blur score from SciPy, starting at 69.9):
+
+- Not the swap fraction: 0.02, 0.05 and 0.15 end at the same score.
+- The coarse grid is part of it: COARSE 4 / 2 / 1 end at 55 / 40 / 28 (COARSE 1 without the interpolation correction, which is wrong there). So COARSE must shrink with the eye sigma: 4 is only right for sigma around 3.
+- Even at COARSE 1 the image still looks like noise after 2000 steps, now a fine dither. Guess: with a 1 pixel eye blur, neighbors that cancel each other already lower the score a lot, and large-scale order comes far more slowly; the prototype also needed many more steps for blur 1 and stayed noisier.
