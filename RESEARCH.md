@@ -1222,3 +1222,7 @@ D bt_f4 box128 3.859 box512 42.772 combined 6.853
 ```
 
 Owner's answer (blind, 2026-12-03): D best by far; A and C nearly identical; B and D share a rough style. The score predicted D (6.85) < B (7.27) < A (16.30) < C (18.42): the best matches, and the two groups match (assuming B is second, which they did not say outright). Limits: the 6% gap between D and B was "by far" to the owner, and the 13% gap between A and C was invisible, so score differences are not proportional to what they see. A and C are annealed and plain single radius from the same seed, which share their layout. D is multires factor 4, small radius 64.
+
+The owner then confirmed B is second, so the whole predicted order matched.
+
+Next: tune multires against box128 + 0.07 × box512 at 4096x4096 (5,400 attempts per pixel, seed 1): factor 2, 4, 8 and small radius 32, 64, 128 where the small image is big enough; then a second seed on the best two.
