@@ -1412,3 +1412,5 @@ Same setup as test 8. The CUDA row pass window is 2048 pixels and yields 2048 - 
 A is final radius 512
 B is final radius 1023
 ```
+
+**Test 9 is void** (found the same day): the radius 1023 run never finished. The kernel OOM killer killed it at 14:51:24 when the laptop ran out of memory, and the exit status was hidden by a pipe. The compared image was an earlier periodic save with an unknown number of attempts, so nothing about radius 1023 follows from it, including its looks_score and the "about 15 minutes".
