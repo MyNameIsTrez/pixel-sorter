@@ -1118,3 +1118,16 @@ The owner disliked the two dark areas in the best radius 1 result. Refining the 
 The small exact sorter (256x166 elephant, mirrored edges, 2,000 steps), shuffles 1, 2, 3 crossed with swap orders 11, 12, 13. Compare final layouts by the correlation of their blurred lightness: same shuffle with other swaps, against same swaps with other shuffle.
 
 Result: correlation of the final blurred lightness (sigma 8) between runs: same shuffle, different swap order 0.20 (-0.39 to 0.51, 9 pairs); same swap order, different shuffle -0.08 (-0.65 to 0.45, 9 pairs); both different -0.15 (18 pairs). So the starting shuffle has only a weak pull and the random swap choices change the layout a lot. The earlier explanation (patches grow where the shuffle happened to be lighter) is at most part of it. Only 3 shuffles and 3 orders, and the pairs share images, so this is rough.
+
+## Research on starting layouts (2026-12-03, search summaries only, sources not read)
+
+No study of starting arrangements for this problem was found. Neighbors that apply:
+- t-SNE and UMAP: the global layout is largely set by the initialization (PCA or Laplacian eigenmaps), not the optimizer (Kobak and Linderman, "Initialization is critical for preserving global data structure"). Same shape as our result.
+- Statistical physics: pair swaps with fixed color counts are conserved (Kawasaki) dynamics, whose domains grow slowly, about t^(1/3) (arXiv 2410.13447, Cugliandolo's coarsening notes); long-range interactions can arrest it into metastable patterns that depend on the random seed (arXiv cond-mat/0209570).
+- Quadratic assignment: good starting solutions help local search; restarts and perturbation (breakout local search) are the usual escapes.
+
+Ideas to try, each scored with judge --blur from equal attempts:
+1. Starts from spectral methods or PCA of the colors (a 3D to 2D map, then assign to the grid), instead of picking two Oklab axes by hand.
+2. Sort a small image of representative colors well, upscale, assign all colors to it (tools/multires.py did this for the box score).
+3. Search over starts automatically: a few parameters (axes, rotation, one or several folds), short runs, keep the best.
+4. Perturbation: move or merge whole patches, then let swaps repair.
