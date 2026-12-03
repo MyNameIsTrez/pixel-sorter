@@ -29,7 +29,7 @@ The option that matters most is `--kernel-radius`: how far away the neighbors th
 
 ## How sorted is it?
 
-`build/judge` scores a `.npy` file with the mean squared CIELAB difference between each pixel and the average of its square neighborhood. **Lower is better sorted.**
+`build/judge` scores a `.npy` file with the mean squared Oklab difference (with lightness running from 0 to 100) between each pixel and the average of its square neighborhood. **Lower is better sorted.**
 
 ```bash
 build/judge --kernel-radius 5 --reference heart.npy sorted.npy
@@ -88,7 +88,7 @@ The same 1024x1024 image of random RGB colors, sorted for 60 s with kernel radiu
 | --- | --- | --- |
 | ![Sorted by RGB distance](media/sorted_rgb.png) | ![Sorted by CIELAB distance](media/sorted_cielab.png) | ![Sorted by Oklab distance](media/sorted_oklab.png) |
 
-The sorters and the judge use CIELAB.
+The sorters and the judge use Oklab.
 
 ## Tools
 
@@ -96,7 +96,7 @@ The sorters and the judge use CIELAB.
 | --- | --- |
 | `build/pixel-sorter`, `build/pixel-sorter-cuda` | The CPU and GPU sorters. |
 | `build/judge` | Scores how sorted `.npy` files are. |
-| `build/pixel-convert` | Converts images to the `.npy` (CIELAB, stored losslessly as integers) that the sorters read, and back; the file extensions pick the direction. `--colors W H out.npy` makes a shuffled image of evenly spread colors, `--all-colors out.npy` one of all 16.7 million, and `--self-test` checks the round trip. |
+| `build/pixel-convert` | Converts images to the `.npy` (Oklab, stored losslessly as integers) that the sorters read, and back; the file extensions pick the direction. `--colors W H out.npy` makes a shuffled image of evenly spread colors, `--all-colors out.npy` one of all 16.7 million, and `--self-test` checks the round trip. |
 | `tools/bench.py`, `tools/plot_progress.py` | Run a sorter and plot its score over time. |
 | `tools/experiment.py`, `tools/results_table.py` | Run one configuration, record it in `results/runs.jsonl`, and tabulate the records. |
 | `tools/cheat_sort.py` | Baselines that skip the stochastic search, such as sorting by hex code or along a Hilbert curve. The judge accepts them and scores them far worse. |

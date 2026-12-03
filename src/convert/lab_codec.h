@@ -1,7 +1,6 @@
-// The CIELAB encoding of the .npy files: [L, a, b, alpha] per pixel, as uint16 with (value + 128) * 82 for L, a and b.
-// This follows scikit-image's rgb2lab and lab2rgb (sRGB, D65, 2 degrees) in double precision, and is lossless for
-// all 2^24 RGB colors, which `pixel-convert --self-test` checks exhaustively.
-// 82 is the lowest multiplier that makes the encoding lossless, see tools/lab_uint.py.
+// The Oklab encoding of the .npy files: [L, a, b, alpha] per pixel, as uint16 with (value + 0.5) * 30000 for L, a and b.
+// See https://bottosson.github.io/posts/oklab/. It is lossless for all 2^24 RGB colors in double precision, which
+// `pixel-convert --self-test` checks exhaustively (a multiplier of 20000 already loses 9 colors).
 
 #pragma once
 
@@ -13,30 +12,10 @@
 namespace lab_codec
 {
 
-static const int SIGNED_TO_UNSIGNED = 128;
-static const int PRECISION_COMPENSATION = 82;
-
-static const double XYZ_FROM_RGB[3][3] = {
-	{0.412453, 0.357580, 0.180423},
-	{0.212671, 0.715160, 0.072169},
-	{0.019334, 0.119193, 0.950227}};
-static const double WHITE[3] = {0.95047, 1.0, 1.08883};
-
-// The inverse of XYZ_FROM_RGB, the same matrix that scikit-image calculates
-inline const std::array<std::array<double, 3>, 3> &rgb_from_xyz()
-{
-	static const std::array<std::array<double, 3>, 3> inverse = []
-	{
-		const double(*m)[3] = XYZ_FROM_RGB;
-		const double det = m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
-		std::array<std::array<double, 3>, 3> r;
-		r[0] = {(m[1][1] * m[2][2] - m[1][2] * m[2][1]) / det, (m[0][2] * m[2][1] - m[0][1] * m[2][2]) / det, (m[0][1] * m[1][2] - m[0][2] * m[1][1]) / det};
-		r[1] = {(m[1][2] * m[2][0] - m[1][0] * m[2][2]) / det, (m[0][0] * m[2][2] - m[0][2] * m[2][0]) / det, (m[0][2] * m[1][0] - m[0][0] * m[1][2]) / det};
-		r[2] = {(m[1][0] * m[2][1] - m[1][1] * m[2][0]) / det, (m[0][1] * m[2][0] - m[0][0] * m[2][1]) / det, (m[0][0] * m[1][1] - m[0][1] * m[1][0]) / det};
-		return r;
-	}();
-	return inverse;
-}
+static const double OFFSET = 0.5;
+static const double SCALE = 30000.0;
+// Scores are in units of a hundredth of Oklab's lightness range, which is this many stored units
+static const double STORED_PER_SCORE_UNIT = SCALE / 100.0;
 
 inline const std::array<double, 256> &srgb_to_linear_table()
 {
@@ -53,20 +32,15 @@ inline const std::array<double, 256> &srgb_to_linear_table()
 	return table;
 }
 
-inline double lab_f(double t)
-{
-	return t > 0.008856 ? std::cbrt(t) : 7.787 * t + 16.0 / 116.0;
-}
-
 inline uint16_t to_stored(double value)
 {
-	const double stored = std::round((value + SIGNED_TO_UNSIGNED) * PRECISION_COMPENSATION);
+	const double stored = std::round((value + OFFSET) * SCALE);
 	return static_cast<uint16_t>(std::clamp(stored, 0.0, 65535.0));
 }
 
 inline double from_stored(uint16_t stored)
 {
-	return static_cast<double>(stored) / PRECISION_COMPENSATION - SIGNED_TO_UNSIGNED;
+	return stored / SCALE - OFFSET;
 }
 
 // Writes l, a and b to out[0..2]
@@ -77,22 +51,13 @@ inline void encode(uint8_t r, uint8_t g, uint8_t b, uint16_t *out)
 	const double lg = table[g];
 	const double lb = table[b];
 
-	const double x = (XYZ_FROM_RGB[0][0] * lr + XYZ_FROM_RGB[0][1] * lg + XYZ_FROM_RGB[0][2] * lb) / WHITE[0];
-	const double y = (XYZ_FROM_RGB[1][0] * lr + XYZ_FROM_RGB[1][1] * lg + XYZ_FROM_RGB[1][2] * lb) / WHITE[1];
-	const double z = (XYZ_FROM_RGB[2][0] * lr + XYZ_FROM_RGB[2][1] * lg + XYZ_FROM_RGB[2][2] * lb) / WHITE[2];
+	const double l = std::cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
+	const double m = std::cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
+	const double s = std::cbrt(0.0883024597 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
 
-	const double fx = lab_f(x);
-	const double fy = lab_f(y);
-	const double fz = lab_f(z);
-
-	out[0] = to_stored(116.0 * fy - 16.0);
-	out[1] = to_stored(500.0 * (fx - fy));
-	out[2] = to_stored(200.0 * (fy - fz));
-}
-
-inline double inverse_lab_f(double f)
-{
-	return f > 0.2068966 ? f * f * f : (f - 16.0 / 116.0) / 7.787;
+	out[0] = to_stored(0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s);
+	out[1] = to_stored(1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s);
+	out[2] = to_stored(0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s);
 }
 
 inline double linear_to_srgb(double c)
@@ -104,18 +69,24 @@ inline double linear_to_srgb(double c)
 // Writes r, g and b to out[0..2]
 inline void decode(uint16_t stored_l, uint16_t stored_a, uint16_t stored_b, uint8_t *out)
 {
-	const double fy = (from_stored(stored_l) + 16.0) / 116.0;
-	const double fx = from_stored(stored_a) / 500.0 + fy;
-	const double fz = fy - from_stored(stored_b) / 200.0;
+	const double lightness = from_stored(stored_l);
+	const double a = from_stored(stored_a);
+	const double b = from_stored(stored_b);
 
-	const double x = inverse_lab_f(fx) * WHITE[0];
-	const double y = inverse_lab_f(fy) * WHITE[1];
-	const double z = inverse_lab_f(fz) * WHITE[2];
+	const double lc = lightness + 0.3963377774 * a + 0.2158037573 * b;
+	const double mc = lightness - 0.1055613458 * a - 0.0638541728 * b;
+	const double sc = lightness - 0.0894841775 * a - 1.2914855480 * b;
+	const double l = lc * lc * lc;
+	const double m = mc * mc * mc;
+	const double s = sc * sc * sc;
 
-	const std::array<std::array<double, 3>, 3> &m = rgb_from_xyz();
+	const double linear[3] = {
+		4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+		-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+		-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s};
 	for (int c = 0; c < 3; c++)
 	{
-		out[c] = static_cast<uint8_t>(std::round(linear_to_srgb(m[c][0] * x + m[c][1] * y + m[c][2] * z) * 255.0));
+		out[c] = static_cast<uint8_t>(std::round(linear_to_srgb(linear[c]) * 255.0));
 	}
 }
 

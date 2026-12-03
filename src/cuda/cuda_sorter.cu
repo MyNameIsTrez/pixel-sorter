@@ -6,6 +6,7 @@
 //    just like the CPU backend's sort_majority(), which has the same trade-off of being slightly stale.
 // 2. The neighbor totals are recalculated with a horizontal and a vertical sliding-window pass.
 
+#include "convert/lab_codec.h"
 #include "cuda/cuda_sorter.h"
 
 #include <cuda_runtime.h>
@@ -588,8 +589,8 @@ private:
 		score_kernel<<<256, BLOCK_SIZE>>>(d_neighbor_totals, width, height, kernel_radius, sum_shift + total_shift, d_score);
 		CUDA_CHECK(cudaGetLastError());
 		CUDA_CHECK(cudaMemcpy(&sum, d_score, sizeof(sum), cudaMemcpyDeviceToHost));
-		// One Lab unit is 82 stored units
-		return static_cast<double>(sum) / (82.0 * 82.0) / opaque_pixel_count;
+		// In the judge's units, see lab_codec.h
+		return static_cast<double>(sum) / (lab_codec::STORED_PER_SCORE_UNIT * lab_codec::STORED_PER_SCORE_UNIT) / opaque_pixel_count;
 	}
 
 	// Measures the score once a second, and moves on to the next radius when it plateaued

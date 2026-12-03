@@ -56,7 +56,7 @@ Find the fastest way to reach the lowest judge score. Huge images matter, and so
 - CUDA pairs come from a 4-round Feistel permutation with cycle walking, so consecutive elements form disjoint pairs and no locks are needed (it is not Philox).
 - Neighbor totals are stale uint32 sums recomputed after each step. The sorter exits with a message if the radius overflows 32-bit totals.
 - The CPU switches between majority and minority mode automatically from the measured energy drop per second.
-- The judge score is the mean squared CIELAB difference between each opaque pixel and the exact average of its square neighborhood, shared with the demo through `src/score.{h,cpp}`.
+- The judge score is the mean squared Oklab difference (lightness running from 0 to 100) between each opaque pixel and the exact average of its square neighborhood, shared with the demo through `src/score.{h,cpp}`.
 
 ## Machine constraints
 

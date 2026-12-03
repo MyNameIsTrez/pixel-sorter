@@ -1,6 +1,6 @@
 // Scores how well sorted images are, so that different sorters (CPU, CUDA) can be compared fairly.
 //
-// The score is the mean squared CIELAB difference between every opaque pixel and the average color of the
+// The score is the mean squared Oklab difference between every opaque pixel and the average color of the
 // pixels around it in a kernel of the given radius. This is the same quantity that the sorters minimize,
 // but it is calculated independently of them, with exact (non-truncated) averages.
 // A lower score is better, and a score of 0 would mean every pixel exactly matches its surroundings.

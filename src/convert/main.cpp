@@ -1,4 +1,4 @@
-// Converts between an image and the CIELAB .npy that the sorters read and write, much faster than the Python scripts:
+// Converts between an image and the Oklab .npy that the sorters read and write, much faster than the Python scripts:
 //
 //   pixel-convert input.png output.npy    (RGBA, 8 bits per channel is what is stored; 16 bit PNGs are reduced to 8)
 //   pixel-convert input.npy output.png

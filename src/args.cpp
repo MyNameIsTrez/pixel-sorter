@@ -159,7 +159,7 @@ void Args::print_help(char *program_name)
 		   "  --cuda-swap-passes PASSES\n"
 		   "                        CUDA only, how many batches of swaps are done between recalculating the neighbor totals, which is faster but staler the higher it is (default: 1)\n"
 		   "  --cuda-anneal-temperature T, --cuda-anneal-half-life ATTEMPTS\n"
-		   "                        CUDA only, accept a worsening swap with probability exp(-worsening / T), where T starts at the given value (in stored units squared, try 4e6) and halves every ATTEMPTS attempted swaps (try about a tenth of the total attempts); the sorter is greedy when T is 0 (default: 0, see RESEARCH.md)\n"
+		   "                        CUDA only, accept a worsening swap with probability exp(-worsening / T), where T starts at the given value (in stored units squared, try 1e7) and halves every ATTEMPTS attempted swaps (try about a tenth of the total attempts); the sorter is greedy when T is 0 (default: 0, see RESEARCH.md)\n"
 		   "  --cuda-radius-schedule R1,R2,...\n"
 		   "                        CUDA only, sort with kernel radius R1, then R2 and so on, overriding --kernel-radius; the next radius starts once the score at the current one improved by less than --plateau-percent (default: 1) over the last --plateau-seconds (default: 10), though not before the stage lowered it by a tenth (or ran for ten of those windows), and the sorter exits after the last one\n"
 		   "  --cuda-block-pairing RUN\n"

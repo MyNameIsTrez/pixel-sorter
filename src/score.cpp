@@ -1,12 +1,10 @@
 #include "score.h"
 
 #include "common.h"
+#include "convert/lab_codec.h"
 #include "cpu/cpu_sort.h"
 
 #include <algorithm>
-
-// pixel-convert stores CIELAB as unsigned integers: (value + 128) * 82
-static const double PRECISION_COMPENSATION = 82.0;
 
 double get_score(const std::vector<uint16_t> &pixels, int width, int height, int kernel_radius)
 {
@@ -34,7 +32,7 @@ double get_score(const std::vector<uint16_t> &pixels, int width, int height, int
 		for (int channel = 0; channel < 3; channel++)
 		{
 			const double average = neighbor_totals[i * 4 + channel] / count;
-			const double difference = (pixels[i * 4 + channel] - average) / PRECISION_COMPENSATION;
+			const double difference = (pixels[i * 4 + channel] - average) / lab_codec::STORED_PER_SCORE_UNIT;
 			total_difference += difference * difference;
 		}
 

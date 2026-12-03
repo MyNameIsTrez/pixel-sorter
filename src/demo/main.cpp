@@ -1,6 +1,7 @@
 // A live demo: every frame of the camera is sorted for a fixed time budget, and shown next to the original.
 // The faster the sorter is, the more sorted the image gets within the budget, which is why --fps is the knob.
 
+#include "convert/lab_codec.h"
 #include "cpu/cpu_sorter.h"
 #include "score.h"
 #include "sorter.h"
@@ -26,10 +27,6 @@
 #include <thread>
 
 using Clock = std::chrono::steady_clock;
-
-// pixel-convert stores CIELAB as unsigned integers: (value + 128) * 82, with an alpha of 255
-static const float PRECISION_COMPENSATION = 82.0f;
-static const float SIGNED_TO_UNSIGNED = 128.0f;
 
 struct DemoOptions
 {
@@ -116,23 +113,14 @@ static DemoOptions parse_options(int argc, char *argv[])
 // Encodes a BGR image the way pixel-convert does
 static std::vector<uint16_t> encode_lab(const cv::Mat &bgr)
 {
-	cv::Mat float_bgr;
-	bgr.convertTo(float_bgr, CV_32FC3, 1.0 / 255.0);
-
-	cv::Mat lab;
-	cv::cvtColor(float_bgr, lab, cv::COLOR_BGR2Lab);
-
 	std::vector<uint16_t> pixels(static_cast<size_t>(bgr.rows) * bgr.cols * 4);
 	for (int y = 0; y < bgr.rows; y++)
 	{
-		const cv::Vec3f *row = lab.ptr<cv::Vec3f>(y);
+		const cv::Vec3b *row = bgr.ptr<cv::Vec3b>(y);
 		for (int x = 0; x < bgr.cols; x++)
 		{
 			uint16_t *pixel = &pixels[(static_cast<size_t>(y) * bgr.cols + x) * 4];
-			for (int channel = 0; channel < 3; channel++)
-			{
-				pixel[channel] = static_cast<uint16_t>(std::lround((row[x][channel] + SIGNED_TO_UNSIGNED) * PRECISION_COMPENSATION));
-			}
+			lab_codec::encode(row[x][2], row[x][1], row[x][0], pixel);
 			pixel[3] = 255;
 		}
 	}
@@ -143,25 +131,19 @@ static std::vector<uint16_t> encode_lab(const cv::Mat &bgr)
 // The inverse of encode_lab()
 static cv::Mat decode_lab(const std::vector<uint16_t> &pixels, int width, int height)
 {
-	cv::Mat lab(height, width, CV_32FC3);
+	cv::Mat bgr(height, width, CV_8UC3);
 	for (int y = 0; y < height; y++)
 	{
-		cv::Vec3f *row = lab.ptr<cv::Vec3f>(y);
+		cv::Vec3b *row = bgr.ptr<cv::Vec3b>(y);
 		for (int x = 0; x < width; x++)
 		{
 			const uint16_t *pixel = &pixels[(static_cast<size_t>(y) * width + x) * 4];
-			for (int channel = 0; channel < 3; channel++)
-			{
-				row[x][channel] = pixel[channel] / PRECISION_COMPENSATION - SIGNED_TO_UNSIGNED;
-			}
+			uint8_t rgb[3];
+			lab_codec::decode(pixel[0], pixel[1], pixel[2], rgb);
+			row[x] = cv::Vec3b(rgb[2], rgb[1], rgb[0]);
 		}
 	}
 
-	cv::Mat float_bgr;
-	cv::cvtColor(lab, float_bgr, cv::COLOR_Lab2BGR);
-
-	cv::Mat bgr;
-	float_bgr.convertTo(bgr, CV_8UC3, 255.0);
 	return bgr;
 }
 

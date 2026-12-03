@@ -734,3 +734,9 @@ The same three schedules lead at every size (3e6 : 1000 ties them at 1024) and t
 ## Oklab looks smoother than CIELAB (2026-12-03)
 
 The user's judgement of the three color space images in the README: the Oklab one looks by far the smoothest. The sorters and the judge use CIELAB. To try: sort and judge in Oklab at 512x512 and compare the images by eye, since scores in different color spaces are not comparable. Guess, not tested: CIELAB's known unevenness, notably in the blues, is why.
+
+## The sorters and the judge now use Oklab (2026-12-03)
+
+The user judged the Oklab sorted image better looking than the CIELAB one, and 10 s runs on the 512x512 colors (radius 16) agree: the CIELAB result has visible grain that the Oklab and RGB ones mostly lack. So `.npy` files now hold Oklab as `(value + 0.5) * 30000`, lossless for all 2^24 colors (20000 loses 9). The score is the mean squared Oklab difference with lightness running from 0 to 100.
+
+**Every score and annealing temperature above this section is CIELAB** and cannot be compared with later ones. The last CIELAB commit is f918412. Records from before the switch were purged from `results/runs.jsonl`. The CIELAB size and schedule mappings are assumed to hold for Oklab, which is not checked.
