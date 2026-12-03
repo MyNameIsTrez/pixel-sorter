@@ -991,3 +991,13 @@ A 4096x4096 step late in a run is about 3.4 ms (29 ms before the coarse grid): s
 Not done, with reasons:
 - Keeping the coarse block sums up to date with atomics in the swap kernel, instead of the load pass: guess from the counts that it costs more (about 2 million scattered atomics a step) than the 0.66 ms it saves.
 - A CPU blur sorter: it would need its own fast filter (FFT library or separable filters on the coarse grid, about 15 ms a recompute at 512x512 by operation count) and would be far behind the GPU. Waiting for a reason to want it.
+
+## Blur widths for camera frames (2026-12-03)
+
+320x180 shuffled colors, about 800 steps (roughly one 60 FPS frame), temporary overrides of the two sigmas with COARSE 2, judged by eye (scores aren't comparable across sigmas). Sheet kept outside the repo (agent-workspaces/pixel-sorter-bench/proto/camera_sigmas.png).
+
+- Broad sigma 4 or 8 with eye sigma 2 or 3 looks clearly smoother than the default 16 / 3 and close to the box sorter at radius 15; narrower broad blur means smaller waves.
+- Eye sigma 1 stays noise at broad 8 and 16 (cause unknown; guess: the swap fraction is unstable for that filter).
+- The default blur settings after 800 steps: judge --blur 5.4, still visibly grainier than the box sorter.
+
+Open: the user picks the look; then make the sigmas options (the judge has to take the same ones, and a broad sigma below 8 needs padding and COARSE checked again).
