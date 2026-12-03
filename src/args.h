@@ -22,6 +22,7 @@ public:
 	double cuda_blur_fraction_end;
 	int cuda_swap_passes;
 	int cuda_block_pairing;
+	int cuda_lightness_weight;
 	std::string cuda_radius_schedule;
 	double plateau_percent;
 	double plateau_seconds;

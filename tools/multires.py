@@ -57,6 +57,8 @@ def color_order(colors):
 def sort(args, input_path, output_path, radius, attempts, extra=()):
     command = [args.bin, str(input_path), str(output_path), "--kernel-radius", str(radius), "--seed", str(args.seed),
                "--max-attempted-swaps", str(attempts), "--seconds-between-saves", "1000000", *extra]
+    if args.lightness_weight != 1:
+        command += ["--cuda-lightness-weight", str(args.lightness_weight)]
     subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
 
 
@@ -72,6 +74,7 @@ def main():
     parser.add_argument("--small-temperature", type=float, default=1.6e7)
     parser.add_argument("--refine-attempts", type=int, default=130_000_000_000)
     parser.add_argument("--refine-temperature", type=float, default=0, help="Anneal the full size stage from this temperature (default: 0, greedy)")
+    parser.add_argument("--lightness-weight", type=int, default=1, help="The sorter's --cuda-lightness-weight, for both stages (default: 1)")
     parser.add_argument("--seed", type=int, default=1)
     args = parser.parse_args()
 

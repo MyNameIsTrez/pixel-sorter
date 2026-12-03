@@ -67,12 +67,12 @@ __device__ __forceinline__ Lab get_neighbor_average(uint2 packed, int count, int
 }
 
 // Integers are exact here, unlike floats, and make the same decisions as the CPU backend's doubles
-__device__ __forceinline__ long long get_color_difference(ushort4 pixel, Lab other)
+__device__ __forceinline__ long long get_color_difference(ushort4 pixel, Lab other, int lightness_weight)
 {
 	const long long l = static_cast<int>(pixel.x) - other.l;
 	const long long a = static_cast<int>(pixel.y) - other.a;
 	const long long b = static_cast<int>(pixel.z) - other.b;
-	return l * l + a * a + b * b;
+	return lightness_weight * l * l + a * a + b * b;
 }
 
 // The neighbor totals and the pixel of a position are in one 16 byte record, so the swap kernel needs one scattered
@@ -83,7 +83,7 @@ struct __align__(16) Record
 	ushort4 pixel;
 };
 
-__global__ void swap_kernel(ushort4 *pixels, const Record *records, const int *normal_to_opaque_index_lut, Permutation perm, int pair_count, int width, int height, int kernel_radius, int shift, int tile_size, int block_pairing, int opaque_count, float temperature, Record *records_to_update, unsigned long long *swaps)
+__global__ void swap_kernel(ushort4 *pixels, const Record *records, const int *normal_to_opaque_index_lut, Permutation perm, int pair_count, int width, int height, int kernel_radius, int shift, int tile_size, int block_pairing, int opaque_count, float temperature, int lightness_weight, Record *records_to_update, unsigned long long *swaps)
 {
 	const int thread = blockIdx.x * blockDim.x + threadIdx.x;
 	bool swapped = false;
@@ -152,8 +152,8 @@ __global__ void swap_kernel(ushort4 *pixels, const Record *records, const int *n
 		const Lab average2 = get_neighbor_average(record2.totals, neighbor_count(i2 % width, i2 / width, width, height, kernel_radius), shift);
 
 		const long long score_difference =
-			-get_color_difference(pixel1, average1) + get_color_difference(pixel2, average1) +
-			-get_color_difference(pixel2, average2) + get_color_difference(pixel1, average2);
+			-get_color_difference(pixel1, average1, lightness_weight) + get_color_difference(pixel2, average1, lightness_weight) +
+			-get_color_difference(pixel2, average2, lightness_weight) + get_color_difference(pixel1, average2, lightness_weight);
 
 		// With a temperature, a worse swap is accepted with probability exp(-difference / temperature)
 		float threshold = 0.0f;
@@ -188,7 +188,7 @@ __global__ void swap_kernel(ushort4 *pixels, const Record *records, const int *n
 
 // The sum over the opaque pixels of the squared color difference with the neighbor average, which is what the swaps
 // lower; it is only used to notice when the sorter stopped improving
-__global__ void score_kernel(const Record *records, int width, int height, int kernel_radius, int shift, unsigned long long *sum)
+__global__ void score_kernel(const Record *records, int width, int height, int kernel_radius, int shift, int lightness_weight, unsigned long long *sum)
 {
 	const int threads = gridDim.x * blockDim.x;
 	const int pixel_count = width * height;
@@ -198,7 +198,7 @@ __global__ void score_kernel(const Record *records, int width, int height, int k
 		const Record record = records[i];
 		if (record.pixel.w != 0)
 		{
-			local += get_color_difference(record.pixel, get_neighbor_average(record.totals, neighbor_count(i % width, i / width, width, height, kernel_radius), shift));
+			local += get_color_difference(record.pixel, get_neighbor_average(record.totals, neighbor_count(i % width, i / width, width, height, kernel_radius), shift), lightness_weight);
 		}
 	}
 	atomicAdd(sum, local);
@@ -370,6 +370,7 @@ public:
 		  tile_size(problem.args.cheat_tile_size),
 		  swap_passes(std::max(1, problem.args.cuda_swap_passes)),
 		  block_pairing(problem.args.cuda_block_pairing),
+		  lightness_weight(problem.args.cuda_lightness_weight),
 		  rng(seed)
 	{
 		// The schedule's radii replace the kernel radius
@@ -389,6 +390,12 @@ public:
 		if (!schedule.empty())
 		{
 			kernel_radius = schedule.front();
+		}
+
+		if (lightness_weight < 1 || lightness_weight > 1024)
+		{
+			std::cerr << "--cuda-lightness-weight needs a whole number from 1 to 1024" << std::endl;
+			exit(EXIT_FAILURE);
 		}
 
 		if (block_pairing && (block_pairing < 2 || block_pairing > 32 || (block_pairing & (block_pairing - 1)) != 0))
@@ -491,7 +498,7 @@ public:
 				key = rng();
 			}
 
-			swap_kernel<<<get_block_count(pair_count), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, d_normal_to_opaque_index_lut, perm, pair_count, width, height, kernel_radius, sum_shift + total_shift, tile_size, block_pairing, opaque_pixel_count, current_temperature(), swap_passes > 1 ? d_neighbor_totals : nullptr, d_swaps);
+			swap_kernel<<<get_block_count(pair_count), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, d_normal_to_opaque_index_lut, perm, pair_count, width, height, kernel_radius, sum_shift + total_shift, tile_size, block_pairing, opaque_pixel_count, current_temperature(), lightness_weight, swap_passes > 1 ? d_neighbor_totals : nullptr, d_swaps);
 			CUDA_CHECK(cudaGetLastError());
 		}
 
@@ -535,7 +542,7 @@ private:
 	{
 		unsigned long long sum = 0;
 		CUDA_CHECK(cudaMemset(d_score, 0, sizeof(sum)));
-		score_kernel<<<256, BLOCK_SIZE>>>(d_neighbor_totals, width, height, kernel_radius, sum_shift + total_shift, d_score);
+		score_kernel<<<256, BLOCK_SIZE>>>(d_neighbor_totals, width, height, kernel_radius, sum_shift + total_shift, lightness_weight, d_score);
 		CUDA_CHECK(cudaGetLastError());
 		CUDA_CHECK(cudaMemcpy(&sum, d_score, sizeof(sum), cudaMemcpyDeviceToHost));
 		// In the judge's units, see lab_codec.h
@@ -652,6 +659,7 @@ private:
 	int tile_size;
 	int swap_passes;
 	int block_pairing;
+	int lightness_weight;
 	std::mt19937 rng;
 
 	ushort4 *d_pixels = nullptr;
@@ -669,6 +677,11 @@ std::unique_ptr<Sorter> make_cuda_sorter(SortProblem &problem, uint32_t seed)
 {
 	if (problem.args.cuda_blur)
 	{
+		if (problem.args.cuda_lightness_weight != 1)
+		{
+			std::cerr << "--cuda-lightness-weight doesn't work with --cuda-blur" << std::endl;
+			exit(EXIT_FAILURE);
+		}
 		return make_blur_sorter(problem, seed);
 	}
 	return std::make_unique<CudaSorter>(problem, seed);

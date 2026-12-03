@@ -1291,3 +1291,9 @@ Blind test 3 (seed 1 images), mapping and prediction written before anyone looke
 Owner's answer (blind): B awful due to its many white patches; A leaning better than C. So k=4 > k=2 >> k=1, against the prediction (k=1 and 2 tied, k=4 last). **Weighting lightness in the sorter is a real improvement by eye**, and looks_score underweighted lightness, at radius 128 too. Refitted to every ranking so far: 6 × L128 + C128 + 0.07 × (4 × L512 + C512). Lightness at 128 needs a weight of at least about 4 to fit. It is fitted again, so unvalidated until a new blind test. Scores from before this change are not comparable.
 
 (Claude's image viewer draws large montages with false color bands; the files are smooth.)
+
+## Lightness weight in the sorter (2026-12-03)
+
+`--cuda-lightness-weight W` (and `tools/multires.py --lightness-weight`) counts squared lightness differences W times. Default 1 is byte identical to before. 512x512 at radius 16, error against the box mean, lightness / color: W=4 1.07 / 4.00, W=16 0.65 / 6.00, W=64 0.40 / 9.90.
+
+Next: 4096x4096, multires factor 8, small radius 64,32,16, W = 4, 8, 16, 32, seeds 1 and 2, then a blind test on seed 1 with the score's and Claude's rankings recorded first. Caveat: the annealing temperature is unchanged, so a higher W also anneals relatively colder.

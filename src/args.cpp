@@ -5,7 +5,7 @@
 #include <iostream>
 
 Args::Args(int argc, char *argv[])
-	: seconds_between_prints(1), seconds_between_saves(10), kernel_radius(128), no_overwriting_output(false), saved_image_leading_zero_count(4), has_seed(false), seed(0), cheat_tile_size(0), cuda_blur(false), cuda_blur_fraction(0.15), cuda_blur_fraction_end(0.3), cuda_swap_passes(1), cuda_block_pairing(0), cuda_radius_schedule(), plateau_percent(1), plateau_seconds(10), cuda_anneal_temperature(0), cuda_anneal_half_life(0), max_attempted_swaps(0), input_npy_path(), output_npy_path()
+	: seconds_between_prints(1), seconds_between_saves(10), kernel_radius(128), no_overwriting_output(false), saved_image_leading_zero_count(4), has_seed(false), seed(0), cheat_tile_size(0), cuda_blur(false), cuda_blur_fraction(0.15), cuda_blur_fraction_end(0.3), cuda_swap_passes(1), cuda_block_pairing(0), cuda_lightness_weight(1), cuda_radius_schedule(), plateau_percent(1), plateau_seconds(10), cuda_anneal_temperature(0), cuda_anneal_half_life(0), max_attempted_swaps(0), input_npy_path(), output_npy_path()
 {
 	int c;
 
@@ -28,6 +28,7 @@ Args::Args(int argc, char *argv[])
 			{"cuda-blur-fraction-end", required_argument, 0, 'E'},
 			{"cuda-swap-passes", required_argument, 0, 'u'},
 			{"cuda-block-pairing", required_argument, 0, 'b'},
+			{"cuda-lightness-weight", required_argument, 0, 'L'},
 			{"cuda-anneal-temperature", required_argument, 0, 'T'},
 			{"cuda-anneal-half-life", required_argument, 0, 'H'},
 			{"cuda-radius-schedule", required_argument, 0, 'R'},
@@ -100,6 +101,10 @@ Args::Args(int argc, char *argv[])
 
 		case 'b':
 			cuda_block_pairing = std::stoi(optarg);
+			break;
+
+		case 'L':
+			cuda_lightness_weight = std::stoi(optarg);
 			break;
 
 		case 't':
@@ -182,5 +187,7 @@ void Args::print_help(char *program_name)
 		   "  --cuda-radius-schedule R1,R2,...\n"
 		   "                        CUDA only, sort with kernel radius R1, then R2 and so on, overriding --kernel-radius; the next radius starts once the score at the current one improved by less than --plateau-percent (default: 1) over the last --plateau-seconds (default: 10), though not before the stage lowered it by a tenth (or ran for ten of those windows), and the sorter exits after the last one\n"
 		   "  --cuda-block-pairing RUN\n"
-		   "                        CUDA only, pair runs of RUN (0, or a power of two up to 32) consecutive pixels with a random other run, rotated by a random amount, instead of pairing single random pixels, which fills whole memory sectors (default: 0, off, see RESEARCH.md)\n";
+		   "                        CUDA only, pair runs of RUN (0, or a power of two up to 32) consecutive pixels with a random other run, rotated by a random amount, instead of pairing single random pixels, which fills whole memory sectors (default: 0, off, see RESEARCH.md)\n"
+		   "  --cuda-lightness-weight W\n"
+		   "                        CUDA only, count a squared lightness difference W times as much as one in the color channels, which looks calmer (default: 1, see RESEARCH.md)\n";
 }
