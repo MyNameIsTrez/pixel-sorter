@@ -1116,3 +1116,5 @@ The owner disliked the two dark areas in the best radius 1 result. Refining the 
 ## Does the starting shuffle or the swap order decide the layout? (planned 2026-12-03)
 
 The small exact sorter (256x166 elephant, mirrored edges, 2,000 steps), shuffles 1, 2, 3 crossed with swap orders 11, 12, 13. Compare final layouts by the correlation of their blurred lightness: same shuffle with other swaps, against same swaps with other shuffle.
+
+Result: correlation of the final blurred lightness (sigma 8) between runs: same shuffle, different swap order 0.20 (-0.39 to 0.51, 9 pairs); same swap order, different shuffle -0.08 (-0.65 to 0.45, 9 pairs); both different -0.15 (18 pairs). So the starting shuffle has only a weak pull and the random swap choices change the layout a lot. The earlier explanation (patches grow where the shuffle happened to be lighter) is at most part of it. Only 3 shuffles and 3 orders, and the pairs share images, so this is rough.
