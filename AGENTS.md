@@ -2,12 +2,18 @@
 
 Rules learned while working on this repo. Measurements and literature live in `RESEARCH.md`; add results there, not here.
 
+Write lasting notes (rules, preferences, background) into this file, not into one agent's private memory: other agents, such as OpenCode's DeepSeek, only see the repository.
+
 ## Goal
+
+The project started because the Cortex Command community disliked how poorly `input/palette.png` (16x16, 255 colors) is sorted: it has runs of colors, but badly done, and looks very noisy. That small palette is a real use case, so judge results on it by eye too.
 
 Find the fastest way to reach the lowest judge score. Huge images matter, and so do small ones: the user wants highly sorted camera frames at 60 FPS. Anything goes for a strategy, as long as `build/judge --reference input.npy output.npy` passes: it fails unless the output has the input's shape, alpha positions and pixels. The cheat sorters and `--cheat-tile-size` are baselines that support the hypothesis that global stochastic sorting wins, not real strategies.
 
 ## Workflow
 
+- Make research and design choices yourself, say what was chosen and why, and carry on. The owner: "This is your project, always do whatever you think is best". Destructive or outward facing actions are not covered.
+- The judge's scoring function may be changed freely (kernel shape, distance, weighting), and a sorter's objective need not match it. Scores from different metrics are not comparable.
 - Commit and push finished work without asking: `git fetch`, `git rebase origin/master`, `git push`. Never force-push. A dirty tree blocks the rebase, so `git stash -u` first.
 - Commit messages end with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
 - Never use em-dashes in code, comments, commits or docs.
