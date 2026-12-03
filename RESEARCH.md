@@ -1684,3 +1684,5 @@ The owner suggested a frame or two of latency so GPU work can queue up, guessing
 | 30 | 646, 654 | 844, 813 | 29.4, 29.3 / 29.5, 29.7 | 2.5, 2.5 / 2.5, 2.4 |
 
 At 60 FPS 365 steps are about 10.5e6 attempts, roughly 12.7 ms of the 16.7 at 830e6 attempts/s; where the rest goes was not measured. A second frame of delay was not tried.
+
+Owner, after trying it: "I don't feel that one frame of lag really".
