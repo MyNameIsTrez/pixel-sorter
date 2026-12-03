@@ -1274,3 +1274,16 @@ For the owner's screens, assume about 50 pixels per degree on the 3440x1440 ultr
 box128 + w × (k × lightness512 + color512), computed on every 4th pixel, against all rankings so far (the first four, the tied three's neighbors and the blind four). k = 0.5 fails; k from 1 to 6 each has a range of w that gives every ranking. The B to D ratio, which the owner saw as "by far", grows with k: 1.06 (k=1), 1.17 (k=2), 1.30 (k=6). Chosen: **k = 2, w = 0.05**, as `tools/looks_score.py`. The rankings do not pin k down, so this choice is a judgment.
 
 Next: let the sorter weight lightness too, by stretching the stored lightness by sqrt(k) around its minimum before sorting and undoing it after (exact for k >= 1, no sorter change). multires factor 8, small radius 64,32,16, k = 1, 2, 4, seeds 1 and 2, judged by looks_score on the unstretched result.
+
+Result (command as planned above): weighting lightness inside the sorter does what it should, but does not help on looks_score. k = 1 and 2 are within the seed spread, k = 4 is worse.
+
+```
+k=1 seed 1: L128 1.19 C128 3.03 L512 9.1 C512 15.3 looks 5.884
+k=1 seed 2: L128 1.18 C128 2.94 L512 9.1 C512 14.9 looks 5.770
+k=2 seed 1: L128 0.71 C128 3.68 L512 5.2 C512 19.1 looks 5.877
+k=2 seed 2: L128 0.77 C128 3.85 L512 5.7 C512 19.7 looks 6.182
+k=4 seed 1: L128 0.39 C128 5.00 L512 3.4 C512 21.8 looks 6.814
+k=4 seed 2: L128 0.44 C128 4.73 L512 4.4 C512 23.0 looks 6.754
+```
+
+Blind test 3 (seed 1 images), mapping and prediction written before anyone looked: A is k=4, B is k=1, C is k=2. looks_score predicts B and C tied (5.884, 5.877) and A last (6.814).
