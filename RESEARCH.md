@@ -1387,3 +1387,5 @@ C is mrs_64,32,16
 ```
 
 bst1 is a very calm one-gradient layout left from earlier today (box128 10.99, against 4.1 and 4.6; passes the judge's pixel check). Claude's order by eye, before the owner answers (not blind, bst1 was seen alone first): B, A, C.
+
+Owner (blind, test 7): B (bst1) smoothest, A (sched4096_three_1) similar but not nearly as smooth, C (mrs_64,32,16) has an ugly, really noticeable dark patch. So B > A > C: the standout order exactly (and Claude's), looks_score exactly backwards. **looks_score now is standout + 0.05 x box128.** The box term is needed because a shuffled image has a standout of 0.15, better than any sorted one; with 0.05 it scores 27 against at most 14 for the sorted images, and all 14 ranked pairs (tests 2, 3, 5, 6, 7 and enlarge small radius 64 over 32) still come out right, test 4's tied four within 6%. Weights 0 to 0.1 all fit, so 0.05 is a judgment. bst1 won despite 2.7 times the box128 error of the others: broad smoothness matters more to the owner than the sorter's own objective. Older looks_score numbers are not comparable.
