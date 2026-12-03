@@ -120,16 +120,19 @@ static DemoOptions parse_options(int argc, char *argv[])
 static std::vector<uint16_t> encode_lab(const cv::Mat &bgr)
 {
 	std::vector<uint16_t> pixels(static_cast<size_t>(bgr.rows) * bgr.cols * 4);
-	for (int y = 0; y < bgr.rows; y++)
-	{
-		const cv::Vec3b *row = bgr.ptr<cv::Vec3b>(y);
-		for (int x = 0; x < bgr.cols; x++)
+	// The conversions run on all cores, since on one they take a large part of a 60 FPS frame
+	cv::parallel_for_(cv::Range(0, bgr.rows), [&](const cv::Range &rows)
+					  {
+		for (int y = rows.start; y < rows.end; y++)
 		{
-			uint16_t *pixel = &pixels[(static_cast<size_t>(y) * bgr.cols + x) * 4];
-			lab_codec::encode(row[x][2], row[x][1], row[x][0], pixel);
-			pixel[3] = 255;
-		}
-	}
+			const cv::Vec3b *row = bgr.ptr<cv::Vec3b>(y);
+			for (int x = 0; x < bgr.cols; x++)
+			{
+				uint16_t *pixel = &pixels[(static_cast<size_t>(y) * bgr.cols + x) * 4];
+				lab_codec::encode(row[x][2], row[x][1], row[x][0], pixel);
+				pixel[3] = 255;
+			}
+		} });
 
 	return pixels;
 }
@@ -138,17 +141,19 @@ static std::vector<uint16_t> encode_lab(const cv::Mat &bgr)
 static cv::Mat decode_lab(const std::vector<uint16_t> &pixels, int width, int height)
 {
 	cv::Mat bgr(height, width, CV_8UC3);
-	for (int y = 0; y < height; y++)
-	{
-		cv::Vec3b *row = bgr.ptr<cv::Vec3b>(y);
-		for (int x = 0; x < width; x++)
+	cv::parallel_for_(cv::Range(0, height), [&](const cv::Range &rows)
+					  {
+		for (int y = rows.start; y < rows.end; y++)
 		{
-			const uint16_t *pixel = &pixels[(static_cast<size_t>(y) * width + x) * 4];
-			uint8_t rgb[3];
-			lab_codec::decode(pixel[0], pixel[1], pixel[2], rgb);
-			row[x] = cv::Vec3b(rgb[2], rgb[1], rgb[0]);
-		}
-	}
+			cv::Vec3b *row = bgr.ptr<cv::Vec3b>(y);
+			for (int x = 0; x < width; x++)
+			{
+				const uint16_t *pixel = &pixels[(static_cast<size_t>(y) * width + x) * 4];
+				uint8_t rgb[3];
+				lab_codec::decode(pixel[0], pixel[1], pixel[2], rgb);
+				row[x] = cv::Vec3b(rgb[2], rgb[1], rgb[0]);
+			}
+		} });
 
 	return bgr;
 }
@@ -309,8 +314,11 @@ int main(int argc, char *argv[])
 			steps++;
 		} while (Clock::now() < deadline);
 
-		const std::vector<uint16_t> &sorted_pixels = sorter->get_pixels();
+		// Everything from here on has to fit in the frame too, including copying the pixels back and freeing the sorter
 		const auto after_sort_start = Clock::now();
+		const std::vector<uint16_t> sorted_pixels = sorter->get_pixels();
+		const uint64_t attempted_swaps = sorter->attempted_swaps;
+		sorter.reset();
 
 		// The blur score takes several milliseconds, so it isn't computed every frame
 		if (!options.blur || frame_number % 30 == 0)
@@ -327,7 +335,7 @@ int main(int argc, char *argv[])
 		cv::hconcat(small, sorted, combined);
 		cv::resize(combined, combined, cv::Size(), options.window_scale, options.window_scale, cv::INTER_NEAREST);
 
-		draw_text(combined, std::string(backend_name) + ", " + std::to_string(sorter->attempted_swaps / 1000000) + "M attempted swaps (" + std::to_string(steps) + " steps)", 0);
+		draw_text(combined, std::string(backend_name) + ", " + std::to_string(attempted_swaps / 1000000) + "M attempted swaps (" + std::to_string(steps) + " steps)", 0);
 		char buffer[64];
 		std::snprintf(buffer, sizeof(buffer), "score %.1f (lower is better), %.1f / %d FPS", score, shown_fps, options.fps);
 		draw_text(combined, buffer, 1);

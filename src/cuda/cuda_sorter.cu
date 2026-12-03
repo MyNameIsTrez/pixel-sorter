@@ -524,6 +524,7 @@ public:
 
 		// Reading the counter waits for the GPU, which leaves it idle until the next step is launched. Small images have
 		// such short steps that this matters, so wait only once per this many attempts, which is every step at 4096x4096.
+		// It is also how finely the demo can stop at its deadline: a million attempts are about 1.2 ms.
 		unread_attempts += static_cast<uint64_t>(pair_count) * swap_passes;
 		if (unread_attempts >= ATTEMPTS_PER_READ)
 		{
@@ -693,7 +694,7 @@ private:
 	unsigned long long *d_score = nullptr;
 	// Attempts launched since the swap counter was last read
 	uint64_t unread_attempts = 0;
-	static constexpr uint64_t ATTEMPTS_PER_READ = 1 << 23;
+	static constexpr uint64_t ATTEMPTS_PER_READ = 1 << 20;
 };
 
 std::unique_ptr<Sorter> make_cuda_sorter(SortProblem &problem, uint32_t seed)

@@ -1659,3 +1659,15 @@ None changes the layout; they only add flicker. Cold starts from the camera pict
 Temporary three panel demo (camera, from scratch, from previous), 320x180, radius 15, not committed. The first version was broken: it counted frame preparation against the sorting time, so the scratch panel got one step every frame and the warm panel occasionally did, which the owner saw as static. Fixed by giving each 8 ms of sorting (8.4e6 attempts each). Camera pointed at the ceiling, static scene, 600 frames: score scratch 3.09, warm 1.23; mean change between frames 1.75 and 1.76 (camera itself 0.34), so on this scene warm does not flicker less. No frames with low work or visible grain jumps after startup. The window ran at about 19 FPS with two sorters and two CPU scores per frame.
 
 The plain demo: `--fps 60` reached 42.8 FPS with 233 steps (6.7e6 attempts) per frame; `--fps 30` 27.9 FPS with 566 steps. So 60 FPS is not reached; the cause was not profiled.
+
+Owner's verdict after trying the fixed window: much prefers from scratch, "since it actually really reacts to the camera". Warm start is not added.
+
+## Why the demo missed 60 FPS (2026-12-03)
+
+`pixel-sorter-demo --frames 300 --scale 2`, 320x180, power saver. Before: 45 to 46 FPS at `--fps 60`, 28 at 30. Timing each part of a frame showed:
+
+- The CUDA sorter waited for the GPU only every 2^23 attempts (292 steps, about 10 ms), and the demo's deadline only takes effect at a wait. Now 2^20 (about 1.2 ms). At 256x256, 20e6 to 2020e6 attempts, three runs each: 849 to 887 million attempts/s with 2^23, 832 to 868 with 2^20, no measurable difference; also none at 512x512 between 2^23, 2^21 and 2^20 (these timings include 2.2 and 2.0 billion/s outliers from the first run of each). Same seed, byte identical output.
+- The single threaded color conversions took about 5 ms each way per frame (resize + encode 5.3, decode + compose 5.1); with cv::parallel_for_ 1.8 and 1.4.
+- Copying the pixels back and freeing the sorter was not counted against the frame.
+
+After: 58.5 to 58.7 FPS at 60 (252 to 264 steps per frame), 29.5 at 30 (731 steps, was 577). The rest of the gap to 60 was not examined.
