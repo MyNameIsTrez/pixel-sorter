@@ -1232,3 +1232,12 @@ Next: tune multires against box128 + 0.07 × box512 at 4096x4096 (5,400 attempts
 The owner: B seems to have much more black, which distracts, and D disperses it better. Pixel counts are identical by construction. Lightness channel, Gaussian blurred (sigma 32 image pixels): the dark share (L < 0.3) is 2.3% in B and 2.4% in D. What differs is placement: B has 74% of its dark area in the central half of the image and D has 0% (all toward the edges), and the brightest spot within 512 px of a dark pixel averages L 0.70 in B against 0.48 in D. So B's black is central and next to white. Guess, not tested: that is why it stands out. Neither the box score nor the combined score has a term for where a color is or what it borders at that distance.
 
 The owner (2026-12-03): where the black sits does not matter; D just makes it look like there is less black overall. So no position term. Unexplained; a remaining guess is contrast with the surroundings.
+
+The owner suggested looking at lightness alone, which shows it: B has three deep dark spots cut by a bright diagonal, D one dark area and mostly mid gray. Squared error against the box mean (samples every 4th pixel, score units):
+
+| | lightness r128 | color r128 | lightness r512 | color r512 |
+| --- | --- | --- | --- | --- |
+| B | 1.27 | 3.05 | **29.7** | 13.3 |
+| D | 1.31 | 2.57 | **15.4** | 27.7 |
+
+B has twice D's large scale light and dark contrast, D varies more in hue there. Candidate refinement: weight lightness above color in the radius 512 term. One pair; check against all earlier rankings first.
