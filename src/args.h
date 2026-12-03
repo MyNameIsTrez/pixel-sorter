@@ -23,6 +23,7 @@ public:
 	int cuda_swap_passes;
 	int cuda_block_pairing;
 	int cuda_lightness_weight;
+	bool cuda_mirror_borders;
 	std::string cuda_radius_schedule;
 	double plateau_percent;
 	double plateau_seconds;

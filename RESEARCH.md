@@ -1527,3 +1527,5 @@ D is f_512
 | Owner | h1e8m, then the other three (no order given) |
 
 The edge ratio and Claude had the owner's pick first, looks_score did not. All flaws the owner named in C and D are straight line artifacts of clipped borders (guess for A's line: the same). So mirrored borders plus hot annealing is the current best look. Claude had not pointed out A's line or C's squares before the answer.
+
+Mirrored borders are now the option `--cuda-mirror-borders` (off by default; the judge still clips). Without it the output is byte-identical to before, with it to the experiment build (512x512, radius 96). memcheck and racecheck are clean on 64x64.

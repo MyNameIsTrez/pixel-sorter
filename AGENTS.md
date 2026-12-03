@@ -69,6 +69,8 @@ My understanding from their reactions, not a specification. Correct it when they
 - For camera sized images: few patches (blur score with broad 16, eye 3, the default).
 - The blur score's soft look and, on repeated palettes, the box score's hard edged cells have both been liked. Keep both available.
 
+- Best 4096x4096 look so far (blind test 12): `-k 512 --cuda-lightness-weight 16 --cuda-mirror-borders --cuda-anneal-temperature 1e8 --cuda-anneal-half-life N/12 --max-attempted-swaps N`, N = 5,400 per pixel, from shuffled. Hot annealing removes the curved edges, mirroring the straight lines.
+
 ## Judging a result by eye
 
 Some image viewers (Claude's among them) draw a large montage with flat color bands that are not in the file. Check a crop at full size before reading anything into banding.

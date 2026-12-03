@@ -28,8 +28,21 @@ static const int BLOCK_SIZE = 256;
 static const int PASS_TARGET_THREADS = 1 << 16;
 static const int PASS_MIN_CHUNK = 64;
 
-__device__ __forceinline__ int neighbor_count(int x, int y, int width, int height, int kernel_radius)
+// The index inside [0, size) whose pixel stands in for i, mirroring the image at its edges; i is at most size outside of it
+__device__ __forceinline__ int mirrored_index(int i, int size)
 {
+	const int mirrored = i < 0 ? -1 - i : i >= size ? 2 * size - 1 - i : i;
+	// The row pass also loads pixels further out, which only end up in sums that no output uses
+	return max(0, min(size - 1, mirrored));
+}
+
+// With mirrored borders every window is full, otherwise it is clipped at the edges
+__device__ __forceinline__ int neighbor_count(int x, int y, int width, int height, int kernel_radius, bool mirror)
+{
+	if (mirror)
+	{
+		return (2 * kernel_radius + 1) * (2 * kernel_radius + 1);
+	}
 	return (min(x, kernel_radius) + min(width - 1 - x, kernel_radius) + 1) * (min(y, kernel_radius) + min(height - 1 - y, kernel_radius) + 1);
 }
 
@@ -83,7 +96,7 @@ struct __align__(16) Record
 	ushort4 pixel;
 };
 
-__global__ void swap_kernel(ushort4 *pixels, const Record *records, const int *normal_to_opaque_index_lut, Permutation perm, int pair_count, int width, int height, int kernel_radius, int shift, int tile_size, int block_pairing, int opaque_count, float temperature, int lightness_weight, Record *records_to_update, unsigned long long *swaps)
+__global__ void swap_kernel(ushort4 *pixels, const Record *records, const int *normal_to_opaque_index_lut, Permutation perm, int pair_count, int width, int height, int kernel_radius, int shift, int tile_size, int block_pairing, int opaque_count, float temperature, int lightness_weight, bool mirror, Record *records_to_update, unsigned long long *swaps)
 {
 	const int thread = blockIdx.x * blockDim.x + threadIdx.x;
 	bool swapped = false;
@@ -148,8 +161,8 @@ __global__ void swap_kernel(ushort4 *pixels, const Record *records, const int *n
 		const ushort4 pixel1 = record1.pixel;
 		const ushort4 pixel2 = record2.pixel;
 
-		const Lab average1 = get_neighbor_average(record1.totals, neighbor_count(i1 % width, i1 / width, width, height, kernel_radius), shift);
-		const Lab average2 = get_neighbor_average(record2.totals, neighbor_count(i2 % width, i2 / width, width, height, kernel_radius), shift);
+		const Lab average1 = get_neighbor_average(record1.totals, neighbor_count(i1 % width, i1 / width, width, height, kernel_radius, mirror), shift);
+		const Lab average2 = get_neighbor_average(record2.totals, neighbor_count(i2 % width, i2 / width, width, height, kernel_radius, mirror), shift);
 
 		const long long score_difference =
 			-get_color_difference(pixel1, average1, lightness_weight) + get_color_difference(pixel2, average1, lightness_weight) +
@@ -188,7 +201,7 @@ __global__ void swap_kernel(ushort4 *pixels, const Record *records, const int *n
 
 // The sum over the opaque pixels of the squared color difference with the neighbor average, which is what the swaps
 // lower; it is only used to notice when the sorter stopped improving
-__global__ void score_kernel(const Record *records, int width, int height, int kernel_radius, int shift, int lightness_weight, unsigned long long *sum)
+__global__ void score_kernel(const Record *records, int width, int height, int kernel_radius, int shift, int lightness_weight, bool mirror, unsigned long long *sum)
 {
 	const int threads = gridDim.x * blockDim.x;
 	const int pixel_count = width * height;
@@ -198,7 +211,7 @@ __global__ void score_kernel(const Record *records, int width, int height, int k
 		const Record record = records[i];
 		if (record.pixel.w != 0)
 		{
-			local += get_color_difference(record.pixel, get_neighbor_average(record.totals, neighbor_count(i % width, i / width, width, height, kernel_radius), shift), lightness_weight);
+			local += get_color_difference(record.pixel, get_neighbor_average(record.totals, neighbor_count(i % width, i / width, width, height, kernel_radius, mirror), shift), lightness_weight);
 		}
 	}
 	atomicAdd(sum, local);
@@ -212,7 +225,7 @@ static const int SCAN_ITEMS = 8;
 static const int SCAN_WINDOW = SCAN_THREADS * SCAN_ITEMS;
 static const int SCAN_SLOTS = SCAN_WINDOW + SCAN_WINDOW / SCAN_ITEMS;
 
-__global__ void __launch_bounds__(SCAN_THREADS) horizontal_pass(const ushort4 *pixels, uint2 *out, int width, int kernel_radius, int shift)
+__global__ void __launch_bounds__(SCAN_THREADS) horizontal_pass(const ushort4 *pixels, uint2 *out, int width, int kernel_radius, int shift, bool mirror)
 {
 	__shared__ union
 	{
@@ -235,7 +248,7 @@ __global__ void __launch_bounds__(SCAN_THREADS) horizontal_pass(const ushort4 *p
 	for (int j = threadIdx.x; j < SCAN_WINDOW; j += SCAN_THREADS)
 	{
 		const int x = first_output - kernel_radius + j;
-		shared.pixels[j + j / SCAN_ITEMS] = (x >= 0 && x < width) ? in_row[x] : make_ushort4(0, 0, 0, 0);
+		shared.pixels[j + j / SCAN_ITEMS] = mirror ? in_row[mirrored_index(x, width)] : (x >= 0 && x < width) ? in_row[x] : make_ushort4(0, 0, 0, 0);
 	}
 	__syncthreads();
 
@@ -296,7 +309,7 @@ __global__ void __launch_bounds__(SCAN_THREADS) horizontal_pass(const ushort4 *p
 }
 
 // Every thread slides a window along a chunk of a column. Neighboring threads are on neighboring columns, so the loads are coalesced.
-__global__ void vertical_pass(const uint2 *in, const ushort4 *pixels, Record *out, int width, int height, int kernel_radius, int chunk, int total_shift)
+__global__ void vertical_pass(const uint2 *in, const ushort4 *pixels, Record *out, int width, int height, int kernel_radius, int chunk, int total_shift, bool mirror)
 {
 	const int thread = blockIdx.x * blockDim.x + threadIdx.x;
 	const int chunks_per_column = (height + chunk - 1) / chunk;
@@ -312,9 +325,11 @@ __global__ void vertical_pass(const uint2 *in, const ushort4 *pixels, Record *ou
 	uint32_t l = 0;
 	uint32_t a = 0;
 	uint32_t b = 0;
-	for (int y = max(0, y_start - kernel_radius); y <= min(height - 1, y_start + kernel_radius); y++)
+	const int first = mirror ? y_start - kernel_radius : max(0, y_start - kernel_radius);
+	const int last = mirror ? y_start + kernel_radius : min(height - 1, y_start + kernel_radius);
+	for (int y = first; y <= last; y++)
 	{
-		const uint3 p = unpack_sums(in[static_cast<size_t>(y) * width + column]);
+		const uint3 p = unpack_sums(in[static_cast<size_t>(mirrored_index(y, height)) * width + column]);
 		l += p.x;
 		a += p.y;
 		b += p.z;
@@ -327,16 +342,16 @@ __global__ void vertical_pass(const uint2 *in, const ushort4 *pixels, Record *ou
 		record.pixel = pixels[static_cast<size_t>(y) * width + column];
 		out[static_cast<size_t>(y) * width + column] = record;
 
-		if (y + 1 + kernel_radius < height)
+		if (mirror || y + 1 + kernel_radius < height)
 		{
-			const uint3 p = unpack_sums(in[static_cast<size_t>(y + 1 + kernel_radius) * width + column]);
+			const uint3 p = unpack_sums(in[static_cast<size_t>(mirrored_index(y + 1 + kernel_radius, height)) * width + column]);
 			l += p.x;
 			a += p.y;
 			b += p.z;
 		}
-		if (y - kernel_radius >= 0)
+		if (mirror || y - kernel_radius >= 0)
 		{
-			const uint3 p = unpack_sums(in[static_cast<size_t>(y - kernel_radius) * width + column]);
+			const uint3 p = unpack_sums(in[static_cast<size_t>(mirrored_index(y - kernel_radius, height)) * width + column]);
 			l -= p.x;
 			a -= p.y;
 			b -= p.z;
@@ -371,6 +386,7 @@ public:
 		  swap_passes(std::max(1, problem.args.cuda_swap_passes)),
 		  block_pairing(problem.args.cuda_block_pairing),
 		  lightness_weight(problem.args.cuda_lightness_weight),
+		  mirror_borders(problem.args.cuda_mirror_borders),
 		  rng(seed)
 	{
 		// The schedule's radii replace the kernel radius
@@ -498,7 +514,7 @@ public:
 				key = rng();
 			}
 
-			swap_kernel<<<get_block_count(pair_count), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, d_normal_to_opaque_index_lut, perm, pair_count, width, height, kernel_radius, sum_shift + total_shift, tile_size, block_pairing, opaque_pixel_count, current_temperature(), lightness_weight, swap_passes > 1 ? d_neighbor_totals : nullptr, d_swaps);
+			swap_kernel<<<get_block_count(pair_count), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, d_normal_to_opaque_index_lut, perm, pair_count, width, height, kernel_radius, sum_shift + total_shift, tile_size, block_pairing, opaque_pixel_count, current_temperature(), lightness_weight, mirror_borders, swap_passes > 1 ? d_neighbor_totals : nullptr, d_swaps);
 			CUDA_CHECK(cudaGetLastError());
 		}
 
@@ -542,7 +558,7 @@ private:
 	{
 		unsigned long long sum = 0;
 		CUDA_CHECK(cudaMemset(d_score, 0, sizeof(sum)));
-		score_kernel<<<256, BLOCK_SIZE>>>(d_neighbor_totals, width, height, kernel_radius, sum_shift + total_shift, lightness_weight, d_score);
+		score_kernel<<<256, BLOCK_SIZE>>>(d_neighbor_totals, width, height, kernel_radius, sum_shift + total_shift, lightness_weight, mirror_borders, d_score);
 		CUDA_CHECK(cudaGetLastError());
 		CUDA_CHECK(cudaMemcpy(&sum, d_score, sizeof(sum), cudaMemcpyDeviceToHost));
 		// In the judge's units, see lab_codec.h
@@ -618,6 +634,12 @@ private:
 			sum_shift++;
 		}
 
+		if (mirror_borders && kernel_radius >= std::min(width, height))
+		{
+			std::cerr << "--cuda-mirror-borders needs a kernel radius smaller than both sides of the image" << std::endl;
+			exit(EXIT_FAILURE);
+		}
+
 		if (2 * kernel_radius >= SCAN_WINDOW)
 		{
 			std::cerr << "The window of the row pass of the CUDA backend is 2048 wide, which a kernel radius of " << kernel_radius << " doesn't fit in; use a smaller one" << std::endl;
@@ -629,12 +651,12 @@ private:
 	{
 		const int outputs_per_block = SCAN_WINDOW - 2 * kernel_radius;
 		const dim3 horizontal_blocks((width + outputs_per_block - 1) / outputs_per_block, height);
-		horizontal_pass<<<horizontal_blocks, SCAN_THREADS>>>(d_pixels, d_totals_scratch, width, kernel_radius, sum_shift);
+		horizontal_pass<<<horizontal_blocks, SCAN_THREADS>>>(d_pixels, d_totals_scratch, width, kernel_radius, sum_shift, mirror_borders);
 		CUDA_CHECK(cudaGetLastError());
 
 		const int vertical_chunk = get_chunk(height, width);
 		const int vertical_threads = width * ((height + vertical_chunk - 1) / vertical_chunk);
-		vertical_pass<<<get_block_count(vertical_threads), BLOCK_SIZE>>>(d_totals_scratch, d_pixels, d_neighbor_totals, width, height, kernel_radius, vertical_chunk, total_shift);
+		vertical_pass<<<get_block_count(vertical_threads), BLOCK_SIZE>>>(d_totals_scratch, d_pixels, d_neighbor_totals, width, height, kernel_radius, vertical_chunk, total_shift, mirror_borders);
 		CUDA_CHECK(cudaGetLastError());
 	}
 
@@ -660,6 +682,7 @@ private:
 	int swap_passes;
 	int block_pairing;
 	int lightness_weight;
+	bool mirror_borders;
 	std::mt19937 rng;
 
 	ushort4 *d_pixels = nullptr;
@@ -680,6 +703,11 @@ std::unique_ptr<Sorter> make_cuda_sorter(SortProblem &problem, uint32_t seed)
 		if (problem.args.cuda_lightness_weight != 1)
 		{
 			std::cerr << "--cuda-lightness-weight doesn't work with --cuda-blur" << std::endl;
+			exit(EXIT_FAILURE);
+		}
+		if (problem.args.cuda_mirror_borders)
+		{
+			std::cerr << "--cuda-mirror-borders doesn't work with --cuda-blur" << std::endl;
 			exit(EXIT_FAILURE);
 		}
 		return make_blur_sorter(problem, seed);
