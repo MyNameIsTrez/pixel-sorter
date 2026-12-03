@@ -817,3 +817,7 @@ Oklab, 512x512, 80,000 attempts per pixel, seeds 1 / 2. T0 3e6 with half life 50
 ## Prototype runs had not converged, worst at narrow blurs (2026-12-03)
 
 1024x1024, `0.05 s 16`. Fine grain (RMS after removing a sigma 4 blur, L channel) at 10k / 30k / 100k steps: s=1: 16.5 / 5.2 / 2.3; s=1.5: 3.8 / 2.5 / 1.8. So s=1 looked very noisy next to s=1.5 at 30k mainly because it was far from done. Not an integer effect: s = 0.99, 1, 1.01 at 30k give 5.45, 5.17, 4.76. Why narrow blurs converge slower is not known.
+
+## Prototype with very wide blurs (2026-12-03)
+
+1024x1024, `0.05 s 16`, 100,000 steps (not converged: blur 1 to 2.5 lose another 16 to 21% of grain by 200,000). Grain RMS (L) 5.5 at s=0.5, 2.3 at 1, 1.5 at 3, 1.2 at 16, 64 and 128. s=64 and 128 give many small color patches, like the flat score, and look nearly identical to each other; s=16 is in between. Expected: once the eye blur is as wide as the 16 px high-pass, little is left that counts as visible, and the flat charge w dominates.
