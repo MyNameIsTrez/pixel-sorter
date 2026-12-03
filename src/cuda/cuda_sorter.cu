@@ -28,8 +28,28 @@ static const int BLOCK_SIZE = 256;
 static const int PASS_TARGET_THREADS = 1 << 16;
 static const int PASS_MIN_CHUNK = 64;
 
+// Experiment: how windows treat the image border. 0 clips them, 1 mirrors the image, 2 wraps it around. Needs radius < side.
+#ifndef BORDER
+#define BORDER 0
+#endif
+
+// The index inside [0, size) that stands in for i. Only used by modes 1 and 2.
+__device__ __forceinline__ int border_index(int i, int size)
+{
+	if (BORDER == 2)
+	{
+		return ((i % size) + size) % size;
+	}
+	const int mirrored = i < 0 ? -1 - i : i >= size ? 2 * size - 1 - i : i;
+	return max(0, min(size - 1, mirrored));
+}
+
 __device__ __forceinline__ int neighbor_count(int x, int y, int width, int height, int kernel_radius)
 {
+	if (BORDER != 0)
+	{
+		return (2 * kernel_radius + 1) * (2 * kernel_radius + 1);
+	}
 	return (min(x, kernel_radius) + min(width - 1 - x, kernel_radius) + 1) * (min(y, kernel_radius) + min(height - 1 - y, kernel_radius) + 1);
 }
 
@@ -235,7 +255,7 @@ __global__ void __launch_bounds__(SCAN_THREADS) horizontal_pass(const ushort4 *p
 	for (int j = threadIdx.x; j < SCAN_WINDOW; j += SCAN_THREADS)
 	{
 		const int x = first_output - kernel_radius + j;
-		shared.pixels[j + j / SCAN_ITEMS] = (x >= 0 && x < width) ? in_row[x] : make_ushort4(0, 0, 0, 0);
+		shared.pixels[j + j / SCAN_ITEMS] = BORDER != 0 ? in_row[border_index(x, width)] : (x >= 0 && x < width) ? in_row[x] : make_ushort4(0, 0, 0, 0);
 	}
 	__syncthreads();
 
@@ -312,9 +332,9 @@ __global__ void vertical_pass(const uint2 *in, const ushort4 *pixels, Record *ou
 	uint32_t l = 0;
 	uint32_t a = 0;
 	uint32_t b = 0;
-	for (int y = max(0, y_start - kernel_radius); y <= min(height - 1, y_start + kernel_radius); y++)
+	for (int y = BORDER != 0 ? y_start - kernel_radius : max(0, y_start - kernel_radius); y <= (BORDER != 0 ? y_start + kernel_radius : min(height - 1, y_start + kernel_radius)); y++)
 	{
-		const uint3 p = unpack_sums(in[static_cast<size_t>(y) * width + column]);
+		const uint3 p = unpack_sums(in[static_cast<size_t>(BORDER != 0 ? border_index(y, height) : y) * width + column]);
 		l += p.x;
 		a += p.y;
 		b += p.z;
@@ -327,16 +347,16 @@ __global__ void vertical_pass(const uint2 *in, const ushort4 *pixels, Record *ou
 		record.pixel = pixels[static_cast<size_t>(y) * width + column];
 		out[static_cast<size_t>(y) * width + column] = record;
 
-		if (y + 1 + kernel_radius < height)
+		if (BORDER != 0 || y + 1 + kernel_radius < height)
 		{
-			const uint3 p = unpack_sums(in[static_cast<size_t>(y + 1 + kernel_radius) * width + column]);
+			const uint3 p = unpack_sums(in[static_cast<size_t>(BORDER != 0 ? border_index(y + 1 + kernel_radius, height) : y + 1 + kernel_radius) * width + column]);
 			l += p.x;
 			a += p.y;
 			b += p.z;
 		}
-		if (y - kernel_radius >= 0)
+		if (BORDER != 0 || y - kernel_radius >= 0)
 		{
-			const uint3 p = unpack_sums(in[static_cast<size_t>(y - kernel_radius) * width + column]);
+			const uint3 p = unpack_sums(in[static_cast<size_t>(BORDER != 0 ? border_index(y - kernel_radius, height) : y - kernel_radius) * width + column]);
 			l -= p.x;
 			a -= p.y;
 			b -= p.z;
