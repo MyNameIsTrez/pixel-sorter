@@ -1401,3 +1401,5 @@ A is final radius 256
 B is final radius 128
 C is final radius 512
 ```
+
+Owner (blind): C (512) smoothest and maybe a bit less dark, likely because it alone lacks the magenta sliver from the top right corner to the center; A (256) and B (128) too close to tell. Matches looks_score (512 best, its 256 and 128 only 3% apart) and Claude. Next: final radius 1024.
