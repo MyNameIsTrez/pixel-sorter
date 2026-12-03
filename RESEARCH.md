@@ -1600,3 +1600,17 @@ A is weight 16 and B weight 1 on the same input, C weight 16 and D weight 1 on t
 Follow-up: the owner asked for a second look at A against D, and noted that D has one large magenta at the top and only a tiny one at the bottom, while A has two massive ones (bottom, top right) that could have been merged. Claude agrees, and after the answer still leans slightly to D (calmer, magenta gathered, no second cyan), while granting A the stronger composition. D's flaws: the red patch and brown arc at the bottom, and a fairly straight edge on the left of the top right red.
 
 The owner also finds a near 90 degree corner in A, at the bottom left where red meets magenta, and the constant width of D's blue band, each a little distracting. Claude agrees with both. A's corner sits roughly a radius (512) above the bottom edge; whether mirrored borders cause it is a guess, not tested.
+
+## Is there still structure one radius in from mirrored edges? (2026-12-03)
+
+Claude guessed that A's corner in blind test 14 came from the edges. Design: 512x512, W 16, hot annealing, 8,000 per pixel, 12 shuffles, radius 48, 64 and 96, with clipped, mirrored and wrapped windows (builds of the border experiment above). For each distance from an edge, the mean size of the second difference across that direction (Gaussian sigma 3), over all four edges. Script: commit d34e868 (deleted afterwards).
+
+Value at distance r relative to the mean at r-14 and r+14:
+
+| radius | clipped | mirrored | wrapped |
+| --- | --- | --- | --- |
+| 48 | 1.26 | 1.01 | 1.01 |
+| 64 | 1.33 | 1.02 | 0.99 |
+| 96 | 1.52 | 0.99 | 0.99 |
+
+Clipped windows have a sharp peak exactly at r (the positive control). Mirrored ones have none, so the guess was wrong as far as lines go. The profiles do show that mirrored runs have broadly more curvature within about 1.5 r of an edge than in the middle (roughly 15%), and that wrapped runs are flat and about 20% lower throughout. The averaging would not show a single corner.

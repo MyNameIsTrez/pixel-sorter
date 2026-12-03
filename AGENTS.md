@@ -67,6 +67,7 @@ My understanding from their reactions, not a specification. Correct it when they
 - On input/palette.png they loved the box sorter run with a shrinking radius (12, 8, 4, 2, 1, recipe in RESEARCH.md): one place per color and small steps between neighbors. Use it as the reference there.
 - Large, calm, smoothly blending areas. The soft, foggy, dreamy 4096x4096 result of the gradient start delighted them.
 - Each color gathered in one place. Two separate areas of the same color look suboptimal to them, and so does a lone patch of an out of place color (a magenta patch inside blue).
+- Bands converging on one point (a vanishing point), as in blind test 14 A, where they seemed to be conjured from the dark corner.
 - For camera sized images: few patches (blur score with broad 16, eye 3, the default).
 - The blur score's soft look and, on repeated palettes, the box score's hard edged cells have both been liked. Keep both available.
 
