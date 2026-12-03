@@ -1391,3 +1391,13 @@ bst1 is a very calm one-gradient layout left from earlier today (box128 10.99, a
 Owner (blind, test 7): B (bst1) smoothest, A (sched4096_three_1) similar but not nearly as smooth, C (mrs_64,32,16) has an ugly, really noticeable dark patch. So B > A > C: the standout order exactly (and Claude's), looks_score exactly backwards. **looks_score now is standout + 0.05 x box128.** The box term is needed because a shuffled image has a standout of 0.15, better than any sorted one; with 0.05 it scores 27 against at most 14 for the sorted images, and all 14 ranked pairs (tests 2, 3, 5, 6, 7 and enlarge small radius 64 over 32) still come out right, test 4's tied four within 6%. Weights 0 to 0.1 all fit, so 0.05 is a judgment. bst1 won despite 2.7 times the box128 error of the others: broad smoothness matters more to the owner than the sorter's own objective. Older looks_score numbers are not comparable.
 
 What bst1 is (from the script and file times, not rerun): the intermediate of the radius 512, 256, 128 run, seed 2, after the 512 and 256 stages (a tenth of 5,400 attempts per pixel each), W=1, never sorted at 128. The finished run of that script is its radius 128 refinement. So a wider final radius gave the look the owner preferred, with a fifth of the attempts. Next to test: final radius 256 or 512 on purpose, with W=16.
+
+## Final radius 128, 256 or 512 (2026-12-03)
+
+4096x4096, W=16, 5,400 attempts per pixel, the first tenth at radius 512 (128 is the radius steps run of test 5: 512, 256, then 128). looks_score: 128 4.10, 256 3.97, 512 3.78 (predicts 512, 256, 128). Blind test 8, Claude's order by eye before reading the mapping: C, A, B (C has the fewest features but a thin horizontal streak and visible grain).
+
+```
+A is final radius 256
+B is final radius 128
+C is final radius 512
+```
