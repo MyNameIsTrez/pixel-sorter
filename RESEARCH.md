@@ -1168,3 +1168,5 @@ Next, longer than usual on purpose: 4096x4096 all colors, radius 128, 5,400 atte
 ## Plan: starting layouts, sort small then enlarge (2026-12-03)
 
 The owner approved starting-layout research. First idea: tools/multires.py (sort an evenly spread sample on a small image, enlarge it as a map, place the real pixels along a Hilbert curve through color space), measured again against the current best, annealing from unsorted at one radius, with equal total time. Screen at 512x512 radius 16 with factors 2, 4 and 8, two seeds, with and without annealing in the full size stage (annealing could destroy the layout it was given, so the temperature needs retuning). Then confirm at 4096x4096 radius 128, and judge by eye whether each color ends up in one place. Moving or merging whole patches comes after.
+
+Recipe for the best Cortex palette so far (11.23, 2026-12-03): `build/pixel-sorter` with `--kernel-radius` 12, 8, 4, 2, 1 in turn, each with `--max-attempted-swaps 100000`, the first on input/palette.png converted to npy and each later one on the previous output, with `--seed` 2300, 2301, 2302, 2303, 2304.
