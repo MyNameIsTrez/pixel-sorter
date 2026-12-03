@@ -73,6 +73,8 @@ My understanding from their reactions, not a specification. Correct it when they
 
 - Best 4096x4096 look so far (blind test 12): `-k 512 --cuda-lightness-weight 16 --cuda-mirror-borders --cuda-anneal-temperature 1e8 --cuda-anneal-half-life N/12 --max-attempted-swaps N`, N = 5,400 per pixel, from shuffled. N = 340 (about 9 s) looks as good to the owner (blind test 13). Hot annealing removes the curved edges, mirroring the straight lines.
 
+- Do not start steering composition (where areas end up) unless the owner asks: there are countless ways to compose the pixels, "which is why I'm hesitant to open that wormhole". The shuffle decides the layout.
+
 ## Judging a result by eye
 
 When the owner reports what they see, answer every observation separately: look at that spot in the image, then say whether you agree, partly agree or cannot see it, with a red circled copy. Recording their ranking alone is not an answer.
