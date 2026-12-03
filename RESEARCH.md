@@ -1024,3 +1024,5 @@ Since long waves are nearly free, start from a constructed arrangement instead o
 | 4096, 19.2e9 | 0.80, constant 0.3; 0.90 default (35 s) | **0.52** (35 s) |
 
 The judge's pixel check passes. It looks completely different: one gradient over the whole image with soft features, not many small waves (agent-workspaces/pixel-sorter-bench/proto/gradient_start.png). Not adopted: whether that look is wanted is the owner's call. It also shows that the blur score hardly constrains how large the structures are.
+
+Seeds 2 and 3 of the gradient start at 4096x4096: 9.6e9 attempts 0.81 and 0.81, 19.2e9 attempts 0.52 and 0.52. The shuffled start with constant 0.3 had 0.80 0.79 0.79 at 19.2e9.
