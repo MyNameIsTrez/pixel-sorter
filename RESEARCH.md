@@ -1358,3 +1358,18 @@ B is black starting in the centre
 ```
 
 Owner (blind): A (corner) looks uniformly a bit darker as a whole; in B (center) only a central disc, almost touching the edges, looks darker. No preference stated yet. Mean lightness is identical (same pixels). Mean lightness by quarter-width blocks (0..100 scale) explains the look: with the corner start it ramps from 31 at the top right to 90 at the bottom left, so the darkening covers the whole image; with the center start it is 42 in the middle four blocks and 82 in the corners. The sort kept the starting layout's large-scale lightness, so this compares two global gradients, not just where a black spot sits.
+
+## Does a patch count predict the owner's rankings? No (2026-12-03)
+
+The owner found B of blind test 6 to have fewer patches and asked for a count. Method: downscale to 256x256 (box), class each pixel as black (HSV value < 0.25), pale (saturation < 0.4) or by hue (upper bounds in degrees: red 15, orange 45, yellow 70, green 165, cyan 200, blue 255, purple 290, magenta 345, then red again), count 4-connected areas of at least 0.25% (or 1%) of the image. Test 6: A 72, B 56 (29 and 28 at 1%), blue 9 against 4.
+
+On earlier rankings (patches at 0.25% / 1%):
+
+| test | owner's order (counts) |
+| --- | --- |
+| 2 | enlarge (35/25) > gradient start (17/15) >> annealed (62/26) = single (67/24) |
+| 3 | lightness 4 (21/17) >= 2 (24/18) >> 1 (20/16) |
+| 4 | all tied (23 to 25 / 19 to 22) |
+| 5 | steps (25/19) = enlarge (25/22) >= gradient start (29/17) >> anneal (58/26) |
+
+It separates the very fragmented images (about 60 patches, always ranked last), but the gradient start has half the patches of the enlarge result that beat it "by far", and the "awful" image of test 3 has the fewest. So it is not added to looks_score. Counts for pale patches did not explain test 3 either (3 each). Guess: what matters there is how strongly a patch contrasts with its surroundings, which a count ignores. Limits: the hue bounds are arbitrary, and one image per case.
