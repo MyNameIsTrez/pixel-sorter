@@ -1079,3 +1079,9 @@ Result of the long runs (seed 1, judge --blur; wall times include other jobs on 
 | 330e9 (10 to 12 min) | **0.108** | 0.273 |
 
 The gradient start's advantage grows with time (1.5x, 1.8x, 2.5x), and neither curve has flattened. Branching worm-like detail appears on the gradient's color regions in the long run. The shuffled result keeps its many small patches.
+
+## Color spaces better than Oklab (2026-12-03, web search and a fetched summary)
+
+STRESS on the COMBVD color difference data, lower is better: Oklab 47.35, CIELAB 42.86, CAM16-UCS 33.47, CIEDE2000 29.2 (a formula, not a space with plain distances). Newer, both unreviewed preprints by single authors: Oklch+ 29.09 (arXiv 2606.05255: L' = L^0.73, C' = C^0.87 / (C^0.87 + 0.34^0.87), hue unchanged, Euclidean distance; its 2 parameter version L' = L^0.52, C' = C^0.72 reaches 29.99) and Helmlab 22.48 (arXiv 2602.23010, 72 parameters, trained on COMBVD). Oklab was fitted for hue, lightness and chroma predictions, not for difference sizes (bottosson.github.io/posts/oklab). The numbers were read through a model's summary of the pages.
+
+These datasets are about two large patches side by side, not fine spatial patterns. My own reading, untested: for this score the bigger errors are likely that blurring happens in Oklab (light mixes in linear RGB) and that lightness and color get the same blur width, although the eye resolves color much more coarsely (S-CIELAB, ColorVideoVDP model that). Cheap first experiments: the Oklch+ remap before sorting (only the stored values change), then separate blur widths for L and for a, b.
