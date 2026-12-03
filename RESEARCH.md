@@ -764,3 +764,18 @@ The same three images (10 s greedy, sorted in each space) scored with every rule
 | Oklab | 221 | 33.9 | 3.54 |
 
 Each wins under its own ruler, so scores cannot say which looks best; that is an aesthetic choice.
+
+## Literature: perceptual scores and dithering (2026-12-03)
+
+- **S-CIELAB** (Zhang and Wandell 1996) filters opponent color channels with sums of Gaussians before taking a CIELAB difference. Secondary source for the parameters: https://site.uottawa.ca/~edubois/mdsp/colsp/mdsp_web_colsp_sCIELAB_cont_dom.m (spreads in degrees of visual angle, `exp(-x^2/s^2)`; luminance weights 0.921, 0.105, -0.108 with spreads 0.0283, 0.133, 4.336; red-green 0.531, 0.330 with 0.0392, 0.494; blue-yellow 0.488, 0.371 with 0.0536, 0.386). It does not give the opponent matrix. Luminance keeps much finer detail than color, so color grain is hidden more readily than lightness grain.
+- **Direct binary search** halftoning (Analoui and Allebach 1992; color: Agar and Allebach 2005) lowers the energy of an eye-filtered error by toggling and swapping pixels. There is GPU work (Koge, Ito, Nakano 2014).
+- **FLIP** (NVIDIA 2020) is a newer filtered-opponent-space difference; its default viewing setup is a 0.7 m wide 4K screen seen from 0.7 m.
+- These compare against a target image, and we have none.
+
+**Our sorter is already an approximate direct binary search** (my derivation, not tested). The score is `sum |p * I|^2` with the filter `p = delta - box`. For any such filter, swapping pixels i and j with `d = I_j - I_i` changes it exactly by
+
+    2 d . (c[i] - c[j]) + 2 |d|^2 (a(0) - a(i - j))
+
+where `a` is the autocorrelation of p and `c = a * I`. The swap kernel's rule is this with `c` replaced by `I - average` and `a` by a delta. So another eye model only changes which convolution is recomputed each step.
+
+**What a score chooses.** The color set is fixed, so total power over spatial frequencies is fixed (Parseval, per channel), and `sum |p * I|^2` weighs each frequency by `|P(f)|^2`. Sorting moves color variation into the cheap frequencies. Wanting dithering means making very low and very high frequencies cheap and the middle ones expensive.
