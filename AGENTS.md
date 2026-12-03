@@ -94,5 +94,5 @@ Open the output image and ask what a better arrangement would look like, not onl
 
 ## Machine constraints
 
-- About 15 GB of RAM: exceeding it kills the whole desktop session. Run big jobs serially.
+- About 15 GB of RAM. Run big jobs serially. Since 2026-12-03 `earlyoom` kills a large process when memory and zram swap run low (before that the whole desktop session died). If a run dies, check `journalctl -u earlyoom`, and never hide a sorter's exit status behind a pipe: a killed run leaves its last periodic save, which looks like a result.
 - Put task directories under `~/agent-workspaces/`, scratch files in the session scratchpad.
