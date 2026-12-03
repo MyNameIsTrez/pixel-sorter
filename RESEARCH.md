@@ -1085,3 +1085,12 @@ The gradient start's advantage grows with time (1.5x, 1.8x, 2.5x), and neither c
 STRESS on the COMBVD color difference data, lower is better: Oklab 47.35, CIELAB 42.86, CAM16-UCS 33.47, CIEDE2000 29.2 (a formula, not a space with plain distances). Newer, both unreviewed preprints by single authors: Oklch+ 29.09 (arXiv 2606.05255: L' = L^0.73, C' = C^0.87 / (C^0.87 + 0.34^0.87), hue unchanged, Euclidean distance; its 2 parameter version L' = L^0.52, C' = C^0.72 reaches 29.99) and Helmlab 22.48 (arXiv 2602.23010, 72 parameters, trained on COMBVD). Oklab was fitted for hue, lightness and chroma predictions, not for difference sizes (bottosson.github.io/posts/oklab). The numbers were read through a model's summary of the pages.
 
 These datasets are about two large patches side by side, not fine spatial patterns. My own reading, untested: for this score the bigger errors are likely that blurring happens in Oklab (light mixes in linear RGB) and that lightness and color get the same blur width, although the eye resolves color much more coarsely (S-CIELAB, ColorVideoVDP model that). Cheap first experiments: the Oklch+ remap before sorting (only the stored values change), then separate blur widths for L and for a, b.
+
+Result (2,000 steps, light areas counted by eye, scores are the small test's own and not comparable with the judge's):
+
+| seed | 1 | 2 | 3 | 4 | 5 | 6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| mirrored: areas, score | 1, 4.44 | 2, 5.88 | 2, 5.13 | 3, 6.47 | 3, 5.11 | 3, 5.97 |
+| clipped: areas, score | 1, 5.93 | 2, 5.78 | 2, 6.42 | 3, 5.85 | 2, 6.95 | 2, 4.92 |
+
+Each seed gives nearly the same layout under both edge rules, and clipped edges still often end with several light areas. So mirroring is not the main cause here; a small effect (2.3 against 2.0 areas on average) is within noise. The layout seems decided by the early formation of patches (a guess). Limits: renormalized clipping also treats edge pixels specially, and this is a shrunk image with halved sigmas.
