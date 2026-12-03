@@ -981,3 +981,13 @@ With the coarse grid, 0.3 of the pairs a step stalls from a shuffled image (512x
 ## Blur sorter: camera frames (2026-12-03)
 
 320x180: creating a sorter costs 0.9 ms (cuFFT plans included) and a step about 20 us, so sorters needn't be reused between frames. get_blur_score on the CPU takes 5 to 9 ms, so the demo (`--blur`) refreshes it every 30th frame. Not tested with a camera. After about 10 ms of steps the blur result is still grainy (blur score 8 to 10), and the box sorter at radius 15 looks far smoother in the same time, although the blur score rates its broad blobs as badly as noise (32). Open: whether a blur score with narrower sigmas suits camera frames better; this needs the user's eye.
+
+## Blur sorter: state after the speedups (2026-12-03)
+
+1024x1024, 4.8e9 attempts: judge --blur 0.83, and the same look as the approved FFT prototype (which scored 0.91, partly because it wrapped around at the edges). No grid artifacts or banding seen.
+
+A 4096x4096 step late in a run is about 3.4 ms (29 ms before the coarse grid): swap kernel 49% (about 56 bytes a pair, latency bound), downsampling load 25% (reads the image once, DRAM bound), coarse FFTs and the rest 26%.
+
+Not done, with reasons:
+- Keeping the coarse block sums up to date with atomics in the swap kernel, instead of the load pass: guess from the counts that it costs more (about 2 million scattered atomics a step) than the 0.66 ms it saves.
+- A CPU blur sorter: it would need its own fast filter (FFT library or separable filters on the coarse grid, about 15 ms a recompute at 512x512 by operation count) and would be far behind the GPU. Waiting for a reason to want it.
