@@ -1030,3 +1030,15 @@ Seeds 2 and 3 of the gradient start at 4096x4096: 9.6e9 attempts 0.81 and 0.81, 
 ## Long runs, gradient against shuffled start (planned 2026-12-03)
 
 Longer than the usual 10 s on purpose: the owner asks whether the gradient start also ends lower after about 10 minutes. 4096x4096 all colors, seed 1, both starts, 77e9 attempts (about 2 minutes) and 330e9 (about 10 minutes). Shuffled start with --cuda-blur-fraction 0.3 (its best), gradient start with the default.
+
+## Gradient start on a photo (2026-12-03)
+
+input/elephant.png (512x331, 29,413 distinct colors), blur sorter, judge --blur, 32,000 attempts per pixel, seeds 1 and 2. Same init.py as above; "shuffled" is a numpy shuffle with seed 1.
+
+| start | start's own score | sorted, seed 1 | sorted, seed 2 |
+| --- | --- | --- | --- |
+| the photo itself | 65.0 | 3.33 | 3.33 |
+| shuffled | 53.5 | 2.20 | 2.32 |
+| gradient | 92.0 | 2.35 | 2.36 |
+
+The gradient start does not help here: it is within or above the shuffled seeds. The photo as its own start is clearly worst and barely moves after 600 attempts per pixel (3.42 to 3.33), so its large structures are stuck. Whether the gradient fails to help because the image is small or because the colors repeat is not tested.
