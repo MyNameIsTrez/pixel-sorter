@@ -1433,3 +1433,21 @@ B is final radius 512
 | Owner | 512 (faintly) | 768 |
 
 **The square is the border of the clipped windows.** An 8x8 block mean of Oklab lightness, contrast stretched 8 times, shows thin straight lines at distance r from all four edges: near 768 and 3328 in the 768 image, near 512 and 3584 in the 512 image. Closer to an edge than r the window is clipped and its size changes with position; farther in it is constant. The 768 square has half side 1280 (0.31 of the width), matching what the owner saw. That this kink in the window average is what makes the sorter draw a line is a guess: no run with another border rule has tested it. Next: compare against mirrored or wrapped borders, same seed and attempts.
+
+## Window borders: clipped, mirrored, wrapped (2026-12-03)
+
+Design: the radius 768 run of blind test 10 (both stages, same seeds and attempts), changing only how the CUDA sorter's windows treat the border. Code: commit 39f3310 (reverted right after), `BORDER` 1 mirrors and 2 wraps. The clipped build of it gives a byte-identical output to master on 512x512 at radius 96. Commands: `sorter big.npy fa.npy -k 512 --cuda-lightness-weight 16 --seed 100` for M = 540 x 4096^2 attempted swaps, then `-k 768 --seed 101` for 9M. All outputs pass the judge's pixel check. The mirrored and wrapped runs took 144 and 166 s.
+
+**The square is gone with both.** Mean absolute second difference of lightness (8x8 block means) across a row or column, relative to the median row or column, near 768 and 3328: clipped 2.0 and 1.6 (rows), 1.2 and 1.9 (columns); mirrored 0.9 to 1.3; wrapped 0.5 to 1.2. By eye the straight lines are gone too. So the square came from clipping the windows. The explanation that the kink in the window size is the mechanism fits, since both borders that keep the size constant remove it.
+
+looks_score (clipped box blur in all cases): mirrored 768 3.73, clipped 512 3.78, clipped 768 3.98, wrapped 768 4.78. Wrapping also forces opposite edges to match, which gives a busier layout.
+
+### Blind test 11
+
+Predictions before the owner answers. looks_score: mirrored 768, clipped 512 (1.5% apart, close to a tie), wrapped 768. Claude by eye (order given before reading the mapping): C, A, B.
+
+```
+A is f_512
+B is f768_b2
+C is f768_b1
+```
