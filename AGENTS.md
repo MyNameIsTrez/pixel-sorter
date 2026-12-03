@@ -72,6 +72,12 @@ My understanding from their reactions, not a specification. Correct it when they
 
 Open the output image and ask what a better arrangement would look like, not only what it scores. Repeated areas of one color, long borders or leftover structure from the input suggest the sorter is stuck. Test that by constructing the arrangement you expect to be better and scoring it. (The owner had to point out two white areas on the elephant; one area scored twice as well.)
 
+## Asking the owner to compare images
+
+- `tools/looks_score.py` is fitted to a handful of the owner's rankings of 4096x4096 results. Use it alone for clear differences. Ask the owner when results are close, look different in kind from anything they have ranked, or the choice changes what happens next. They welcome being asked.
+- Make the comparison blind: label the images with letters only, no scores or method names, and record the score's predicted ranking in RESEARCH.md and push it before showing them. Do not tell the owner the prediction before they answer. Their answer then also tests the score.
+- Call it a tie if they cannot tell the images apart, and record the answer next to the prediction.
+
 ## Invariants of the sorters
 
 - True unbiased stochastic sorting: no tiling or sectioning in the real algorithms.
