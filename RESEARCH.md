@@ -1345,3 +1345,5 @@ D is enlarge
 ```
 
 looks_score order: enlarge, steps, grad, anneal.
+
+Owner (blind): C worst (many dark blue patches); B better than A, which looks darker (large black spot in the middle, B's black is in the top right corner; maybe position matters after all, or B just blends it better, not sure); no strong preference between B and D.
