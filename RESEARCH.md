@@ -1203,3 +1203,11 @@ The owner wants a number that replaces asking them or reading images. Ranking to
 | small radius 16 | 4.47 | 18.06 | 115.64 | 353.64 | 0.108 | 4.97 |
 
 Box at 512 or 1024, spread and pieces all put 32 and 16 last, but put the steps above 64. **Candidate: box128 + 0.07 × box512** (any weight from 0.035 to 0.105 gives the whole ranking). One free parameter fitted to four images, so it is not validated: test it by predicting the ranking of new images before looking.
+
+First blind test of the candidate (prediction written before anyone looked at the new images; same settings, seed 1):
+
+```
+mrr_64 box128 4.246 box512 24.856 combined 5.986
+mrs_64,32,16 box128 4.092 box512 24.464 combined 5.804
+mrs_64,32 box128 4.137 box512 24.512 combined 5.853
+```
