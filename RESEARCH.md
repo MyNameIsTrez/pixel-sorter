@@ -779,3 +779,9 @@ Each wins under its own ruler, so scores cannot say which looks best; that is an
 where `a` is the autocorrelation of p and `c = a * I`. The swap kernel's rule is this with `c` replaced by `I - average` and `a` by a delta. So another eye model only changes which convolution is recomputed each step.
 
 **What a score chooses.** The color set is fixed, so total power over spatial frequencies is fixed (Parseval, per channel), and `sum |p * I|^2` weighs each frequency by `|P(f)|^2`. Sorting moves color variation into the cheap frequencies. Wanting dithering means making very low and very high frequencies cheap and the middle ones expensive.
+
+## Slower cooling in longer runs hurts (2026-12-03)
+
+Design: Oklab, 512x512, radius 16, T0 3e6. Attempts per pixel and half life per pixel, mean of seeds 1 and 2: 80k/4k 2.18, 160k/8k 2.26, 320k/16k 2.25, 480k/24k 2.32, and 480k/4k **2.01**. Records in `results/runs.jsonl`.
+
+Longer runs help only if the half life stays short, so the extra time is a near greedy tail. The 60 s annealed line in the README (2.4) used a stretched schedule. Why slow cooling hurts is not known; untested guess: it spends long at temperatures that coarsen the large layout badly.
