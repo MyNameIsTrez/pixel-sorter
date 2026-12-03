@@ -17,7 +17,7 @@ Find the fastest way to reach the lowest judge score. Huge images matter, and so
 - Keep working while there is a next step. Do not stop to report if you have no question: "Keep going, you didn't have any question for me so I don't know why you even stopped".
 - Commit and push finished work without asking: `git fetch`, `git rebase origin/master`, `git push`. Never force-push. A dirty tree blocks the rebase, so `git stash -u` first.
 - Commit messages end with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
-- Notify the owner only when you need them (a question, a comparison to look at, a result worth their time), not after every reply: `notify-send "pixel-sorter" "what you need"`.
+- Notify the owner only when you need them (a question, a comparison to look at, a result worth their time), not after every reply: `notify-send "pixel-sorter" "what you need"`. Also notify when you finish a stretch of work they left you to do alone ("keep going"), even with no question or comparison.
 - Never use em-dashes in code, comments, commits or docs.
 - Check CI after pushing code with `gh run watch <id>` (a `sleep` before `gh run list` is blocked).
 
