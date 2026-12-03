@@ -287,15 +287,19 @@ int main(int argc, char *argv[])
 	// Time kept free at the end of a frame for copying the pixels back and starting the next frame
 	const auto margin = std::chrono::microseconds(1500);
 
-	while (true)
+	// A camera frame downscaled and encoded, ready to be sorted. It is made while the frame before it is being sorted,
+	// which adds another frame of delay
+	struct PreparedFrame
 	{
-		const auto frame_start = Clock::now();
-
+		cv::Mat original;
+		std::vector<uint16_t> pixels;
+	};
+	const auto prepare = [&]() -> PreparedFrame
+	{
 		cv::Mat camera_frame;
 		if (!grabber.get_latest(camera_frame))
 		{
-			std::cerr << "Couldn't read a frame from the camera" << std::endl;
-			return EXIT_FAILURE;
+			return {};
 		}
 
 		cv::Mat small;
@@ -306,23 +310,38 @@ int main(int argc, char *argv[])
 		{
 			small = small.colRange(0, small.cols - 1).clone();
 		}
-		const int width = small.cols;
-		const int height = small.rows;
+		return {small, encode_lab(small)};
+	};
+	PreparedFrame next = prepare();
+
+	while (true)
+	{
+		const auto frame_start = Clock::now();
+
+		if (next.pixels.empty())
+		{
+			std::cerr << "Couldn't read a frame from the camera" << std::endl;
+			return EXIT_FAILURE;
+		}
+
+		const PreparedFrame current = std::move(next);
+		const int width = current.original.cols;
+		const int height = current.original.rows;
 
 		const int kernel_radius = std::min(options.kernel_radius, std::max(width, height) - 1);
 		const auto deadline = frame_start + std::chrono::duration_cast<Clock::duration>(frame_duration) - margin;
 		const uint32_t seed = random_device();
-		std::future<SortedFrame> sorting = std::async(std::launch::async, [&, small, width, height, kernel_radius, deadline, seed]
+		std::future<SortedFrame> sorting = std::async(std::launch::async, [&, current, width, height, kernel_radius, deadline, seed]
 													  {
 			const int pixel_count = width * height;
-			SortProblem problem{args, encode_lab(small), width, height, kernel_radius, pixel_count, pixel_count / 2, false};
+			SortProblem problem{args, current.pixels, width, height, kernel_radius, pixel_count, pixel_count / 2, false};
 
 			// The sorters print what they are doing, which would be every frame
 			std::streambuf *cout_buffer = std::cout.rdbuf(nullptr);
 			std::unique_ptr<Sorter> sorter = make_sorter(problem, seed);
 			std::cout.rdbuf(cout_buffer);
 
-			SortedFrame result{small, {}, kernel_radius};
+			SortedFrame result{current.original, {}, kernel_radius};
 			do
 			{
 				sorter->step();
@@ -364,6 +383,7 @@ int main(int argc, char *argv[])
 			}
 		}
 
+		next = prepare();
 		previous = sorting.get();
 
 		// Sleeping out the rest of the frame keeps the FPS consistent when the camera is faster than the budget

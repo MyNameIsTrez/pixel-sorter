@@ -1688,3 +1688,9 @@ At 60 FPS 365 steps are about 10.5e6 attempts, roughly 12.7 ms of the 16.7 at 83
 Owner, after trying it: "I don't feel that one frame of lag really".
 
 Where a 60 FPS frame goes (median, from frame start; `--scale 5`, 400 frames): sorting thread starts at 1.45 ms, picture encoded and sorter created at 3.3, stepping ends at 15.85, pixels back at 16.35, sorter freed at 16.7. So 12.5 ms of sorting, 36 us a step. Margin 1 / 1.5 / 2 ms, two alternating runs: 57.2, 58.0 / 58.4, 58.5 / 58.3, 58.4 FPS and 339, 342 / 336, 331 / 324, 320 steps. Now 1.5 ms. Not tried: preparing the next picture during the previous sort, which could save up to about 3 ms for more delay.
+
+## Preparing the next frame during the sort (2026-12-03)
+
+The owner allowed more delay: "the video already has easily 100+ ms of delay anyways". The next camera frame is now downscaled and encoded while the current one is sorted. `--scale 5 --frames 400`, two alternating runs, steps per frame old / new: at 60 FPS 325, 324 / 390, 388; at 30 FPS 790, 779 / 845, 842. FPS unchanged (about 58 and 29.7).
+
+The camera delivers 30 FPS at 640x480 (`v4l2-ctl --list-formats-ext`), so at `--fps 60` each camera picture is sorted about twice. Where the 100+ ms of delay the owner sees comes from was not measured.
