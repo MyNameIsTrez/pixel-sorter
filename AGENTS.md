@@ -6,7 +6,7 @@ Write lasting notes (rules, preferences, background) into this file, not into on
 
 ## Goal
 
-The project started because the Cortex Command community disliked how poorly `input/palette.png` (16x16, 255 colors) is sorted: it has runs of colors, but badly done, and looks very noisy. That small palette is a real use case, so judge results on it by eye too.
+The project started because the Cortex Command community disliked how poorly `input/palette.png` (16x16, 255 colors) is sorted: it has runs of colors, but badly done, and looks very noisy. That small palette is a real use case, so judge results on it by eye too. For the owner the sorted palette is a swatch to pick colors from when drawing art, so colors may go anywhere (nothing needs pinning, the magenta included). The game refers to colors by position, but the owner does not expect it to adopt a reordered palette.
 
 Find the fastest way to reach the lowest judge score. Huge images matter, and so do small ones: the user wants highly sorted camera frames at 60 FPS. Anything goes for a strategy, as long as `build/judge --reference input.npy output.npy` passes: it fails unless the output has the input's shape, alpha positions and pixels. The cheat sorters and `--cheat-tile-size` are baselines that support the hypothesis that global stochastic sorting wins, not real strategies.
 
