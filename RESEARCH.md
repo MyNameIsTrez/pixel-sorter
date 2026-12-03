@@ -1807,3 +1807,15 @@ At equal estimated time, on the Kodak parrots photo (`kodim23.png` from r0k.us/g
 The unbroken run scored 2.211, so restarting costs nothing. No ending was better by more than 0.5%. Slower cooling and reheating are worse because the budget ends before they have cooled. Quenching after one half life loses only 0.6%, so what annealing gains over greedy (about 3.4) is mostly decided early. The greedy tail still has to be long: from the 4,000 state, 30,000 greedy attempts per pixel give 2.465 and 76,000 give 2.22.
 
 Since greedy tails run well on 16 passes, the annealing schedule was also tried switching earlier than 6 half lives (80,000 per pixel, half life 4,000): after 3, 2 and 1 half lives scored the same 2.21, in 4.8, 4.5 and 4.3 s against 5.6 s; the same at a quarter of the length (1.2 s against 1.7 s, 2.89). The default stays at 6 half lives, because the 4096x4096 recipe (hotter, T0 1e8) already lost a little when switching after 4. The right threshold is probably a temperature rather than a count of half lives (not tested). For this 512x512 configuration, pass `--cuda-swap-schedule 0:1,30:1,1h:16`.
+
+## The foggy gradient start image against today's best (2026-12-04)
+
+The owner asked to compare the first image they called foggy (gradient start, blur sorter, 330e9 attempts, kept as agent-workspaces/pixel-sorter-bench/proto/long_gradient_full.png) with the best of today. Longer than usual on purpose: the same 330e9 attempts for `tools/multires.py --factor 4 --small-radius 64 --small-attempts 92000000000 --refine-attempts 238000000000` (260 s) and for the box sorter at radius 128 from shuffled (266 s), seed 1 each, 4096x4096 all colors. All pass the judge's pixel check. Lower is better.
+
+| image | box128 | box512 | blur | looks_score |
+| --- | --- | --- | --- | --- |
+| foggy (gradient start, blur sorter) | 5.05 | 51.3 | **0.108** | 8.73 |
+| multires, box sorter | **3.56** | **23.2** | 0.149 | **4.15** |
+| radius 128 only, box sorter | 3.87 | 157 | 0.119 | 12.7 |
+
+The best box128 of any saved 2 minute run was 3.86. By eye (Claude, not blind) the multires image is calmer than the foggy one, with less black and fewer worm shaped details, but has a row of repeated scallops along the top and grayish patches inside several areas. The radius 128 only image comes close to the foggy one on the blur score while repeating colors all over, so the blur score says little about large scale arrangement (as noted under "Gradient start"). Not tried: the gradient start with today's box sorter.
