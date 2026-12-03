@@ -1423,3 +1423,13 @@ Same input, seed and attempts as the 512 image of test 8. The sorter exited 0 af
 A is final radius 768
 B is final radius 512
 ```
+
+**Answer (2026-12-03):** A and B look nearly identical, but A looks weird because of a square outline centred on the image, reaching about 1/3 of the width from the middle. The owner added that B has the square too, less pronounced. So B (512) is preferred, as looks_score and Claude's order predicted.
+
+| | first | second |
+| --- | --- | --- |
+| looks_score | 512 | 768 |
+| Claude by eye | 512 | 768 |
+| Owner | 512 (faintly) | 768 |
+
+**The square is the border of the clipped windows.** An 8x8 block mean of Oklab lightness, contrast stretched 8 times, shows thin straight lines at distance r from all four edges: near 768 and 3328 in the 768 image, near 512 and 3584 in the 512 image. Closer to an edge than r the window is clipped and its size changes with position; farther in it is constant. The 768 square has half side 1280 (0.31 of the width), matching what the owner saw. That this kink in the window average is what makes the sorter draw a line is a guess: no run with another border rule has tested it. Next: compare against mirrored or wrapped borders, same seed and attempts.
