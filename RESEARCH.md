@@ -794,3 +794,14 @@ Design: on a 512x512 torus, lower `sum_f price(f) |I(f) - T(f)|^2` in Oklab by g
 - Target `input/elephant.png`: pricing every frequency alike (`1 0 0`) gives a recognizable but very speckled picture; the eye price (`0.02 1.5 0`) gives a much cleaner one. Colors stay wrong in both, because every color is used exactly once, so the average color is fixed.
 
 These are looks to choose between, not comparable scores.
+
+## Chizhov et al. 2022, "Perceptual error optimization for Monte Carlo rendering" (read 2026-12-03)
+
+https://arxiv.org/abs/2012.02344 (supplement section 3 is the useful part).
+
+- Their error is `||g * (Q - I)||^2`; the "horizontal" variant permutes pixels, as we do. They only swap neighbors, because of a rendering assumption that does not apply to us.
+- Their swap formula (supplement eq. 26 and 27, after Analoui and Allebach) matches the one derived above, which confirms it.
+- `C = autocorrelation(g) * error` can be updated after each accepted swap by adding `delta * C_gg` around both pixels (eq. 33), with correction terms for several swaps at once (eq. 34 to 50). That costs by accepted swaps times kernel size, not image size, so late in a run, when few swaps are accepted, it could beat recomputing.
+- A 3x3 binomial Gaussian performs on par with established halftoning eye models in their comparison. The Gaussian's width stands for viewing distance.
+- Color: they weigh each channel's error separately.
+- Edges: they discuss reflecting and wrapping boundaries.
