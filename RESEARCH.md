@@ -1057,3 +1057,7 @@ The owner saw two light areas in all three layouts and suggested one would score
 So the layouts from the earlier starts are local minima about twice as bad as the best found. A shorter border between light and dark is cheaper. The judge and the sorter mirror the image at its edges (no wrap-around).
 
 Next: a much longer run from the shuffled start to see whether the two areas ever merge, and the lightness start on 4096x4096.
+
+## Do mirrored edges cause two light areas? (planned 2026-12-03)
+
+The owner suspects patches at an edge merge with their own reflections instead of with each other. Test: a small exact version of the swap sorter in numpy (every blur term as dense 1D matrices), elephant shrunk to 256x166, blur sigmas halved (8 and 1.5), shuffled starts, 6 seeds, once with mirrored and once with clipped (renormalized) edges. Compare how many light areas each ends with and the scores.
