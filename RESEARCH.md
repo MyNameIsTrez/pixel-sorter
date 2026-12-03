@@ -1414,3 +1414,12 @@ B is final radius 1023
 ```
 
 **Test 9 is void** (found the same day): the radius 1023 run never finished. The kernel OOM killer killed it at 14:51:24 when the laptop ran out of memory, and the exit status was hidden by a pipe. The compared image was an earlier periodic save with an unknown number of attempts, so nothing about radius 1023 follows from it, including its looks_score and the "about 15 minutes".
+
+## Final radius 768 (2026-12-03)
+
+Same input, seed and attempts as the 512 image of test 8. The sorter exited 0 after 127 s (645 million attempted swaps per second) and passes the judge's pixel check. looks_score: 512 3.78, 768 3.98 (predicts 512, by 5%). Blind test 10, Claude's order by eye before reading the mapping: B, then A (A has more straight streaks).
+
+```
+A is final radius 768
+B is final radius 512
+```
