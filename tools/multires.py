@@ -70,6 +70,7 @@ def main():
     parser.add_argument("--small-attempts", type=int, default=50_000_000_000)
     parser.add_argument("--small-temperature", type=float, default=1.6e7)
     parser.add_argument("--refine-attempts", type=int, default=130_000_000_000)
+    parser.add_argument("--refine-temperature", type=float, default=0, help="Anneal the full size stage from this temperature (default: 0, greedy)")
     parser.add_argument("--seed", type=int, default=1)
     args = parser.parse_args()
 
@@ -107,7 +108,11 @@ def main():
         np.save(start_path, result.reshape(full.shape))
         print(f"Placed the pixels after {time.monotonic() - start:.0f} s", flush=True)
 
-        sort(args, start_path, args.output, args.kernel_radius, args.refine_attempts)
+        extra = ()
+        if args.refine_temperature:
+            extra = ("--cuda-anneal-temperature", str(args.refine_temperature),
+                     "--cuda-anneal-half-life", str(args.refine_attempts / 10))
+        sort(args, start_path, args.output, args.kernel_radius, args.refine_attempts, extra)
         print(f"Refined after {time.monotonic() - start:.0f} s", flush=True)
 
 

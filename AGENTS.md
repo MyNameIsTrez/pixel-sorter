@@ -60,6 +60,7 @@ Find the fastest way to reach the lowest judge score. Huge images matter, and so
 
 My understanding from their reactions, not a specification. Correct it when they say otherwise.
 
+- One taste at every scale (confirmed by the owner for the second half): neighbors should blend as smoothly as the colors allow. The foggy look needs millions of colors; a 16x16 palette cannot look foggy, so there it means clean, even ramps.
 - Large, calm, smoothly blending areas. The soft, foggy, dreamy 4096x4096 result of the gradient start delighted them.
 - Each color gathered in one place. Two separate areas of the same color look suboptimal to them, and so does a lone patch of an out of place color (a magenta patch inside blue).
 - For camera sized images: few patches (blur score with broad 16, eye 3, the default).
