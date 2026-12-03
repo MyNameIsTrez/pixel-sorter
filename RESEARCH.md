@@ -1112,3 +1112,7 @@ Correction after the owner compared the 512x512 pair: the Oklab result is clearl
 ## Cortex palette: radius 8, then radius 1 (2026-12-03)
 
 The owner disliked the two dark areas in the best radius 1 result. Refining the best radius 8 layout at radius 1 (3e6 attempts replaced by 100,000, best of 20 seeds) scores 14.27 at radius 1, better than the best of 20 shuffled radius 1 runs (15.18), and keeps one dark area. So radius 1 alone gets stuck here too, and a wide-radius layout is a good start. The magenta stays in the middle.
+
+## Does the starting shuffle or the swap order decide the layout? (planned 2026-12-03)
+
+The small exact sorter (256x166 elephant, mirrored edges, 2,000 steps), shuffles 1, 2, 3 crossed with swap orders 11, 12, 13. Compare final layouts by the correlation of their blurred lightness: same shuffle with other swaps, against same swaps with other shuffle.
