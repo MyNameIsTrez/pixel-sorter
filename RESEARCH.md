@@ -829,3 +829,27 @@ Same prototype settings. At s=0.5 the image had speckled patches between smooth 
 ## Measuring patch size (2026-12-03)
 
 Typical wave width = power / (power-weighted radial frequency) from the 2D FFT of the Oklab channels (mean removed), only waves wider than 16 px so grain is ignored. Prototype images, 1024x1024, 100k steps, one run each: s=0.5: 310 px (337 at 400k), 1: 396, 1.5: 449, 2: 543, 2.5: 542, 3: 596, 3.5: 569, 4: 632, 4.5: 605, 5: 575, 16: 430, 64: 225, 128: 229. Matches what the eye sees for 1 and 128; the peak is broad (2 to 5), not at 2 to 3, and differences inside it are probably noise (guess: only about two waves fit across the image, one seed). Cause unexplained.
+
+## Which prototype blur is best for a time budget (2026-12-03)
+
+512x512, `./spectral in out STEPS 0.05 BLUR 8`, STEPS 3000 / 10000 / 30000 / 100000 (about 0.4 / 0.9 / 2.7 / 8.7 s including start-up), two input shuffles. Wave width as above; grain = RMS of L after removing a sigma 4 blur. Means of the two:
+
+| blur | width at 0.4 / 0.9 / 2.7 / 8.7 s | grain at 0.4 / 0.9 / 2.7 / 8.7 s |
+| --- | --- | --- |
+| 0.5 | 110 / 129 / 159 / 168 | 16.3 / 14.6 / 8.9 / 4.4 |
+| 1 | 135 / 184 / 200 / 210 | 16.6 / 11.3 / 3.6 / 2.2 |
+| 2 | 223 / 255 / 254 / 251 | 5.0 / 3.2 / 2.2 / 1.5 |
+| 3 | 235 / 243 / 254 / 263 | 4.3 / 2.8 / 1.9 / 1.4 |
+| 5 | 220 / 231 / 234 / 235 | 3.9 / 2.6 / 1.8 / 1.2 |
+| 8 | 224 / 232 / 235 / 238 | 3.8 / 2.6 / 1.8 / 1.2 |
+| 12 | 193 / 205 / 211 / 216 | 3.8 / 2.6 / 1.8 / 1.2 |
+| 16 | 136 / 158 / 174 / 186 | 3.9 / 2.6 / 1.8 / 1.3 |
+
+Blur 2 to 8 is at or near the best on both numbers at every budget: in this prototype the best blur did NOT depend on the time budget. Narrow blurs are far slower. Wave width is nearly final within 1 s for blur 2 to 8 while grain keeps falling, so width alone cannot tell a short run from a long one.
+
+## Prior work on this approach (2026-12-03, a few searches, not exhaustive)
+
+- Domain size as 2*pi over the first moment of the structure factor is standard in phase separation physics (for example arXiv 1808.07698, cond-mat/0006319). Our wave width is the same idea, so the measure itself is not new.
+- Barthel et al. 2022/2023 (arXiv 2205.04255): Distance Preservation Quality, an eye-free quality measure for sorted grids validated with user studies; their sorters (LAS, FLAS) shrink a filter radius over the run. Read only partly (HTML, parts as a summary). Worth computing on our images.
+- Anytime algorithm configuration studies tune parameters per time budget (for example arXiv 2106.06304, 2403.06568).
+- Not found: using a patch size measure to pick the blur of a perceptual swap score for a time budget. Not finding it does not show it is new.
