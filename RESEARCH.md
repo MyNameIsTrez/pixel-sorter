@@ -1323,3 +1323,25 @@ D is W=16
 looks_score order: W=4 (9.83), W=8 (9.85), W=16 (10.51), W=32 (11.79).
 
 Owner (blind): all four look nearly identical, B (W=32) maybe slightly nicer, hard to say. So: a tie. looks_score put W=32 last by 20% over a barely visible difference, and Claude's order (16, 32, 8, 4) leaned the other way from the score. Weights 4 to 32 are about equal by eye, while 1 to 4 was a clear gain. **Use W=16 from here on in experiments**; the sorter's default stays 1 so old measurements stay comparable. looks_score overrates color smoothness against lightness smoothness at this end: do not use it to choose between lightness weights.
+
+## All methods at lightness weight 16 (2026-12-03)
+
+4096x4096, 5,400 attempts per pixel, seed 1:
+
+```
+enlarge L128 0.16 C128 6.94 L512 2.7 C512 26.9 looks 10.514
+steps L128 0.14 C128 8.26 L512 1.2 C512 34.7 looks 11.873
+grad L128 0.22 C128 6.97 L512 9.0 C512 33.5 looks 13.149
+anneal L128 0.85 C128 8.14 L512 66.9 C512 85.3 looks 37.926
+```
+
+Blind test 5. Claude's order by eye before reading the mapping: D, B, A, C (not fully blind: D's layout was recognizable from test 4).
+
+```
+A is grad
+B is steps
+C is anneal
+D is enlarge
+```
+
+looks_score order: enlarge, steps, grad, anneal.
