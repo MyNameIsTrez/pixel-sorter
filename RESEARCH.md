@@ -1131,3 +1131,20 @@ Ideas to try, each scored with judge --blur from equal attempts:
 2. Sort a small image of representative colors well, upscale, assign all colors to it (tools/multires.py did this for the box score).
 3. Search over starts automatically: a few parameters (axes, rotation, one or several folds), short runs, keep the best.
 4. Perturbation: move or merge whole patches, then let swaps repair.
+
+## Cortex palette: radius schedules (2026-12-03)
+
+The owner pointed out that "radius 8, then 1" was arbitrary. CPU box sorter on input/palette.png, each stage a fresh run on the previous output, last stage radius 1 with 1e5 attempts, 40 seeds, scored at radius 1 (best / median):
+
+| schedule | earlier stages 1e3 | 1e4 | 1e5 attempts each |
+| --- | --- | --- | --- |
+| 1 only | 17.68 / 20.06 | | |
+| 8,1 | 15.40 / 18.36 | 13.39 / 15.49 | 13.46 / 14.99 |
+| 6,1 | 14.58 / 17.88 | 13.30 / 15.24 | 12.32 / 13.72 |
+| 4,1 | 16.32 / 18.54 | 13.83 / 14.93 | 12.61 / 13.55 |
+| 3,1 | 16.04 / 18.62 | 14.11 / 15.33 | 12.31 / 13.47 |
+| 8,4,2,1 | 14.16 / 16.84 | 12.53 / 13.59 | 11.69 / 12.90 |
+| 8,7,...,1 | 13.40 / 15.31 | 12.19 / 13.23 | 11.86 / 12.71 |
+| 12,8,4,2,1 | 14.50 / 17.08 | 12.08 / 13.60 | **11.23 / 12.68** |
+
+More stages and longer earlier stages both help; the curve has not flattened. Not tried: annealing, a continuous radius, larger images.
