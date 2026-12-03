@@ -1042,3 +1042,18 @@ input/elephant.png (512x331, 29,413 distinct colors), blur sorter, judge --blur,
 | gradient | 92.0 | 2.35 | 2.36 |
 
 The gradient start does not help here: it is within or above the shuffled seeds. The photo as its own start is clearly worst and barely moves after 600 attempts per pixel (3.42 to 3.33), so its large structures are stuck. Whether the gradient fails to help because the image is small or because the colors repeat is not tested.
+
+## One light area on the elephant (2026-12-03)
+
+The owner saw two light areas in all three layouts and suggested one would score better. Confirmed. Same image, 32,000 attempts per pixel (23.6 s, with another GPU job running), seeds 1/2. Starts: all pixels sorted by lightness and laid out as columns (light band on the right), as rows (light band at the bottom), or by distance from the top left corner.
+
+| start | start's own score | sorted | layout |
+| --- | --- | --- | --- |
+| lightness columns | 2.56 | **1.06 / 1.15** | one light area, border along the short side |
+| lightness by corner distance | 3.83 | 1.19 / 1.20 | one light area |
+| lightness rows | 4.78 | 2.04 / 2.04 | one light area, border along the long side |
+| shuffled | 53.5 | 2.20 / 2.32 | two light areas |
+
+So the layouts from the earlier starts are local minima about twice as bad as the best found. A shorter border between light and dark is cheaper. The judge and the sorter mirror the image at its edges (no wrap-around).
+
+Next: a much longer run from the shuffled start to see whether the two areas ever merge, and the lightness start on 4096x4096.
