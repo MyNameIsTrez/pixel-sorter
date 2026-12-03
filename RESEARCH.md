@@ -1061,3 +1061,5 @@ Next: a much longer run from the shuffled start to see whether the two areas eve
 ## Do mirrored edges cause two light areas? (planned 2026-12-03)
 
 The owner suspects patches at an edge merge with their own reflections instead of with each other. Test: a small exact version of the swap sorter in numpy (every blur term as dense 1D matrices), elephant shrunk to 256x166, blur sigmas halved (8 and 1.5), shuffled starts, 6 seeds, once with mirrored and once with clipped (renormalized) edges. Compare how many light areas each ends with and the scores.
+
+Follow-up the owner raised: the numpy test is slow, and speeding it up is a research area of its own (GPU matrix products, convolutions that treat the borders separately instead of dense matrices, a downsampled wide blur).
