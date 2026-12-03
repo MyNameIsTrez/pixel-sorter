@@ -821,3 +821,7 @@ Oklab, 512x512, 80,000 attempts per pixel, seeds 1 / 2. T0 3e6 with half life 50
 ## Prototype with very wide blurs (2026-12-03)
 
 1024x1024, `0.05 s 16`, 100,000 steps (not converged: blur 1 to 2.5 lose another 16 to 21% of grain by 200,000). Grain RMS (L) 5.5 at s=0.5, 2.3 at 1, 1.5 at 3, 1.2 at 16, 64 and 128. s=64 and 128 give many small color patches, like the flat score, and look nearly identical to each other; s=16 is in between. Expected: once the eye blur is as wide as the 16 px high-pass, little is left that counts as visible, and the flat charge w dominates.
+
+## Speckled spots at blur 0.5, and convergence of the others (2026-12-03)
+
+Same prototype settings. At s=0.5 the image had speckled patches between smooth areas at 100k steps; at 400k most are gone and grain RMS (L) fell from 5.5 to 2.2, so they were mainly unfinished sorting (faint patches remain). All of s=1 to 5 lost 12 to 21% of grain from 100k to 200k steps: none had converged at 100k, and 200k is unverified.
