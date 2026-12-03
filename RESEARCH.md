@@ -853,3 +853,16 @@ Blur 2 to 8 is at or near the best on both numbers at every budget: in this prot
 - Barthel et al. 2022/2023 (arXiv 2205.04255): Distance Preservation Quality, an eye-free quality measure for sorted grids validated with user studies; their sorters (LAS, FLAS) shrink a filter radius over the run. Read only partly (HTML, parts as a summary). Worth computing on our images.
 - Anytime algorithm configuration studies tune parameters per time budget (for example arXiv 2106.06304, 2403.06568).
 - Not found: using a patch size measure to pick the blur of a perceptual swap score for a time budget. Not finding it does not show it is new.
+
+## Distance Preservation Quality on the prototype images (2026-12-03)
+
+DPQ_p (Barthel et al., eq. 12, mean-in-tie variant, higher is better), estimated from random query pixels (200 at 512, 60 at 1024; sampling spread not measured), wrapped 2D distance, Oklab. Code: tools/dpq_prototype.py in commit 8bf6066.
+
+| image | DPQ_2 | DPQ_16 |
+| --- | --- | --- |
+| shuffled | 0.000 | 0.005 |
+| 512 blur 3, 0.4 s / 9 s | 0.343 / 0.433 | 0.701 / 0.875 |
+| 1024 blur 0.5, 100k / 400k | 0.229 / 0.284 | 0.609 / 0.792 |
+| 1024 blur 1 / 3 / 16 / 64 / 128 | 0.355 / 0.540 / 0.387 / 0.211 / 0.215 | 0.805 / 0.885 / 0.879 / 0.795 / 0.800 |
+
+Both agree with every preference the user has stated about these images (9 s over 0.4 s, 400k over 100k, 3 over 64 and 128). DPQ_2 separates them more. The paper validated p=16; preferring p=2 here is chosen after seeing the numbers. Open check: both rank blur 16 above blur 1.
