@@ -971,3 +971,13 @@ At 4096x4096, COARSE 4 with 19.2e9 attempts: **0.97 in 44 s**. COARSE is 4. No g
 ## Blur sorter: swap fraction with the coarse grid (2026-12-03)
 
 512x512, seeds 1/2/3, means at 8,000 and 32,000 steps: 0.3 constant 1.44 / 1.21, 0.2 constant 1.72 / 1.41, 0.3 to 0.1 1.70 / 1.31, 0.5 to 0.2 1.85 / 1.29, 0.5 to 0.1 (previous default) 1.78 / 1.24, 1 to 0.1 1.94 / 1.31, 0.5 to 0.05 2.19 / 1.42, 0.5 to 0.02 2.78 / 1.54. 4096x4096 with 0.3 constant: 1.26 in 19 s and 0.80 in 36 s (previous default: 1.47 in 22 s, 0.97 in 44 s). The default is now 0.3 constant, so the result no longer depends on knowing the run length.
+
+## Blur sorter: gentle start (2026-12-03)
+
+With the coarse grid, 0.3 of the pairs a step stalls from a shuffled image (512x512 after 500 steps: 29.6, against 6.5 at 0.2), and 0.4 or more never converges. Guess: simultaneous swaps overshoot, like a Jacobi iteration with too long a step. 0.15 for the first 500 steps and then 0.3 is as good or better than every constant fraction at 2,000 steps and more at 320x180 and 512x512 (512 at 2,000 steps: 2.27 against 3.25). It is the default, and no longer depends on --max-attempted-swaps.
+
+4096x4096 is different on long runs (seed 1; 0.15 then 0.3 against 0.3 constant): 500 steps 7.2 / 29.0, 1,500 steps 2.35 / 3.40, 3,500 steps 1.36 / 1.35, 19.2e9 attempts (seeds 1/2/3) 0.90 0.92 0.93 / **0.80 0.79 0.79**. Why the churning start ends lower is unexplained (guess: a better large-scale layout). `--cuda-blur-fraction 0.3` gives the constant schedule.
+
+## Blur sorter: camera frames (2026-12-03)
+
+320x180: creating a sorter costs 0.9 ms (cuFFT plans included) and a step about 20 us, so sorters needn't be reused between frames. get_blur_score on the CPU takes 5 to 9 ms, so the demo (`--blur`) refreshes it every 30th frame. Not tested with a camera. After about 10 ms of steps the blur result is still grainy (blur score 8 to 10), and the box sorter at radius 15 looks far smoother in the same time, although the blur score rates its broad blobs as badly as noise (32). Open: whether a blur score with narrower sigmas suits camera frames better; this needs the user's eye.

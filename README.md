@@ -37,6 +37,18 @@ build/judge --kernel-radius 5 --reference heart.npy sorted.npy
 
 `--reference` makes it fail unless the output has exactly the pixels of the input. Any strategy that passes this check is allowed. Scores are only comparable between runs on the same input with the same radius.
 
+## The blur score
+
+The square neighborhood isn't the only way to say "sorted". `build/pixel-sorter-cuda --cuda-blur` instead lowers a score made of Gaussian blurs, which rewards images that look smooth from slightly further away and doesn't care about broad gradients. `build/judge --blur` measures it, and `--kernel-radius` plays no part. It needs an image of at least 64x64.
+
+```bash
+build/pixel-convert --colors 512 512 c512.npy
+build/pixel-sorter-cuda c512.npy sorted.npy --cuda-blur
+build/judge --blur --reference c512.npy sorted.npy
+```
+
+For images of millions of pixels that you let run until they stop improving, also pass `--cuda-blur-fraction 0.3`: it starts slower, but ends lower.
+
 ## Performance
 
 <p align="center"><img src="media/progress.svg" alt="Judge score over time for the CPU sorter, the greedy CUDA sorter and the annealed CUDA sorter" width="640"></p>
@@ -78,7 +90,7 @@ Experiments, measurements and negative results are written up in [RESEARCH.md](R
 build/pixel-sorter-demo --fps 30
 ```
 
-Sorts your camera image live, next to the original, with the score and FPS on top. Every frame gets 1000 / FPS milliseconds, so a faster sorter produces a more sorted image. `--cpu` uses the CPU sorter, `--width`, `--height` and `--kernel-radius` change the image size and the sorting, and `--frames N` quits after N frames and prints the averages.
+Sorts your camera image live, next to the original, with the score and FPS on top. Every frame gets 1000 / FPS milliseconds, so a faster sorter produces a more sorted image. `--blur` sorts for the blur score on the GPU (the score on screen then refreshes every 30th frame, and a camera-sized image looks grainier than with the default in the same time), `--cpu` uses the CPU sorter, `--width`, `--height` and `--kernel-radius` change the image size and the sorting, and `--frames N` quits after N frames and prints the averages.
 
 ## Color spaces
 

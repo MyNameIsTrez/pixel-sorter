@@ -37,16 +37,18 @@ struct DemoOptions
 	int kernel_radius = 15;
 	int window_scale = 3;
 	bool use_cpu = false;
+	bool blur = false;
 	int frames = 0;
 };
 
 static void print_usage(const char *program_name)
 {
-	std::cerr << "Usage: " << program_name << " [--fps N] [--width W] [--height H] [--camera INDEX] [--kernel-radius R] [--scale S] [--cpu] [--frames N]\n\n"
+	std::cerr << "Usage: " << program_name << " [--fps N] [--width W] [--height H] [--camera INDEX] [--kernel-radius R] [--scale S] [--blur] [--cpu] [--frames N]\n\n"
 			  << "  --fps N              Frames per second to show, which gives every frame 1000 / N milliseconds of sorting (default: 30)\n"
 			  << "  --width W, --height H  The camera image is downscaled to this size before sorting (default: 320x180)\n"
 			  << "  --camera INDEX       Which camera to use (default: 0)\n"
 			  << "  --kernel-radius R    The sorter's kernel radius (default: 15)\n"
+			  << "  --blur               Sort for the blur score instead (CUDA only, needs an image of at least 64x64, and ignores --kernel-radius)\n"
 			  << "  --scale S            How many times bigger the window is than the image (default: 3)\n"
 			  << "  --frames N           Quit after N frames and print the average FPS, steps per frame and score (default: 0, which runs until you quit)\n"
 			  << "  --cpu                Sort on the CPU, even when this was built with CUDA\n\n"
@@ -89,6 +91,10 @@ static DemoOptions parse_options(int argc, char *argv[])
 		else if (arg == "--frames" && has_value)
 		{
 			options.frames = std::stoi(argv[++i]);
+		}
+		else if (arg == "--blur")
+		{
+			options.blur = true;
 		}
 		else if (arg == "--cpu")
 		{
@@ -230,11 +236,21 @@ int main(int argc, char *argv[])
 	}
 #endif
 
+	if (options.blur && std::string(backend_name) != "CUDA")
+	{
+		std::cerr << "--blur needs the CUDA sorter" << std::endl;
+		return EXIT_FAILURE;
+	}
+
 	CameraGrabber grabber(camera);
 
 	// The sorters read their settings from the command line arguments, which this fakes
 	const std::string radius = std::to_string(options.kernel_radius);
 	std::vector<char *> fake_argv = {const_cast<char *>("demo"), const_cast<char *>("--kernel-radius"), const_cast<char *>(radius.c_str()), const_cast<char *>("input"), const_cast<char *>("output")};
+	if (options.blur)
+	{
+		fake_argv.insert(fake_argv.begin() + 1, const_cast<char *>("--cuda-blur"));
+	}
 	const Args args(static_cast<int>(fake_argv.size()), fake_argv.data());
 
 	std::random_device random_device;
@@ -249,6 +265,9 @@ int main(int argc, char *argv[])
 	int frames_shown = 0;
 	uint64_t total_steps = 0;
 	double total_score = 0;
+	double score = 0;
+	uint64_t frame_number = 0;
+	int scored_frames = 0;
 
 	while (true)
 	{
@@ -293,7 +312,14 @@ int main(int argc, char *argv[])
 		const std::vector<uint16_t> &sorted_pixels = sorter->get_pixels();
 		const auto after_sort_start = Clock::now();
 
-		const double score = get_score(sorted_pixels, width, height, kernel_radius);
+		// The blur score takes several milliseconds, so it isn't computed every frame
+		if (!options.blur || frame_number % 30 == 0)
+		{
+			score = options.blur ? get_blur_score(sorted_pixels, width, height) : get_score(sorted_pixels, width, height, kernel_radius);
+			total_score += score;
+			scored_frames++;
+		}
+		frame_number++;
 		cv::Mat sorted = decode_lab(sorted_pixels, width, height);
 
 		// The original on the left, and the sorted image on the right
@@ -329,11 +355,10 @@ int main(int argc, char *argv[])
 			demo_start = now;
 		}
 		total_steps += steps;
-		total_score += score;
 		if (options.frames > 0 && frames_shown >= options.frames)
 		{
 			const double total_seconds = std::chrono::duration<double>(now - demo_start).count();
-			std::printf("%s: %d frames, %.1f FPS, %.1f steps per frame, average score %.1f\n", backend_name, frames_shown, (frames_shown - 1) / total_seconds, static_cast<double>(total_steps) / frames_shown, total_score / frames_shown);
+			std::printf("%s: %d frames, %.1f FPS, %.1f steps per frame, average score %.1f\n", backend_name, frames_shown, (frames_shown - 1) / total_seconds, static_cast<double>(total_steps) / frames_shown, total_score / scored_frames);
 			break;
 		}
 	}

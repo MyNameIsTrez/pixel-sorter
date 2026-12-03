@@ -7,7 +7,7 @@
 // Every step computes K I, and then tries to swap a random fraction of the pixels in
 // disjoint pairs against it. K is 0.05 plus a part that only passes broad detail, which is computed with FFTs of the image
 // averaged over small blocks, with mirrored borders. The swaps of one step don't see each other, so the fraction has to be small for the
-// score to go down, and shrinking it as the image gets better helps.
+// score to go down, most of all at the start.
 
 #include "convert/lab_codec.h"
 #include "cuda/blur_sorter.h"
@@ -25,6 +25,9 @@ static const float UNIT = static_cast<float>(1.0 / lab_codec::STORED_PER_SCORE_U
 
 // The smooth part of K I is computed on a grid this many times smaller in both directions
 static constexpr int COARSE = 4;
+
+// How many steps use --cuda-blur-fraction before --cuda-blur-fraction-end takes over
+static constexpr int EARLY_STEPS = 500;
 
 __device__ __forceinline__ int mirror(int i, int size)
 {
@@ -264,7 +267,6 @@ public:
 		  anneal_half_life(problem.args.cuda_anneal_half_life),
 		  fraction_start(problem.args.cuda_blur_fraction),
 		  fraction_end(problem.args.cuda_blur_fraction_end),
-		  max_attempted_swaps(problem.args.max_attempted_swaps),
 		  host_pixels(std::move(problem.pixels)),
 		  width(problem.width),
 		  height(problem.height),
@@ -346,12 +348,8 @@ public:
 	{
 		filter();
 
-		double fraction = fraction_end;
-		if (max_attempted_swaps > 0)
-		{
-			const double progress = std::min(1.0, static_cast<double>(attempted_swaps) / max_attempted_swaps);
-			fraction = fraction_start * std::pow(fraction_end / fraction_start, progress);
-		}
+		// From a shuffled image, larger fractions overshoot and barely make progress for thousands of steps
+		const double fraction = step_number++ < EARLY_STEPS ? fraction_start : fraction_end;
 		const int pair_count = std::max(1, static_cast<int>(fraction * (count / 2)));
 
 		Permutation perm;
@@ -420,7 +418,6 @@ private:
 	double anneal_half_life;
 	double fraction_start;
 	double fraction_end;
-	uint64_t max_attempted_swaps;
 	std::vector<uint16_t> host_pixels;
 	int width;
 	int height;
@@ -435,6 +432,7 @@ private:
 	cufftHandle forward = 0;
 	cufftHandle backward = 0;
 	int unread_steps = 0;
+	int step_number = 0;
 
 	float *d_response = nullptr;
 	cufftComplex *d_spectra = nullptr;
