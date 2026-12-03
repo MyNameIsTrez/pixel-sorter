@@ -934,3 +934,7 @@ Full size regeneration (2026-12-03): that background is `3440x1440_..._frame199_
 | 1 | 1 | 43.2 |
 
 Trying 40% or more of the pairs at once until the end never converges. Guess: simultaneous swaps are judged against the same filtered image, so together they overshoot. The rows near the best differ by about the seed spread. The temperature and the pairing are not tuned yet, and the schedule is not yet checked on large images.
+
+## Blur sorter: annealing (2026-12-03)
+
+512x512, 598,576,998 attempts, fraction 0.5 to 0.1, seeds 1/2. Greedy: 1.30 / 1.17. Starting temperatures 0.1 to 100 with 10 halvings and 1 to 1000 with 20 halvings: all between 1.27 and 1.60, none better than greedy beyond the seed spread. Greedy stays the default.
