@@ -866,3 +866,7 @@ DPQ_p (Barthel et al., eq. 12, mean-in-tie variant, higher is better), estimated
 | 1024 blur 1 / 3 / 16 / 64 / 128 | 0.355 / 0.540 / 0.387 / 0.211 / 0.215 | 0.805 / 0.885 / 0.879 / 0.795 / 0.800 |
 
 Both agree with every preference the user has stated about these images (9 s over 0.4 s, 400k over 100k, 3 over 64 and 128). DPQ_2 separates them more. The paper validated p=16; preferring p=2 here is chosen after seeing the numbers. Open check: both rank blur 16 above blur 1.
+
+## DPQ fails the blur 1 against blur 16 check (2026-12-03)
+
+The user prefers blur_1 over blur_16 (1024, 100k steps) because blur_16 has banding. DPQ_2 (0.355 vs 0.387), DPQ_16 (0.805 vs 0.879), wave width (396 vs 430 px) and grain RMS (2.3 vs 1.2) all say the opposite. None of them sees banding, so there is no single eye-free score yet.
