@@ -1094,3 +1094,7 @@ Result (2,000 steps, light areas counted by eye, scores are the small test's own
 | clipped: areas, score | 1, 5.93 | 2, 5.78 | 2, 6.42 | 3, 5.85 | 2, 6.95 | 2, 4.92 |
 
 Each seed gives nearly the same layout under both edge rules, and clipped edges still often end with several light areas. So mirroring is not the main cause here; a small effect (2.3 against 2.0 areas on average) is within noise. The layout seems decided by the early formation of patches (a guess). Limits: renormalized clipping also treats edge pixels specially, and this is a shrunk image with halved sigmas.
+
+## Lightness start on 4096x4096 (2026-12-03)
+
+Columns by lightness, each column sorted by a. Seed 1, all colors: the start scores 4.50; sorted 0.517 at 19.2e9 attempts and 0.231 at 77e9, level with the a/b gradient start (0.524 and 0.226) although that one starts at 10.0. So the start's own score does not predict the result. By eye it is worse for the owner's taste: color bands repeat.
