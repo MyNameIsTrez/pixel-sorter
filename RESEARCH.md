@@ -1686,3 +1686,5 @@ The owner suggested a frame or two of latency so GPU work can queue up, guessing
 At 60 FPS 365 steps are about 10.5e6 attempts, roughly 12.7 ms of the 16.7 at 830e6 attempts/s; where the rest goes was not measured. A second frame of delay was not tried.
 
 Owner, after trying it: "I don't feel that one frame of lag really".
+
+Where a 60 FPS frame goes (median, from frame start; `--scale 5`, 400 frames): sorting thread starts at 1.45 ms, picture encoded and sorter created at 3.3, stepping ends at 15.85, pixels back at 16.35, sorter freed at 16.7. So 12.5 ms of sorting, 36 us a step. Margin 1 / 1.5 / 2 ms, two alternating runs: 57.2, 58.0 / 58.4, 58.5 / 58.3, 58.4 FPS and 339, 342 / 336, 331 / 324, 320 steps. Now 1.5 ms. Not tried: preparing the next picture during the previous sort, which could save up to about 3 ms for more delay.

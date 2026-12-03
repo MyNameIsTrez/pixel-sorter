@@ -285,7 +285,7 @@ int main(int argc, char *argv[])
 	};
 	SortedFrame previous;
 	// Time kept free at the end of a frame for copying the pixels back and starting the next frame
-	const auto margin = std::chrono::milliseconds(1);
+	const auto margin = std::chrono::microseconds(1500);
 
 	while (true)
 	{
