@@ -1266,3 +1266,5 @@ The fraction matters far more than the factor, with the optimum near 1/8. A shri
 | blue-yellow | 0.092 (0.568), 0.645 (0.432) |
 
 So color is blurred much more widely than luminance, and luminance has a negative wide lobe that discounts very broad variation (the code truncates the filters to 1 degree). It computes the difference between two images; no statement about very low frequencies was found in the files read. Using it needs an assumed viewing distance (pixels per degree).
+
+For the owner's screens, assume about 50 pixels per degree on the 3440x1440 ultrawide and 67 on the 2560x1600 laptop screen (from rough viewing distances, 2026-12-03). S-CIELAB's widths are then about 2 to 11 screen pixels for luminance and up to 41 for color on the ultrawide.
