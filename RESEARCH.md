@@ -1792,3 +1792,18 @@ At equal estimated time, on the Kodak parrots photo (`kodim23.png` from r0k.us/g
 ## Swap schedule while annealing (2026-12-03)
 
 512x512, radius 16, T0 3e6; half lives of 4,000, 1,000 and 250 per pixel with 80,000, 20,000 and 5,000 attempts per pixel, 4 seeds. The fresh start did nothing or hurt (4% at 20,000). 4 passes throughout were 3 to 8% worse. Switching to 4 or 16 passes after 6, 8, 10 or 12 half lives gave the same scores to three digits: by then swaps are rare, so the totals hardly change between passes. Time at 80k/4k: 10.8 s to 6.0 s (6 half lives), same score 2.11. The 4096 recipe (T0 1e8, half life N/12, 340 per pixel, radius 512): 58.19 in 10.3 s to 57.83 in 8.3 s; switching after 4 half lives 58.45 in 7.6 s, and an earlier trial at 100 per pixel (3.5 half lives, still hot) 59.3. Default for annealing: `0:1,30:1,6h:16`.
+
+### Endings of an annealed run, from savestates (2026-12-04)
+
+512x512, radius 16, T0 3e6, half life 4,000 per pixel, 80,000 per pixel, 4 seeds. A run was stopped at 4,000, 8,000, 12,000 or 20,000 per pixel and resumed from the saved image (`--cuda-swap-schedule 1`, same total attempts, unchanged branch restarted too) with another half life, a 4 times reheat, or greedy.
+
+| Branch at (per pixel) | unchanged | 2x faster | 2x slower | 4x slower | reheat 4x | greedy |
+|---|---|---|---|---|---|---|
+| 4,000 | 2.207 | 2.196 | 2.294 | 2.963 | 2.599 | 2.220 |
+| 8,000 | 2.207 | 2.214 | 2.247 | 2.609 | 2.376 | 2.229 |
+| 12,000 | 2.208 | 2.210 | 2.233 | 2.428 | 2.270 | 2.219 |
+| 20,000 | 2.212 | 2.211 | 2.220 | 2.270 | 2.223 | 2.211 |
+
+The unbroken run scored 2.211, so restarting costs nothing. No ending was better by more than 0.5%. Slower cooling and reheating are worse because the budget ends before they have cooled. Quenching after one half life loses only 0.6%, so what annealing gains over greedy (about 3.4) is mostly decided early. The greedy tail still has to be long: from the 4,000 state, 30,000 greedy attempts per pixel give 2.465 and 76,000 give 2.22.
+
+Since greedy tails run well on 16 passes, the annealing schedule was also tried switching earlier than 6 half lives (80,000 per pixel, half life 4,000): after 3, 2 and 1 half lives scored the same 2.21, in 4.8, 4.5 and 4.3 s against 5.6 s; the same at a quarter of the length (1.2 s against 1.7 s, 2.89). The default stays at 6 half lives, because the 4096x4096 recipe (hotter, T0 1e8) already lost a little when switching after 4. The right threshold is probably a temperature rather than a count of half lives (not tested). For this 512x512 configuration, pass `--cuda-swap-schedule 0:1,30:1,1h:16`.
