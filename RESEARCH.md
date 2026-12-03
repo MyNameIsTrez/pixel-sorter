@@ -952,3 +952,18 @@ All colors, seed 1, 5,700 steps (9.6e9 attempts at fraction 0.5 to 0.1; 1.6e9 at
 Tried and dropped: packing each pixel with its K I (as half floats) in a 16-byte record before the swap pass. The swap kernel at a high fraction went from 13.7 to 5.0 ms (it reads 2 random 32-byte sectors a pair instead of 8), but the pack pass costs 2.7 ms, and later steps have far fewer pairs: 164 s against 166 s. Beware of profiling only early steps.
 
 Next: K I = 0.05 I + a smooth field (everything else in K is blurred by G_3 sqrt(2) or G_16), so compute that field on a 4x downsampled grid and interpolate it in the swap kernel.
+
+## Blur sorter: coarse grid (2026-12-03)
+
+K I = 0.05 I + a smooth field. The field is computed on a grid COARSE times smaller (block averages, FFT, response divided by the averaging and linear interpolation transfers), and the swap kernel interpolates it bilinearly. The 0.05 I part of c_i - c_j is -0.05 d, so it costs no memory reads.
+
+Seed 1/2 means at 512x512, seed 1 at 4096x4096, schedule 0.5 to 0.1:
+
+| COARSE | 512, 0.6e9 attempts | 512, 1.2e9 | 512, 2.4e9 | 4096, 9.6e9 |
+| --- | --- | --- | --- | --- |
+| 1 (before) | 1.37, 4.1 s | | | 1.43, 164 s |
+| 2 | 1.48, 1.6 s | 1.32, 3.0 s | 1.35, 6.2 s | 1.44, 61 s |
+| 3 | 1.44, 1.1 s | 1.33, 1.9 s | 1.23, 3.7 s | 1.45, 34 s |
+| **4** | 1.63, 1.0 s | 1.34, 1.6 s | 1.36, 3.1 s | 1.47, 22 s |
+
+At 4096x4096, COARSE 4 with 19.2e9 attempts: **0.97 in 44 s**. COARSE is 4. No grid artifacts visible in a 4x enlarged crop. A coarser grid than 4 would alias G_3 sqrt(2).

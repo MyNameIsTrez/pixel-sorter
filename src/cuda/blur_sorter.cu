@@ -4,8 +4,9 @@
 //
 //     2 d . ((K I)_i - (K I)_j) + |d|^2 (K_ii + K_jj - 2 K_ij)
 //
-// Every step computes K I with FFTs of the image with mirrored borders at least as wide as K, and then tries to swap a random fraction of the pixels in
-// disjoint pairs against it. The swaps of one step don't see each other, so the fraction has to be small for the
+// Every step computes K I, and then tries to swap a random fraction of the pixels in
+// disjoint pairs against it. K is 0.05 plus a part that only passes broad detail, which is computed with FFTs of the image
+// averaged over small blocks, with mirrored borders. The swaps of one step don't see each other, so the fraction has to be small for the
 // score to go down, and shrinking it as the image gets better helps.
 
 #include "convert/lab_codec.h"
@@ -21,6 +22,9 @@
 
 static const int BLOCK_SIZE = 256;
 static const float UNIT = static_cast<float>(1.0 / lab_codec::STORED_PER_SCORE_UNIT);
+
+// The smooth part of K I is computed on a grid this many times smaller in both directions
+static constexpr int COARSE = 4;
 
 __device__ __forceinline__ int mirror(int i, int size)
 {
@@ -39,7 +43,7 @@ __device__ __forceinline__ int mirror(int i, int size)
 		}                                                                                       \
 	} while (0)
 
-// Copies the image into three planes of padded_width x padded_height, mirroring it into the padding
+// Averages COARSE x COARSE blocks of the image, with its borders mirrored into the padding, into three planes
 __global__ void load_pass(const ushort4 *pixels, float *planes, int width, int height, int pad, int padded_width, int padded_height)
 {
 	const int x = blockIdx.x * blockDim.x + threadIdx.x;
@@ -49,15 +53,56 @@ __global__ void load_pass(const ushort4 *pixels, float *planes, int width, int h
 		return;
 	}
 
-	// The part of the padding past 2 * pad only rounds the size up for the FFT, and any value will do there
-	const int image_x = min(max(mirror(x - pad, width), 0), width - 1);
-	const int image_y = min(max(mirror(y - pad, height), 0), height - 1);
-	const ushort4 p = pixels[static_cast<size_t>(image_y) * width + image_x];
+	float3 total = make_float3(0, 0, 0);
+	for (int v = 0; v < COARSE; v++)
+	{
+		for (int u = 0; u < COARSE; u++)
+		{
+			// The part of the padding past 2 * pad only rounds the size up for the FFT, and any value will do there
+			const int image_x = min(max(mirror(x * COARSE + u - pad, width), 0), width - 1);
+			const int image_y = min(max(mirror(y * COARSE + v - pad, height), 0), height - 1);
+			const ushort4 p = pixels[static_cast<size_t>(image_y) * width + image_x];
+			total.x += p.x;
+			total.y += p.y;
+			total.z += p.z;
+		}
+	}
 	const size_t i = static_cast<size_t>(y) * padded_width + x;
 	const size_t plane = static_cast<size_t>(padded_width) * padded_height;
-	planes[i] = p.x * UNIT;
-	planes[i + plane] = p.y * UNIT;
-	planes[i + 2 * plane] = p.z * UNIT;
+	const float scale = UNIT / (COARSE * COARSE);
+	planes[i] = total.x * scale;
+	planes[i + plane] = total.y * scale;
+	planes[i + 2 * plane] = total.z * scale;
+}
+
+__global__ void interleave_pass(const float *planes, float4 *field, size_t plane)
+{
+	const size_t i = static_cast<size_t>(blockIdx.x) * blockDim.x + threadIdx.x;
+	if (i < plane)
+	{
+		field[i] = make_float4(planes[i], planes[i + plane], planes[i + 2 * plane], 0);
+	}
+}
+
+// The smooth part of K I at the image pixel i, interpolated between the centers of the coarse blocks
+__device__ float3 sample(const float4 *field, uint32_t i, int width, int pad, int padded_width)
+{
+	const float x = (i % width + pad - 0.5f * (COARSE - 1)) / COARSE;
+	const float y = (i / width + pad - 0.5f * (COARSE - 1)) / COARSE;
+	const int left = static_cast<int>(x);
+	const int top = static_cast<int>(y);
+	const float fx = x - left;
+	const float fy = y - top;
+	const float4 *row = field + static_cast<size_t>(top) * padded_width + left;
+	const float4 a = row[0];
+	const float4 b = row[1];
+	const float4 c = row[padded_width];
+	const float4 d = row[padded_width + 1];
+	const float wa = (1 - fx) * (1 - fy);
+	const float wb = fx * (1 - fy);
+	const float wc = (1 - fx) * fy;
+	const float wd = fx * fy;
+	return make_float3(wa * a.x + wb * b.x + wc * c.x + wd * d.x, wa * a.y + wb * b.y + wc * c.y + wd * d.y, wa * a.z + wb * b.z + wc * c.z + wd * d.z);
 }
 
 __global__ void multiply_pass(cufftComplex *spectra, const float *response, int count)
@@ -75,7 +120,7 @@ __global__ void multiply_pass(cufftComplex *spectra, const float *response, int 
 }
 
 // K_ij for nearby i and j is left out of the change: random pairs are almost never close
-__global__ void blur_swap_kernel(ushort4 *pixels, const float *filtered, Permutation perm, int width, int pad, int padded_width, size_t plane, int pair_count, float self, float temperature, unsigned long long *swaps)
+__global__ void blur_swap_kernel(ushort4 *pixels, const float4 *field, Permutation perm, int width, int pad, int padded_width, int pair_count, float self, float temperature, unsigned long long *swaps)
 {
 	const int thread = blockIdx.x * blockDim.x + threadIdx.x;
 	bool swapped = false;
@@ -86,13 +131,14 @@ __global__ void blur_swap_kernel(ushort4 *pixels, const float *filtered, Permuta
 		const uint32_t j = permute(perm, 2 * thread + 1);
 		const ushort4 p = pixels[i];
 		const ushort4 q = pixels[j];
-		const size_t fi = static_cast<size_t>(i / width + pad) * padded_width + i % width + pad;
-		const size_t fj = static_cast<size_t>(j / width + pad) * padded_width + j % width + pad;
 		const float dl = (static_cast<int>(q.x) - p.x) * UNIT;
 		const float da = (static_cast<int>(q.y) - p.y) * UNIT;
 		const float db = (static_cast<int>(q.z) - p.z) * UNIT;
-		const float change = 2.0f * (dl * (filtered[fi] - filtered[fj]) + da * (filtered[fi + plane] - filtered[fj + plane]) + db * (filtered[fi + 2 * plane] - filtered[fj + 2 * plane]) +
-									 self * (dl * dl + da * da + db * db));
+		const float3 first = sample(field, i, width, pad, padded_width);
+		const float3 second = sample(field, j, width, pad, padded_width);
+		// K I is 0.05 I plus the smooth field, and the 0.05 I part of the difference is -0.05 d
+		const float change = 2.0f * (dl * (first.x - second.x) + da * (first.y - second.y) + db * (first.z - second.z) +
+									 (self - 0.05f) * (dl * dl + da * da + db * db));
 
 		float threshold = 0.0f;
 		if (temperature > 0.0f)
@@ -177,6 +223,19 @@ static double transfer(const std::vector<float> &weights, double frequency)
 	return sum;
 }
 
+// What averaging COARSE pixels and then interpolating linearly between those averages does to a frequency, which
+// the response undoes. The frequency is in cycles per image pixel.
+static double resample_transfer(double frequency)
+{
+	if (frequency == 0)
+	{
+		return 1;
+	}
+	const double averaged = std::sin(M_PI * frequency * COARSE) / (COARSE * std::sin(M_PI * frequency));
+	const double sinc = std::sin(M_PI * frequency * COARSE) / (M_PI * frequency * COARSE);
+	return averaged * sinc * sinc;
+}
+
 // The smallest size of at least n that the FFT is fast for
 static int fft_size(int n)
 {
@@ -222,8 +281,8 @@ public:
 			std::cerr << "--cuda-blur needs an image of at least " << pad << "x" << pad << std::endl;
 			exit(EXIT_FAILURE);
 		}
-		padded_width = fft_size(width + 2 * pad);
-		padded_height = fft_size(height + 2 * pad);
+		padded_width = fft_size((width + 2 * pad + COARSE - 1) / COARSE);
+		padded_height = fft_size((height + 2 * pad + COARSE - 1) / COARSE);
 		plane = static_cast<size_t>(padded_width) * padded_height;
 		spectrum_count = padded_height * (padded_width / 2 + 1);
 
@@ -231,19 +290,27 @@ public:
 		std::vector<float> response(spectrum_count);
 		std::vector<double> broad_x(padded_width / 2 + 1);
 		std::vector<double> eye_x(padded_width / 2 + 1);
+		std::vector<double> resample_x(padded_width / 2 + 1);
+		// Frequencies are in cycles per image pixel
 		for (int x = 0; x <= padded_width / 2; x++)
 		{
-			broad_x[x] = transfer(broad, static_cast<double>(x) / padded_width);
-			eye_x[x] = transfer(eye_twice, static_cast<double>(x) / padded_width);
+			const double frequency = static_cast<double>(x) / (padded_width * COARSE);
+			broad_x[x] = transfer(broad, frequency);
+			eye_x[x] = transfer(eye_twice, frequency);
+			resample_x[x] = resample_transfer(frequency);
 		}
 		for (int y = 0; y < padded_height; y++)
 		{
-			const double broad_y = transfer(broad, static_cast<double>(y) / padded_height);
-			const double eye_y = transfer(eye_twice, static_cast<double>(y) / padded_height);
+			const int wrapped = std::min(y, padded_height - y);
+			const double frequency = static_cast<double>(wrapped) / (padded_height * COARSE);
+			const double broad_y = transfer(broad, frequency);
+			const double eye_y = transfer(eye_twice, frequency);
+			const double resample_y = resample_transfer(frequency);
 			for (int x = 0; x <= padded_width / 2; x++)
 			{
 				const double high = 1 - broad_x[x] * broad_y;
-				response[static_cast<size_t>(y) * (padded_width / 2 + 1) + x] = high * high * (0.05 + eye_x[x] * eye_y) / plane;
+				const double smooth = high * high * (0.05 + eye_x[x] * eye_y) - 0.05;
+				response[static_cast<size_t>(y) * (padded_width / 2 + 1) + x] = smooth / (resample_x[x] * resample_y) / plane;
 			}
 		}
 
@@ -257,6 +324,7 @@ public:
 
 		CUDA_CHECK(cudaMalloc(&d_pixels, count * sizeof(ushort4)));
 		CUDA_CHECK(cudaMemcpy(d_pixels, host_pixels.data(), count * sizeof(ushort4), cudaMemcpyHostToDevice));
+		CUDA_CHECK(cudaMalloc(&d_field, plane * sizeof(float4)));
 		CUDA_CHECK(cudaMalloc(&d_swaps, sizeof(unsigned long long)));
 		CUDA_CHECK(cudaMemset(d_swaps, 0, sizeof(unsigned long long)));
 		std::cout << "\nRunning the CUDA blur sorter" << std::endl;
@@ -270,6 +338,7 @@ public:
 		cudaFree(d_spectra);
 		cudaFree(d_pixels);
 		cudaFree(d_planes);
+		cudaFree(d_field);
 		cudaFree(d_swaps);
 	}
 
@@ -304,7 +373,7 @@ public:
 			temperature = static_cast<float>(anneal_temperature * std::exp2(-static_cast<double>(attempted_swaps) / anneal_half_life));
 		}
 
-		blur_swap_kernel<<<(pair_count + BLOCK_SIZE - 1) / BLOCK_SIZE, BLOCK_SIZE>>>(d_pixels, d_planes, perm, width, pad, padded_width, plane, pair_count, self, temperature, d_swaps);
+		blur_swap_kernel<<<(pair_count + BLOCK_SIZE - 1) / BLOCK_SIZE, BLOCK_SIZE>>>(d_pixels, d_field, perm, width, pad, padded_width, pair_count, self, temperature, d_swaps);
 		CUDA_CHECK(cudaGetLastError());
 		attempted_swaps += pair_count;
 
@@ -332,7 +401,7 @@ private:
 		unread_steps = 0;
 	}
 
-	// Leaves K I of the image in the middle of d_planes
+	// Leaves the smooth part of K I of the image in d_field
 	void filter()
 	{
 		const dim3 block(64, 4);
@@ -343,6 +412,8 @@ private:
 		multiply_pass<<<(spectrum_count + BLOCK_SIZE - 1) / BLOCK_SIZE, BLOCK_SIZE>>>(d_spectra, d_response, spectrum_count);
 		CUDA_CHECK(cudaGetLastError());
 		CUFFT_CHECK(cufftExecC2R(backward, d_spectra, d_planes));
+		interleave_pass<<<(plane + BLOCK_SIZE - 1) / BLOCK_SIZE, BLOCK_SIZE>>>(d_planes, d_field, plane);
+		CUDA_CHECK(cudaGetLastError());
 	}
 
 	double anneal_temperature;
@@ -368,6 +439,7 @@ private:
 	float *d_response = nullptr;
 	cufftComplex *d_spectra = nullptr;
 	ushort4 *d_pixels = nullptr;
+	float4 *d_field = nullptr;
 	float *d_planes = nullptr;
 	unsigned long long *d_swaps = nullptr;
 };
