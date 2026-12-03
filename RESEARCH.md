@@ -944,3 +944,11 @@ Trying 40% or more of the pairs at once until the end never converges. Guess: si
 Profile (ncu, 512x512): the FFTs of a step (R2C, C2R, the two passes of each) are about 70% of GPU time, multiply 13%, swap kernel 13%, load 5%. The mirrored padding was 145 pixels a side (the full reach of the kernel), so 810x810 transforms.
 
 598,576,998 attempts, seeds 1/2, mean score and time by padding: 152: 1.39, 7.8 s. 128: 1.37, 5.9 s. 96: 1.41, 5.1 s. **64: 1.39, 4.0 s.** 32: 1.80, 3.7 s. 16: 2.46, 3.5 s. 0 (wraps around): 1.90, 2.3 s. The padding is now 64 (4 sigma of G_16), twice as fast for the same score.
+
+## Blur sorter at 4096x4096 (2026-12-03)
+
+All colors, seed 1, 5,700 steps (9.6e9 attempts at fraction 0.5 to 0.1; 1.6e9 at 0.25 to 0.01): score 1.43 against 3.60, so the new schedule transfers. 29 ms a step, 3x more per pixel than at 512x512. The FFT passes are DRAM bound (about 220 GB/s, 23 ms a step).
+
+Tried and dropped: packing each pixel with its K I (as half floats) in a 16-byte record before the swap pass. The swap kernel at a high fraction went from 13.7 to 5.0 ms (it reads 2 random 32-byte sectors a pair instead of 8), but the pack pass costs 2.7 ms, and later steps have far fewer pairs: 164 s against 166 s. Beware of profiling only early steps.
+
+Next: K I = 0.05 I + a smooth field (everything else in K is blurred by G_3 sqrt(2) or G_16), so compute that field on a 4x downsampled grid and interpolate it in the swap kernel.
