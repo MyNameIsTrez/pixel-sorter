@@ -1347,3 +1347,12 @@ D is enlarge
 looks_score order: enlarge, steps, grad, anneal.
 
 Owner (blind): C worst (many dark blue patches); B better than A, which looks darker (large black spot in the middle, B's black is in the top right corner; maybe position matters after all, or B just blends it better, not sure); no strong preference between B and D.
+
+## Does the position of the black matter? (2026-12-03)
+
+After blind test 5 the owner wondered whether black in the middle looks darker than black in a corner. Test: start with pixels laid out by lightness, darkest nearest either the center or the top right corner, then sort both the same (4096x4096, r128, W=16, seed 1, 5,400 attempts per pixel). The rest of the layout differs too, so this is one sample, not an isolated change. looks_score: center 16.20, corner 17.64 (it predicts center). Claude's eye, recorded before the owner answers: A slightly better than B.
+
+```
+A is black starting in the corner
+B is black starting in the centre
+```
