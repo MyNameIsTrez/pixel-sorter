@@ -1637,3 +1637,19 @@ Stand-in for a camera: input/elephant.png panned 4 pixels a frame at 320x180 wit
 (Change: mean absolute difference per channel between consecutive outputs, in score units.) Warm helps a lot with little time and halves or better the flicker, but with much time it ends worse. In the pictures the warm runs keep a layout with white on both sides of the blue, so two borders, where cold has one. Guess, not tested: the greedy sorter cannot leave the layout it inherits. The live demo's attempts per frame were not measured here.
 
 Follow-up (owner: the gap is only about whether white ends up left of the blue). Per frame at 5e7 attempts, seeds 1 / 2 nearly identical. Cold has white in the whole left tenth on frames 0 to 5 and scores 11.4 to 12.4. From frame 6 that white shrinks (share 0.96 down to 0.39) and cold scores 4.7 to 7.6. A warm chain keeps the left white on all frames: it scores 11.0 to 11.9 on frames 1 to 6 (no worse than cold with the same layout), then rises to 18.3 at frame 10 while cold falls to about 6. So the owner is right: the gap is the inherited layout, not worse sorting. Not tested: a warm chain that starts one-sided (none of 8 seeds gave one on frame 0).
+
+## Letting the warm start change its layout (2026-12-03)
+
+Same panning frames, radius 15, seeds 1 / 2 agree to 0.3. Mean score over frames 1 to 10 (frame 10 in brackets). Script: commit ee8eb26 (it reads tools/warm_start.py's definitions from a copy; deleted afterwards). Annealing half life is attempts / 12.
+
+| variant | 1e7 per frame | 5e7 per frame |
+| --- | --- | --- |
+| cold | 16.2 (14.8) | 8.7 (6.1) |
+| warm | 13.9 (19.4) | 12.9 (18.3) |
+| warm, 10% of pixels shuffled | 14.6 (20.0) | 12.8 (18.2) |
+| warm, 50% shuffled | 14.8 (20.3) | 12.8 (18.2) |
+| warm, annealing T0 1e5 | 13.9 (19.4) | 12.9 (18.3) |
+| warm, annealing T0 1e6 | 14.0 (19.5) | 12.8 (18.3) |
+| warm, annealing T0 1e7 | 14.8 (20.2) | 13.0 (18.5) |
+
+None changes the layout; they only add flicker. Cold starts from the camera picture itself, not from a shuffle, so its layout follows the picture; warm keeps the layout of frame 0's picture (a reading of these results, not tested separately). Live rate at 320x180: about 830e6 attempts/s (from 1e7 and 2e9 attempt runs), so a 60 FPS frame has at most about 1.4e7. There warm wins on average and flickers half as much, but falls behind as the scene moves, so it would need resets. Not added to the demo.
