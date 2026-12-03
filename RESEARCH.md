@@ -1106,3 +1106,5 @@ Stored values remapped to Oklch+ before sorting, original colors put back afterw
 ## Cortex Command palette candidates (2026-12-03)
 
 The project's origin: sorting input/palette.png better than the original. Box score, CPU sorter, 3e6 attempts, best of 20 seeds per radius (best and worst): radius 1: 15.2 and 20.3; radius 2: 23.6 and 33.5; radius 3: 33.0 and 45.1; radius 4: 47.8 and 55.9. The wide seed spread says single swaps get stuck often at this size, so many restarts are worth it (each takes well under a second).
+
+Correction after the owner compared the 512x512 pair: the Oklab result is clearly better (fewer patches, dark colors gathered, less grain). One seed, one image. Stay with Oklab for now.
