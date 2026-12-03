@@ -891,10 +891,10 @@ Decision (user): optimize the blur 3 score for now and leave the looks measure f
 Score of an image I, per Oklab channel: with G_s a Gaussian of sigma s and H = identity - G_16 (removes broad gradients), score = mean of 0.05 (H I)^2 + (G_3 H I)^2. Edges are mirrored (decision: no wrap-around, and the filters stay symmetric so the swap formula stays valid).
 
 1. Add the score to `score.{h,cpp}` and `judge` (exact, separable, CPU), next to the box score.
-2. CUDA sorter: per step c = H (0.05 + G_3 G_3) H I with separable passes; swap change 2 d.(c_i - c_j) + 2 |d|^2 (a(0) - a(i-j)). Check against the judge and the prototype.
-3. Tune temperature, swap fraction per step and pairing at 512x512, ~10 s.
-4. Speed: cheaper wide blur (box cascade or running sums, downsampled G_16), fewer recomputes per swap. Profile first.
-5. Then CPU sorter, demo, README, and remove the box score once nothing needs it.
+2. CUDA sorter: done (FFTs, see "Blur sorter" sections below).
+3. Tune: done for the swap fraction (constant 0.3); annealing doesn't help. Pairing not tried.
+4. Speed: done for padding and the coarse grid (about 10x at 4096x4096 together with the fraction). Open: a cuFFT-free separable filter on the coarse grid, and reusing the sorter and its FFT plans between camera frames.
+5. Next: --blur in the demo, README, then a CPU sorter. The box score stays selectable (it gives the cell style).
 
 ## Wanted second style: hard-edged cells (user, 2026-12-03, not started)
 
@@ -967,3 +967,7 @@ Seed 1/2 means at 512x512, seed 1 at 4096x4096, schedule 0.5 to 0.1:
 | **4** | 1.63, 1.0 s | 1.34, 1.6 s | 1.36, 3.1 s | 1.47, 22 s |
 
 At 4096x4096, COARSE 4 with 19.2e9 attempts: **0.97 in 44 s**. COARSE is 4. No grid artifacts visible in a 4x enlarged crop. A coarser grid than 4 would alias G_3 sqrt(2).
+
+## Blur sorter: swap fraction with the coarse grid (2026-12-03)
+
+512x512, seeds 1/2/3, means at 8,000 and 32,000 steps: 0.3 constant 1.44 / 1.21, 0.2 constant 1.72 / 1.41, 0.3 to 0.1 1.70 / 1.31, 0.5 to 0.2 1.85 / 1.29, 0.5 to 0.1 (previous default) 1.78 / 1.24, 1 to 0.1 1.94 / 1.31, 0.5 to 0.05 2.19 / 1.42, 0.5 to 0.02 2.78 / 1.54. 4096x4096 with 0.3 constant: 1.26 in 19 s and 0.80 in 36 s (previous default: 1.47 in 22 s, 0.97 in 44 s). The default is now 0.3 constant, so the result no longer depends on knowing the run length.
