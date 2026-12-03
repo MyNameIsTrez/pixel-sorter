@@ -1653,3 +1653,9 @@ Same panning frames, radius 15, seeds 1 / 2 agree to 0.3. Mean score over frames
 | warm, annealing T0 1e7 | 14.8 (20.2) | 13.0 (18.5) |
 
 None changes the layout; they only add flicker. Cold starts from the camera picture itself, not from a shuffle, so its layout follows the picture; warm keeps the layout of frame 0's picture (a reading of these results, not tested separately). Live rate at 320x180: about 830e6 attempts/s (from 1e7 and 2e9 attempt runs), so a 60 FPS frame has at most about 1.4e7. There warm wins on average and flickers half as much, but falls behind as the scene moves, so it would need resets. Not added to the demo.
+
+## Warm start on the real camera (2026-12-03)
+
+Temporary three panel demo (camera, from scratch, from previous), 320x180, radius 15, not committed. The first version was broken: it counted frame preparation against the sorting time, so the scratch panel got one step every frame and the warm panel occasionally did, which the owner saw as static. Fixed by giving each 8 ms of sorting (8.4e6 attempts each). Camera pointed at the ceiling, static scene, 600 frames: score scratch 3.09, warm 1.23; mean change between frames 1.75 and 1.76 (camera itself 0.34), so on this scene warm does not flicker less. No frames with low work or visible grain jumps after startup. The window ran at about 19 FPS with two sorters and two CPU scores per frame.
+
+The plain demo: `--fps 60` reached 42.8 FPS with 233 steps (6.7e6 attempts) per frame; `--fps 30` 27.9 FPS with 566 steps. So 60 FPS is not reached; the cause was not profiled.
