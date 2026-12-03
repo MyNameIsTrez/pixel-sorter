@@ -1211,3 +1211,12 @@ mrr_64 box128 4.246 box512 24.856 combined 5.986
 mrs_64,32,16 box128 4.092 box512 24.464 combined 5.804
 mrs_64,32 box128 4.137 box512 24.512 combined 5.853
 ```
+
+The owner found those three too alike to rank (a tie, as the near equal scores predict, so weak evidence). Second blind test, written before anyone looked, same attempts, seed 1 (bt_grad is the gradient start sorted at radius 128, bt_f4 is multires factor 4 with small radius 64):
+
+```
+A bt_anneal box128 5.430 box512 155.213 combined 16.295
+B bt_grad box128 4.281 box512 42.647 combined 7.267
+C bt_single box128 5.820 box512 179.968 combined 18.417
+D bt_f4 box128 3.859 box512 42.772 combined 6.853
+```
