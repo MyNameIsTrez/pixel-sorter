@@ -1321,3 +1321,5 @@ D is W=16
 ```
 
 looks_score order: W=4 (9.83), W=8 (9.85), W=16 (10.51), W=32 (11.79).
+
+Owner (blind): all four look nearly identical, B (W=32) maybe slightly nicer, hard to say. So: a tie. looks_score put W=32 last by 20% over a barely visible difference, and Claude's order (16, 32, 8, 4) leaned the other way from the score. Weights 4 to 32 are about equal by eye, while 1 to 4 was a clear gain. **Use W=16 from here on in experiments**; the sorter's default stays 1 so old measurements stay comparable. looks_score overrates color smoothness against lightness smoothness at this end: do not use it to choose between lightness weights.

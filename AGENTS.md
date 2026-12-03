@@ -77,6 +77,7 @@ Open the output image and ask what a better arrangement would look like, not onl
 ## Asking the owner to compare images
 
 - `tools/looks_score.py` is fitted to a handful of the owner's rankings of 4096x4096 results. Use it alone for clear differences. Ask the owner when results are close, look different in kind from anything they have ranked, or the choice changes what happens next. They welcome being asked.
+- Do not use it to choose between sorter lightness weights (`--cuda-lightness-weight`): it was wrong there. To the owner's eye 4 clearly beats 1, and 4 to 32 are about equal.
 - Make the comparison blind: label the images with letters only, no scores or method names, and record the score's predicted ranking in RESEARCH.md and push it before showing them. Do not tell the owner the prediction before they answer. Their answer then also tests the score.
 - Also record your own ranking by eye with the prediction, made before the owner answers (look at a downscaled copy, see below). Afterwards show a table with the score's order, yours and theirs.
 - Call it a tie if they cannot tell the images apart, and record the answer next to the prediction.
