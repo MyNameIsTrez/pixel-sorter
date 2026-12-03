@@ -1461,3 +1461,13 @@ C is f768_b1
 | Owner (judging the ovals) | wrapped, then clipped 512 and mirrored |
 
 Both predictions put the owner's favourite last. looks_score measures how much areas stand out after a wide blur, and misses a thin sharp edge between two areas of similar average. The ovals are now the most visible flaw. Their cause is unknown.
+
+## Do the oval edges move with more attempts? (2026-12-03)
+
+Design: 512x512 (`pixel-convert --colors`), radius 64, W=16, clipped borders, greedy (no annealing), seeds 1 and 2, 1,350 / 5,400 / 21,600 / 86,400 attempted swaps per pixel (`pixel-sorter-cuda c512.npy out.npy -k 64 --cuda-lightness-weight 16 --seed S --max-attempted-swaps N x 262144`). The longest runs took 12 s. All pass the judge's pixel check.
+
+- The curved edges appear at 512x512 too, already at 1,350 per pixel, so they can be studied with runs of seconds.
+- By eye they stay where they are over 64 times more attempts and get sharper. This rejects the guess that they are boundaries that straighten and shrink like soap films, at least under greedy sorting. So their positions are set early, from the shuffled start (the two seeds place them differently). What shapes them is still unknown.
+- Long runs add a second flaw: fine contour ripples (real in the file, checked in a full size crop) and a grid of faint straight streaks. Guess: the ripples are the steps between the 64 levels per channel of this 2^18 color set.
+
+Not measured: no number for edge sharpness yet.
