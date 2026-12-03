@@ -1297,3 +1297,27 @@ Owner's answer (blind): B awful due to its many white patches; A leaning better 
 `--cuda-lightness-weight W` (and `tools/multires.py --lightness-weight`) counts squared lightness differences W times. Default 1 is byte identical to before. 512x512 at radius 16, error against the box mean, lightness / color: W=4 1.07 / 4.00, W=16 0.65 / 6.00, W=64 0.40 / 9.90.
 
 Next: 4096x4096, multires factor 8, small radius 64,32,16, W = 4, 8, 16, 32, seeds 1 and 2, then a blind test on seed 1 with the score's and Claude's rankings recorded first. Caveat: the annealing temperature is unchanged, so a higher W also anneals relatively colder.
+
+Results (lightness / color errors against the box mean, and looks_score):
+
+```
+w=4 seed 1 L128 0.41 C128 4.75 L512 3.8 C512 22.3 looks 9.834
+w=8 seed 1 L128 0.24 C128 5.81 L512 3.1 C512 24.5 looks 9.846
+w=16 seed 1 L128 0.16 C128 6.94 L512 2.7 C512 26.9 looks 10.514
+w=32 seed 1 L128 0.11 C128 8.35 L512 2.5 C512 30.0 looks 11.792
+w=4 seed 2 L128 0.42 C128 5.26 L512 2.6 C512 26.5 looks 10.326
+w=8 seed 2 L128 0.24 C128 6.82 L512 1.8 C512 31.5 looks 10.969
+w=16 seed 2 L128 0.15 C128 7.83 L512 1.3 C512 35.6 looks 11.604
+w=32 seed 2 L128 0.11 C128 9.57 L512 1.5 C512 38.6 looks 13.326
+```
+
+Blind test 4 (seed 1; letters shuffled so that Claude ranked without knowing them). Claude's order by eye, written before reading the mapping: D, B, C, A (low confidence, all four share one layout and are very alike; A looks most mottled).
+
+```
+A is W=4
+B is W=32
+C is W=8
+D is W=16
+```
+
+looks_score order: W=4 (9.83), W=8 (9.85), W=16 (10.51), W=32 (11.79).
