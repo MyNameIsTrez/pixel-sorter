@@ -42,6 +42,7 @@ Find the fastest way to reach the lowest judge score. Huge images matter, and so
 
 - The laptop is deliberately on power saver, and the GPU runs into its power cap. Compare timings only within one session.
 - Keep it on power saver at every battery level and never switch it to another profile: the owner hates the loud fan noise. If it is found on one, set it back: `busctl set-property net.hadess.PowerProfiles /net/hadess/PowerProfiles net.hadess.PowerProfiles ActiveProfile s power-saver` (`powerprofilesctl` failed with a missing `gi` module on 2026-12-03).
+- The screen locks after 5 idle minutes, and window calls (`cv::waitKey`) then take far less time. Run anything that times the demo under `gnome-session-inhibit --inhibit idle --reason benchmark <command>`, which only lasts as long as the command.
 - Do not take timed measurements while another run is going or a video plays (video: GPU about 7% and CPU 11% slower).
 - **Profile before reading SASS.** Use Nsight Compute: `ncu --set full -o report --launch-skip 6 --launch-count 3 build/pixel-sorter-cuda in.npy out.npy --max-attempted-swaps 400000000`, then `ncu --import`. It needs the `nsight-compute` package and `options nvidia NVreg_RestrictProfilingToAdminUsers=0` in `/etc/modprobe.d` (and a reboot). Only then read SASS (`cuobjdump -sass -fun <mangled name> build/CMakeFiles/cuda_sorter.dir/src/cuda/cuda_sorter.cu.o`) for the lines behind the dominant stall.
 - For the CPU sorter, profile with `perf record -e cycles:u` and read `perf annotate` before changing code (works without sudo here).

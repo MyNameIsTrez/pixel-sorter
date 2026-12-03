@@ -26,7 +26,9 @@
 static const int BLOCK_SIZE = 256;
 // Enough threads in the passes to keep the GPU busy, even on images with few rows or columns
 static const int PASS_TARGET_THREADS = 1 << 16;
-static const int PASS_MIN_CHUNK = 64;
+// Short chunks give small images more threads, but each chunk first adds up a whole window of 2 * radius + 1 rows
+static const int PASS_MIN_CHUNK = 16;
+static const int PASS_MIN_CHUNK_RADIUS_DIVISOR = 4;
 
 // The index inside [0, size) whose pixel stands in for i, mirroring the image at its edges; i is at most size outside of it
 __device__ __forceinline__ int mirrored_index(int i, int size)
@@ -359,10 +361,11 @@ __global__ void vertical_pass(const uint2 *in, const ushort4 *pixels, Record *ou
 	}
 }
 
-static int get_chunk(int length, int lines)
+static int get_chunk(int length, int lines, int kernel_radius)
 {
 	const int chunks_wanted = std::max(1, (PASS_TARGET_THREADS + lines - 1) / lines);
-	return std::max(PASS_MIN_CHUNK, (length + chunks_wanted - 1) / chunks_wanted);
+	const int min_chunk = std::max(PASS_MIN_CHUNK, kernel_radius / PASS_MIN_CHUNK_RADIUS_DIVISOR);
+	return std::max(min_chunk, (length + chunks_wanted - 1) / chunks_wanted);
 }
 
 static int get_block_count(int thread_count)
@@ -655,7 +658,7 @@ private:
 		horizontal_pass<<<horizontal_blocks, SCAN_THREADS>>>(d_pixels, d_totals_scratch, width, kernel_radius, sum_shift, mirror_borders);
 		CUDA_CHECK(cudaGetLastError());
 
-		const int vertical_chunk = get_chunk(height, width);
+		const int vertical_chunk = get_chunk(height, width, kernel_radius);
 		const int vertical_threads = width * ((height + vertical_chunk - 1) / vertical_chunk);
 		vertical_pass<<<get_block_count(vertical_threads), BLOCK_SIZE>>>(d_totals_scratch, d_pixels, d_neighbor_totals, width, height, kernel_radius, vertical_chunk, total_shift, mirror_borders);
 		CUDA_CHECK(cudaGetLastError());

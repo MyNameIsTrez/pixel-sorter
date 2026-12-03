@@ -1698,3 +1698,58 @@ The camera delivers 30 FPS at 640x480 (`v4l2-ctl --list-formats-ext`), so at `--
 ## A third frame of delay (2026-12-03)
 
 The sorting thread now only steps; the next frame's sorter is created, and the previous result copied back and freed, on the main thread meanwhile. `--scale 5 --frames 400`, two alternating runs, steps per frame before / after: at 60 FPS 388, 385 / 404, 403 (58.1 / 58.4 FPS); at 30 FPS 846, 841 / 861, 849. So about 4% at 60 and 1% at 30. A 0.5 ms margin instead of 1.5 gave 429, 422 at 60 but 57.6 FPS, so 1.5 stays. `--cpu` and `--blur` still run. Delay frames are used up as a way to more sorting: about 97% of the time left after the margin now goes to stepping (404 steps of 36 us is 14.7 of 15.2 ms).
+
+## Where the time goes in the live camera demo (2026-12-03)
+
+320x180, radius 15, `--scale 5`, power saver. Stage times come from temporary timers around each stage (400 frames, medians of two runs, not committed), the camera numbers from a small OpenCV program, and the GPU numbers from `nsys` and from throughput runs.
+
+### Camera (640x480, reports 30 FPS)
+
+| | measured |
+|---|---|
+| time between pictures, as configured (`exposure_dynamic_framerate=1`) | 51.7 ms (19 FPS) |
+| the same with `exposure_dynamic_framerate=0` | 32.6 ms (30 FPS) |
+| driver timestamp to `read()` returning (V4L2 backend) | 32.5 ms |
+| picture waiting in the grabber until the demo picks it up | 25 ms on average, up to 52 ms |
+
+In the room light of that day the camera lowered its own frame rate to 19 FPS to expose longer, so at `--fps 60` each picture was sorted about three times. The setting was restored after the test. The GStreamer backend that OpenCV picks by default has the same intervals as V4L2.
+
+From exposure to the window at `--fps 60`: exposure time (not measured) + 32.5 ms until it arrives + 25 ms waiting + 33 ms in the demo (two frames) = about 90 ms plus exposure, plus the compositor and display (not measured). The delay seen when waving a hand is mostly the camera's. The assumption that the driver timestamp marks the start of the readout was not checked.
+
+### CPU, per 16.7 ms frame at 60 FPS
+
+| main thread, showing the previous frame | ms | main thread, preparing the next one | ms |
+|---|---|---|---|
+| get_pixels | 0.20 | grab latest picture | 0.18 |
+| free sorter | 0.30 | resize 640x480 to 320x180 | 1.2 |
+| score on the CPU | 1.1 | encode to Oklab | 0.67 |
+| decode to BGR | 0.56 | create sorter | 1.2 |
+| compose, upscale, text | 1.35 | | |
+| imshow | 0.83 | wait for the sorting thread | 0.01 |
+| waitKey (draws the window) | 7.1 | sleep | 1.0 |
+
+The sorting thread starts in 0.14 ms and steps for 15.2 ms (31.8 ms at 30 FPS). The main thread is nearly full at 60 FPS: it adds up to about 15 ms of the 16.7, half of that `waitKey`. This does not cost sorting time, as both threads run at once, but there is little room for more work on the main thread. At `--scale 2` `waitKey` takes 2.9 ms and imshow 0.23 ms, and the main thread waits 6.5 ms for the sorter.
+
+A first version of this table had `waitKey` at 2.7 ms. Those runs were most likely made while the screen was locked after 5 idle minutes, when there is no window to draw. Timings with a window now run under `gnome-session-inhibit --inhibit idle`.
+
+### GPU, and a faster vertical pass
+
+`ncu` showed the vertical pass taking most of each step on a camera sized image: 49 us against 11 us for the horizontal pass and 8 us for the swaps (profiled kernel durations, which are inflated). Its chunks were at least 64 rows long, so 180 rows made 3 chunks per column and only 960 threads in the whole pass. Each thread waits on memory most of the time, so so few of them leave the GPU idle. The minimum is now `max(16, radius / 4)`. A smaller chunk gives more threads, but every chunk first adds up 2 * radius + 1 rows, which is why large radii need longer chunks.
+
+Millions of attempted swaps per second, outputs byte identical in every case:
+
+| image, radius | 64 (before) | 32 | 16 | 8 | max(16, r/4) |
+|---|---|---|---|---|---|
+| 320x180, 15 | 800 | 1060 | 1290 | 1400 | 1310 |
+| 320x180, 64 | 725 | 900 | 1010 | 1050 | 1020 |
+| 512x512, 4 | 2140 | 2300 | 2390 | 2390 | 2395 |
+| 512x512, 16 | 1990 | 2220 | 2260 | 2140 | 2260 |
+| 512x512, 128 | 1660 | 1750 | 1535 | 1170 | 1735 |
+| 1024x1024, 32 | 2390 | 2400 | 2350 | 2260 | 2260 |
+| 64x64, 4 | 97 | 143 | 193 | 230 | 193 |
+
+A minimum of 8 would be 7 to 20% faster still on the smallest cases but slower at 512x512 radius 16 and above, so 16 stayed. The 4096x4096 image is unaffected, as its chunks are 256 rows anyway. In the demo, steps per frame went from 399 to 631 at 60 FPS and from 850 to 1351 at 30 FPS (old and new builds alternated, screen awake). The throughput table was repeated the same way for 64 and max(16, r/4), with the same results within 5%.
+
+After the change a traced step is 8.2 us vertical, 6.5 us horizontal and 4.1 us swaps. `nsys` also shows a 7 to 9 ms GPU idle gap in every frame, while the new sorting thread sits in `cuKernelGetName`. The demo does not call that, and the untraced demo does 632 steps, about 14 ms of GPU work in 15.2 ms of stepping, so the gap is taken to be the tracer's own cost per new thread (inferred, not proven). The 1.5 ms margin at the end of the frame is the other regular gap.
+
+`compute-sanitizer --tool memcheck` is clean at radius 4, 15 and 128 on 320x180, and `racecheck` on 64x64 and 320x180 for short runs. A `racecheck` run of 200,000 attempted swaps on 64x64 ends with "process didn't terminate successfully" and no further message, with and without this change, while 80,000 passes. Its cause is not known.
