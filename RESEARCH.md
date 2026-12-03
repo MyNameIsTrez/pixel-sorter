@@ -1356,3 +1356,5 @@ After blind test 5 the owner wondered whether black in the middle looks darker t
 A is black starting in the corner
 B is black starting in the centre
 ```
+
+Owner (blind): A (corner) looks uniformly a bit darker as a whole; in B (center) only a central disc, almost touching the edges, looks darker. No preference stated yet. Mean lightness is identical (same pixels). Mean lightness by quarter-width blocks (0..100 scale) explains the look: with the corner start it ramps from 31 at the top right to 90 at the bottom left, so the darkening covers the whole image; with the center start it is 42 in the middle four blocks and 82 in the corners. The sort kept the starting layout's large-scale lightness, so this compares two global gradients, not just where a black spot sits.
