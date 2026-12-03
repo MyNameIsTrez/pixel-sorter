@@ -1403,3 +1403,12 @@ C is final radius 512
 ```
 
 Owner (blind): C (512) smoothest and maybe a bit less dark, likely because it alone lacks the magenta sliver from the top right corner to the center; A (256) and B (128) too close to tell. Matches looks_score (512 best, its 256 and 128 only 3% apart) and Claude. Next: final radius 1024.
+
+## Final radius 1023 (2026-12-03)
+
+Same setup as test 8. The CUDA row pass window is 2048 pixels and yields 2048 - 2 x radius totals, so 1024 is refused and 1023 gives 2 totals per 2048 pixels loaded: the run took about 15 minutes (not timed alone, not profiled). looks_score: 512 3.78, 1023 4.48 (predicts 512). Blind test 9, Claude's order by eye before reading the mapping: A, then B (B has more straight streaks and more grain).
+
+```
+A is final radius 512
+B is final radius 1023
+```
