@@ -1241,3 +1241,28 @@ The owner suggested looking at lightness alone, which shows it: B has three deep
 | D | 1.31 | 2.57 | **15.4** | 27.7 |
 
 B has twice D's large scale light and dark contrast, D varies more in hue there. Candidate refinement: weight lightness above color in the radius 512 term. One pair; check against all earlier rankings first.
+
+### Tuning the enlarging method (2026-12-03)
+
+box128 + 0.07 × box512, 4096x4096, 5,400 attempts per pixel, grouped by the small stage's radius as a fraction of the small image's width:
+
+| radius / width | factor 2 | factor 4 | factor 8 |
+| --- | --- | --- | --- |
+| 1/32 | 12.87 (r64) | 14.54 (r32) | |
+| 1/16 | 6.81 (r128) | 6.85, seed 2: 7.41 (r64) | 6.35 (r32) |
+| 1/8 | | 6.19 (r128) | 5.99 (r64) |
+| 1/4 | | | 7.08 (r128) |
+
+The fraction matters far more than the factor, with the optimum near 1/8. A shrinking small radius at factor 8 was slightly better still (64,32,16: 5.80; 64,32: 5.85). The one seed pair differs by 8%, so differences among the good settings are not resolved.
+
+### S-CIELAB filter widths (2026-12-03, read from the authors' code, not the paper)
+
+[wandell/SCIELAB-1996](https://github.com/wandell/SCIELAB-1996), `separableFilters.m` and `gauss.m`: each opponent channel is blurred by a sum of Gaussians; widths are full width at half maximum in degrees of visual angle, weights normalized per channel.
+
+| channel | width (weight) |
+| --- | --- |
+| luminance | 0.05 (1.003), 0.225 (0.114), 7.0 (-0.118) |
+| red-green | 0.0685 (0.617), 0.826 (0.383) |
+| blue-yellow | 0.092 (0.568), 0.645 (0.432) |
+
+So color is blurred much more widely than luminance, and luminance has a negative wide lobe that discounts very broad variation (the code truncates the filters to 1 degree). It computes the difference between two images; no statement about very low frequencies was found in the files read. Using it needs an assumed viewing distance (pixels per degree).
