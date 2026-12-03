@@ -59,4 +59,5 @@ jobs:
           # 2e6 attempts cover many neighbor total updates on the heart
           build-sanitize/pixel-sorter input_npy/heart.npy /tmp/sanitized.npy --kernel-radius 5 --seed 1 --max-attempted-swaps 2000000
           build-sanitize/judge --kernel-radius 5 --reference input_npy/heart.npy /tmp/sanitized.npy
+          build-sanitize/judge --blur --reference input_npy/heart.npy /tmp/sanitized.npy
           build-sanitize/pixel-convert --self-test
