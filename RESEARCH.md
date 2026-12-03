@@ -1098,3 +1098,7 @@ Each seed gives nearly the same layout under both edge rules, and clipped edges 
 ## Lightness start on 4096x4096 (2026-12-03)
 
 Columns by lightness, each column sorted by a. Seed 1, all colors: the start scores 4.50; sorted 0.517 at 19.2e9 attempts and 0.231 at 77e9, level with the a/b gradient start (0.524 and 0.226) although that one starts at 10.0. So the start's own score does not predict the result. By eye it is worse for the owner's taste: color bands repeat.
+
+## Sorting in Oklch+ (2026-12-03)
+
+Stored values remapped to Oklch+ before sorting, original colors put back afterwards (script: git show 285845b:tools/oklch_plus.py). Blur sorter, 8,000 attempts per pixel, seed 1. The Oklab judge naturally prefers its own space (512x512: 1.16 against 1.91; elephant: 2.21 against 3.11), so only the eye can compare. My impression from one seed: much the same kind of picture, with no clear improvement; the elephant still has two light areas.
