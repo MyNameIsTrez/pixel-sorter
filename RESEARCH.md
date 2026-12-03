@@ -909,3 +909,28 @@ Full size regeneration (2026-12-03): that background is `3440x1440_..._frame199_
 ## Blur sorter: direct blurs against FFT (2026-12-03)
 
 512x512, 1e8 attempts, judge --blur, seeds 1/2/3. Direct separable blurs: 2.09 / 2.36 / 1.97 in about 24 s. FFT over mirror-padded planes: 2.23 / 2.18 / 2.18 in 6.8 s. Means 2.14 and 2.20, inside the seed spread, so the FFT is kept (3.5x faster). The user preferred the new full size palette sort over their old background.
+
+## Blur sorter: swap fraction (2026-12-03)
+
+512x512, judge --blur, seeds 1/2, 22,700 steps (about 7 s) each, `--cuda-blur-fraction START --cuda-blur-fraction-end END` with --max-attempted-swaps chosen to give that step count.
+
+| start | end | mean score |
+| --- | --- | --- |
+| 0.1 | 0.01 | 2.49 |
+| 0.25 | 0.01 (old default) | 2.13 |
+| 0.25 | 0.003 | 3.12 |
+| 0.5 | 0.01 | 2.01 |
+| 1 | 0.01 | 2.07 |
+| 0.1 | 0.1 | 1.92 |
+| 0.25 | 0.03 | 1.73 |
+| 0.5 | 0.05 | 1.59 |
+| 1 | 0.05 | 1.41 |
+| 0.3 | 0.3 | 1.29 |
+| 0.5 | 0.1 (new default) | 1.23 |
+| 0.5 | 0.2 | 1.50 |
+| 1 | 0.1 | 1.54 |
+| 1 | 0.2 | 1.37 |
+| 1 | 0.4 | 30.3 |
+| 1 | 1 | 43.2 |
+
+Trying 40% or more of the pairs at once until the end never converges. Guess: simultaneous swaps are judged against the same filtered image, so together they overshoot. The rows near the best differ by about the seed spread. The temperature and the pairing are not tuned yet, and the schedule is not yet checked on large images.
