@@ -67,6 +67,7 @@ def main():
     parser.add_argument("--bin", default="build/pixel-sorter-cuda")
     parser.add_argument("--kernel-radius", type=int, default=128)
     parser.add_argument("--factor", type=int, default=4, help="How many times narrower and lower the small image is (default: 4)")
+    parser.add_argument("--small-radius", type=int, help="Kernel radius on the small image (default: --kernel-radius divided by --factor)")
     parser.add_argument("--small-attempts", type=int, default=50_000_000_000)
     parser.add_argument("--small-temperature", type=float, default=1.6e7)
     parser.add_argument("--refine-attempts", type=int, default=130_000_000_000)
@@ -94,7 +95,7 @@ def main():
         small_path, sorted_path, start_path = (Path(directory) / name for name in ("small.npy", "sorted.npy", "start.npy"))
         np.save(small_path, small)
         # The temperature halves ten times over the run, so it ends close to greedy
-        sort(args, small_path, sorted_path, max(1, args.kernel_radius // args.factor), args.small_attempts,
+        sort(args, small_path, sorted_path, args.small_radius or max(1, args.kernel_radius // args.factor), args.small_attempts,
              ("--cuda-anneal-temperature", str(args.small_temperature), "--cuda-anneal-half-life", str(args.small_attempts / 10)))
         print(f"Sorted the small image after {time.monotonic() - start:.0f} s", flush=True)
 

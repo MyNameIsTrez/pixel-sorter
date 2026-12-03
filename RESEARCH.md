@@ -1172,3 +1172,15 @@ The owner approved starting-layout research. First idea: tools/multires.py (sort
 Recipe for the best Cortex palette so far (11.23, 2026-12-03): `build/pixel-sorter` with `--kernel-radius` 12, 8, 4, 2, 1 in turn, each with `--max-attempted-swaps 100000`, the first on input/palette.png converted to npy and each later one on the previous output, with `--seed` 2300, 2301, 2302, 2303, 2304.
 
 4096x4096 result (box score at radius 128, 5,400 attempts per pixel, about 120 s, seeds 1 / 2): radius 128 only 5.82 / 5.84; 512, 256, 128 **4.58 / 4.59**; annealed 5.43 / 5.37. The 512x512 order does not hold: three radius steps beat annealing by 15% here, while at 512x512 annealing beat 64, 32, 16 by 15%. The annealing temperature and half life were carried over, not tuned for this length (guess: at least part of the reason), so this does not show that radius steps beat annealing at full size in general.
+
+### Sort small then enlarge at 512x512 (2026-12-03)
+
+`tools/multires.py --kernel-radius 16 --factor F --small-temperature 1e6 --refine-temperature T`, total attempts at most 80,000 per full size pixel (small stage gets 1/F² of it), box score at radius 16, seeds 1 / 2:
+
+| factor | greedy refine | T 3e4 | T 3e5 | T 1e6 |
+| --- | --- | --- | --- | --- |
+| 2 | 2.38 / 2.23 | 2.38 / 2.23 | 2.38 / 2.24 | 2.41 / 2.29 |
+| 4 | 2.29 / 2.33 | 2.28 / 2.33 | 2.26 / 2.32 | 2.26 / 2.37 |
+| 8 | 2.25 / 2.33 | 2.25 / 2.32 | **2.19 / 2.30** | 2.19 / 2.31 |
+
+Against annealing from unsorted 2.59 / 2.56 and greedy 3.50 / 3.75: about 12% better than the best before. The factor and the refine temperature are within the seed spread.
