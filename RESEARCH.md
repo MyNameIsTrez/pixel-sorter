@@ -1148,3 +1148,19 @@ The owner pointed out that "radius 8, then 1" was arbitrary. CPU box sorter on i
 | 12,8,4,2,1 | 14.50 / 17.08 | 12.08 / 13.60 | **11.23 / 12.68** |
 
 More stages and longer earlier stages both help; the curve has not flattened. Not tried: annealing, a continuous radius, larger images.
+
+## Palette-like radius schedule on larger images (2026-12-03)
+
+512x512 (pixel-convert --colors 512 512), box score at radius 16, CUDA sorter, 80,000 attempts per pixel in total, every stage before the last gets a tenth, seeds 1 / 2:
+
+| run | score |
+| --- | --- |
+| radius 16 only | 3.50 / 3.75 |
+| 128, 16 | 3.66 / 3.69 |
+| 64, 32, 16 | 2.98 / 3.10 |
+| 192, 128, 64, 32, 16 (the palette schedule scaled by 16) | 3.55 / 3.54 |
+| radius 16 only, annealed (T 1e6, half life 4,000 per pixel) | **2.59 / 2.56** |
+
+The scaled palette schedule does not carry over; a shorter one (64, 32, 16) helps by about 15%, and annealing helps more. These scores are far below the 2026-12-03 annealing screen's (22.4 without annealing), so that one must have used another input or units: not checked.
+
+Next, longer than usual on purpose: 4096x4096 all colors, radius 128, 5,400 attempts per pixel (about 2 minutes), seeds 1 and 2: radius 128 only; 512, 256, 128; radius 128 annealed (half life 600 per pixel).
