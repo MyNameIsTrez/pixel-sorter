@@ -1069,3 +1069,13 @@ Follow-up the owner raised: the numpy test is slow, and speeding it up is a rese
 input/palette.png (255 colors). The CUDA blur sorter needs 64x64, so an exact script tried single swaps on the blur score until no pair improves it (5 shuffled seeds): scores 31.125 to 31.127, 285 to 333 accepted swaps, within 1% after a few hundred to a thousand attempts, last improvement between attempt 145,000 and 341,000, about 1 s in Python. It looks like noise, as expected: G_16 over a 16 pixel image is about the mean, and the 3 pixel eye blur then rewards mixing.
 
 Box score, CPU sorter, seed 1: radius 4 goes 257.6 (1e3 attempts), 74.0 (1e4), 49.9 (1e5), 48.9 (1e6) and looks like a clean gradient; radius 2 still improves between 1e5 (28.3) and 1e6 (23.6); radius 8 is flat by 1e5 (217). Each run takes under 40 ms including process start.
+
+Result of the long runs (seed 1, judge --blur; wall times include other jobs on the machine):
+
+| attempts | gradient start | shuffled start, fraction 0.3 |
+| --- | --- | --- |
+| 19.2e9 (35 s) | 0.52 | 0.80 |
+| 77e9 (2.3 min) | 0.23 | 0.41 |
+| 330e9 (10 to 12 min) | **0.108** | 0.273 |
+
+The gradient start's advantage grows with time (1.5x, 1.8x, 2.5x), and neither curve has flattened. Branching worm-like detail appears on the gradient's color regions in the long run. The shuffled result keeps its many small patches.
