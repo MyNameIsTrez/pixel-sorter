@@ -1108,3 +1108,7 @@ Stored values remapped to Oklch+ before sorting, original colors put back afterw
 The project's origin: sorting input/palette.png better than the original. Box score, CPU sorter, 3e6 attempts, best of 20 seeds per radius (best and worst): radius 1: 15.2 and 20.3; radius 2: 23.6 and 33.5; radius 3: 33.0 and 45.1; radius 4: 47.8 and 55.9. The wide seed spread says single swaps get stuck often at this size, so many restarts are worth it (each takes well under a second).
 
 Correction after the owner compared the 512x512 pair: the Oklab result is clearly better (fewer patches, dark colors gathered, less grain). One seed, one image. Stay with Oklab for now.
+
+## Cortex palette: radius 8, then radius 1 (2026-12-03)
+
+The owner disliked the two dark areas in the best radius 1 result. Refining the best radius 8 layout at radius 1 (3e6 attempts replaced by 100,000, best of 20 seeds) scores 14.27 at radius 1, better than the best of 20 shuffled radius 1 runs (15.18), and keeps one dark area. So radius 1 alone gets stuck here too, and a wide-radius layout is a good start. The magenta stays in the middle.
