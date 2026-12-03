@@ -805,3 +805,7 @@ https://arxiv.org/abs/2012.02344 (supplement section 3 is the useful part).
 - A 3x3 binomial Gaussian performs on par with established halftoning eye models in their comparison. The Gaussian's width stands for viewing distance.
 - Color: they weigh each channel's error separately.
 - Edges: they discuss reflecting and wrapping boundaries.
+
+## Shorter half lives do not help (2026-12-03)
+
+Oklab, 512x512, 80,000 attempts per pixel, seeds 1 / 2. T0 3e6 with half life 500, 1000, 1500 attempts per pixel: 2.61/2.45, 2.34/2.27, 2.20/2.28. T0 1e7: 2.14/2.36, 2.36/2.62, 2.54/2.70. Nothing beats the 2.18 of T0 3e6 with half life 4000 beyond the seed spread: keep that as the 10 s setting.
