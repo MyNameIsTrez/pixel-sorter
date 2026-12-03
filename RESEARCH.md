@@ -809,3 +809,7 @@ https://arxiv.org/abs/2012.02344 (supplement section 3 is the useful part).
 ## Shorter half lives do not help (2026-12-03)
 
 Oklab, 512x512, 80,000 attempts per pixel, seeds 1 / 2. T0 3e6 with half life 500, 1000, 1500 attempts per pixel: 2.61/2.45, 2.34/2.27, 2.20/2.28. T0 1e7: 2.14/2.36, 2.36/2.62, 2.54/2.70. Nothing beats the 2.18 of T0 3e6 with half life 4000 beyond the seed spread: keep that as the 10 s setting.
+
+## The user's preference between the prototype looks (2026-12-03)
+
+`coarse_dither` (`0.05 3 8`) looks best, `dither` (`0.05 1.5 8`) okay, `flat` (`1 0 8`) worst. `elephant_eye` looks much better than `elephant_exact`. So the score to move to is a dithering one. 1024x1024 versions use `0.05 s 16` (composition scaled with the image, grain kept the same in pixels).
