@@ -1614,3 +1614,10 @@ Value at distance r relative to the mean at r-14 and r+14:
 | 96 | 1.52 | 0.99 | 0.99 |
 
 Clipped windows have a sharp peak exactly at r (the positive control). Mirrored ones have none, so the guess was wrong as far as lines go. The profiles do show that mirrored runs have broadly more curvature within about 1.5 r of an edge than in the middle (roughly 15%), and that wrapped runs are flat and about 20% lower throughout. The averaging would not show a single corner.
+
+## A fan shaped start, and wrapped borders with hot annealing (2026-12-03)
+
+4096x4096, radius 512, W 16, T 1e8, half life N/12, 5,400 per pixel, seed 2. All pass the judge's pixel check.
+
+- Fan start on shuffle 2 (hue by angle around the bottom right corner, lightness by distance; script in commit 41c84f6, deleted afterwards), for all pixels and for a random 10% of them, mirrored: both gave the common mirrored layout (looks_score 3.308 both), with the black corner at the bottom right but two red areas. So a hint picks the orientation, but did not give the composition of blind test 14 A, which came from this shuffle without a hint.
+- Wrapped borders (build of the border experiment), shuffles 2 and 3: clearly worse, with sharp circular arcs and many repeated areas (looks_score 4.34 and 4.24 against 3.2 to 3.4 mirrored). This contradicts the expectation from the 512x512 curvature profiles that wrapping would look calmer. Why the arcs survive the annealing here is not known.
