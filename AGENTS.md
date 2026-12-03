@@ -70,6 +70,8 @@ My understanding from their reactions, not a specification. Correct it when they
 
 ## Judging a result by eye
 
+Some image viewers (Claude's among them) draw a large montage with flat color bands that are not in the file. Check a crop at full size before reading anything into banding.
+
 Open the output image and ask what a better arrangement would look like, not only what it scores. Repeated areas of one color, long borders or leftover structure from the input suggest the sorter is stuck. Test that by constructing the arrangement you expect to be better and scoring it. (The owner had to point out two white areas on the elephant; one area scored twice as well.)
 
 ## Asking the owner to compare images

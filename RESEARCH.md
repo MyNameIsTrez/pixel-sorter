@@ -1287,3 +1287,7 @@ k=4 seed 2: L128 0.44 C128 4.73 L512 4.4 C512 23.0 looks 6.754
 ```
 
 Blind test 3 (seed 1 images), mapping and prediction written before anyone looked: A is k=4, B is k=1, C is k=2. looks_score predicts B and C tied (5.884, 5.877) and A last (6.814).
+
+Owner's answer (blind): B awful due to its many white patches; A leaning better than C. So k=4 > k=2 >> k=1, against the prediction (k=1 and 2 tied, k=4 last). **Weighting lightness in the sorter is a real improvement by eye**, and looks_score underweighted lightness, at radius 128 too. Refitted to every ranking so far: 6 × L128 + C128 + 0.07 × (4 × L512 + C512). Lightness at 128 needs a weight of at least about 4 to fit. It is fitted again, so unvalidated until a new blind test. Scores from before this change are not comparable.
+
+(Claude's image viewer draws large montages with false color bands; the files are smooth.)

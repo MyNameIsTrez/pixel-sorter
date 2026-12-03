@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """A score fitted to the owner's rankings of 4096x4096 results (RESEARCH.md), lower is better.
 
-Squared difference from the box mean at radius 128, plus 0.05 times the same at radius 512 with lightness counted
-twice. Computed on every 4th pixel in each direction, so it is close to but not equal to build/judge.
+Squared difference from the box mean at radius 128 with lightness counted 6 times, plus 0.07 times the same at
+radius 512 with lightness counted 4 times.
+Computed on every 4th pixel in each direction, so it is close to but not equal to build/judge.
 
   python tools/looks_score.py sorted.npy [more.npy ...]
 """
@@ -27,7 +28,7 @@ def looks_score(path):
     lab = np.load(path, mmap_mode="r")[::STEP, ::STEP, :3].astype(np.float32) / 300
     lightness_128, color_128 = errors(lab, 128)
     lightness_512, color_512 = errors(lab, 512)
-    return lightness_128 + color_128 + 0.05 * (2 * lightness_512 + color_512)
+    return 6 * lightness_128 + color_128 + 0.07 * (4 * lightness_512 + color_512)
 
 
 if __name__ == "__main__":
