@@ -813,3 +813,7 @@ Oklab, 512x512, 80,000 attempts per pixel, seeds 1 / 2. T0 3e6 with half life 50
 ## The user's preference between the prototype looks (2026-12-03)
 
 `coarse_dither` (`0.05 3 8`) looks best, `dither` (`0.05 1.5 8`) okay, `flat` (`1 0 8`) worst. `elephant_eye` looks much better than `elephant_exact`. So the score to move to is a dithering one. 1024x1024 versions use `0.05 s 16` (composition scaled with the image, grain kept the same in pixels).
+
+## Prototype runs had not converged, worst at narrow blurs (2026-12-03)
+
+1024x1024, `0.05 s 16`. Fine grain (RMS after removing a sigma 4 blur, L channel) at 10k / 30k / 100k steps: s=1: 16.5 / 5.2 / 2.3; s=1.5: 3.8 / 2.5 / 1.8. So s=1 looked very noisy next to s=1.5 at 30k mainly because it was far from done. Not an integer effect: s = 0.99, 1, 1.01 at 30k give 5.45, 5.17, 4.76. Why narrow blurs converge slower is not known.
