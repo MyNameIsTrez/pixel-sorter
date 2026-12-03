@@ -1492,3 +1492,27 @@ Design: 512x512, radius 64, W=16, 5,400 attempted swaps per pixel (N total), cli
 | gradient, 1e8 | 1.84 / 1.83 | 31.3 / 31.3 |
 
 By eye the sharp oval edges are gone from 1e8, and the two random seeds then give nearly the same layout (also the gradient start at 3e7): the start no longer decides the picture. From 1e7 down, seeds differ and edges remain. Hotter than needed costs score (less time left cold). Earlier notes found annealing unhelpful at much lower temperatures and with W=1.
+
+## Hot annealing at 4096x4096 (2026-12-03)
+
+All colors, radius 512, W=16, 5,400 attempted swaps per pixel (N), seed 1, `--cuda-anneal-temperature T --cuda-anneal-half-life N/12`, from the shuffled start. `h1e8m` uses the mirrored border build of the window border experiment. About 140 s each, all pass the judge's pixel check. Compared with f_512 (blind test 11's A: two greedy stages).
+
+| image | looks_score | edge ratio (sigma 4) |
+| --- | --- | --- |
+| f_512 | 3.78 | 2.47 |
+| h3e7 (clipped, 3e7) | 3.26 | 1.92 |
+| h1e8 (clipped, 1e8) | 3.37 | 1.78 |
+| h1e8m (mirrored, 1e8) | 3.31 | 1.65 |
+
+By eye the sharp oval edges are gone from all three annealed images. The clipped ones keep the straight lines at distance 512 from the edges; the mirrored one has none. h1e8 and h1e8m have nearly the same layout.
+
+### Blind test 12
+
+Predictions before the owner answers. looks_score: h3e7, h1e8m, h1e8, f_512. Edge ratio: h1e8m, h1e8, h3e7, f_512. Claude by eye (not blind, seen with names): h1e8m, h1e8, h3e7, f_512.
+
+```
+A is h3e7
+B is h1e8m
+C is h1e8
+D is f_512
+```
