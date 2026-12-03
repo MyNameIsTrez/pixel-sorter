@@ -785,3 +785,12 @@ where `a` is the autocorrelation of p and `c = a * I`. The swap kernel's rule is
 Design: Oklab, 512x512, radius 16, T0 3e6. Attempts per pixel and half life per pixel, mean of seeds 1 and 2: 80k/4k 2.18, 160k/8k 2.26, 320k/16k 2.25, 480k/24k 2.32, and 480k/4k **2.01**. Records in `results/runs.jsonl`.
 
 Longer runs help only if the half life stays short, so the extra time is a near greedy tail. The 60 s annealed line in the README (2.4) used a stretched schedule. Why slow cooling hurts is not known; untested guess: it spends long at temperatures that coarsen the large layout badly.
+
+## Prototype: dithering and target pictures by swapping (2026-12-03)
+
+Design: on a 512x512 torus, lower `sum_f price(f) |I(f) - T(f)|^2` in Oklab by greedy swaps, with the filtered image from cuFFT each step and the exact change formula from the literature section above. Colors from `pixel-convert --colors 512 512`, 30,000 steps (under 3 s). Code: commit 17612fc, `tools/spectral_prototype.cu`, run as `spectral in.raw out.raw 30000 w sigma_small sigma_large [target.raw]`, price `(1 - G_large)^2 (w + G_small^2)` (G a Gaussian low-pass, sigma_large 0 meaning no high-pass).
+
+- No target, sigma_large 8: `1 0 8` (no dithering), `0.05 1.5 8` and `0.05 3 8` give very smooth gradients under fine grain, with larger structures the more dithering is allowed.
+- Target `input/elephant.png`: pricing every frequency alike (`1 0 0`) gives a recognizable but very speckled picture; the eye price (`0.02 1.5 0`) gives a much cleaner one. Colors stay wrong in both, because every color is used exactly once, so the average color is fixed.
+
+These are looks to choose between, not comparable scores.
