@@ -50,6 +50,19 @@ Find the fastest way to reach the lowest judge score. Huge images matter, and so
 - No long-lived experiment branches or PRs, and no extra programs in CI for experiments. Master holds only code in use.
 - Record each experiment in `RESEARCH.md` with its design, command and result. Commit its code before deleting it, and note that commit there.
 
+## The look the owner prefers
+
+My understanding from their reactions, not a specification. Correct it when they say otherwise.
+
+- Large, calm, smoothly blending areas. The soft, foggy, dreamy 4096x4096 result of the gradient start delighted them.
+- Each color gathered in one place. Two separate areas of the same color look suboptimal to them, and so does a lone patch of an out of place color (a magenta patch inside blue).
+- For camera sized images: few patches (blur score with broad 16, eye 3, the default).
+- The blur score's soft look and, on repeated palettes, the box score's hard edged cells have both been liked. Keep both available.
+
+## Judging a result by eye
+
+Open the output image and ask what a better arrangement would look like, not only what it scores. Repeated areas of one color, long borders or leftover structure from the input suggest the sorter is stuck. Test that by constructing the arrangement you expect to be better and scoring it. (The owner had to point out two white areas on the elephant; one area scored twice as well.)
+
 ## Invariants of the sorters
 
 - True unbiased stochastic sorting: no tiling or sectioning in the real algorithms.
