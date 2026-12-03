@@ -1451,3 +1451,13 @@ A is f_512
 B is f768_b2
 C is f768_b1
 ```
+
+**Owner (blind, test 11):** A (clipped 512) and C (mirrored 768) have really pronounced oval edges around the blue area. B (wrapped 768) has them too but blended better into the surroundings. The ovals are so pronounced that other differences are hard to judge.
+
+| | order |
+| --- | --- |
+| looks_score | mirrored, clipped 512, wrapped |
+| Claude by eye | mirrored, clipped 512, wrapped |
+| Owner (judging the ovals) | wrapped, then clipped 512 and mirrored |
+
+Both predictions put the owner's favourite last. looks_score measures how much areas stand out after a wide blur, and misses a thin sharp edge between two areas of similar average. The ovals are now the most visible flaw. Their cause is unknown.
