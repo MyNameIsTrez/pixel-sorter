@@ -1007,3 +1007,20 @@ Why eye sigma 1 looked like noise (2000 steps, broad 16, eye-1 blur score from S
 - Not the swap fraction: 0.02, 0.05 and 0.15 end at the same score.
 - The coarse grid is part of it: COARSE 4 / 2 / 1 end at 55 / 40 / 28 (COARSE 1 without the interpolation correction, which is wrong there). So COARSE must shrink with the eye sigma: 4 is only right for sigma around 3.
 - Even at COARSE 1 the image still looks like noise after 2000 steps, now a fine dither. Guess: with a 1 pixel eye blur, neighbors that cancel each other already lower the score a lot, and large-scale order comes far more slowly; the prototype also needed many more steps for blur 1 and stayed noisier.
+
+## Why a constant 0.3 ends lower on long 4096x4096 runs (2026-12-03)
+
+Seed 1, 19.2e9 attempts. The whole difference is in the (G_3 H I)^2 term (0.38 against 0.24; the 0.05 term is 0.52 and 0.56), spread evenly over the image. The constant schedule ends with longer waves: 71% of the color variance in wavelengths over 512 px against 55%. H passes very little of such long waves, so longer is cheaper. Why the churning start leads to longer waves is still a guess (the gentle start locks in short ones early, and they coarsen slowly).
+
+## Gradient start (2026-12-03)
+
+Since long waves are nearly free, start from a constructed arrangement instead of noise: columns by Oklab a, each column by b (script added in commit before its removal here: git show 0b5347e:tools/gradient_start.py). Scores with judge --blur, seed 1; the gradient alone scores 12.0 (512x512) and 10.0 (4096x4096).
+
+| image, attempts | shuffled start | gradient start |
+| --- | --- | --- |
+| 512, 1.5e8 | about 2.0 | 1.88 |
+| 512, 6e8 | about 1.3 | 1.52 |
+| 4096, 9.6e9 | 1.25 (17 s) | **0.80** (17 s) |
+| 4096, 19.2e9 | 0.80, constant 0.3; 0.90 default (35 s) | **0.52** (35 s) |
+
+The judge's pixel check passes. It looks completely different: one gradient over the whole image with soft features, not many small waves (agent-workspaces/pixel-sorter-bench/proto/gradient_start.png). Not adopted: whether that look is wanted is the owner's call. It also shows that the blur score hardly constrains how large the structures are.
