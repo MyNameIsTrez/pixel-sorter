@@ -3,6 +3,8 @@
 // The score is the mean squared Oklab difference between every opaque pixel and the average color of the
 // pixels around it in a kernel of the given radius. This is the same quantity that the sorters minimize,
 // but it is calculated independently of them, with exact (non-truncated) averages.
+// With --blur it reports the blur score instead, described in score.h.
+//
 // A lower score is better, and a score of 0 would mean every pixel exactly matches its surroundings.
 //
 // With --reference, it first checks that every file contains exactly the same pixels as the reference, the same
@@ -63,15 +65,20 @@ static const char *get_difference(const Image &reference, const std::filesystem:
 	return nullptr;
 }
 
-static double score(const std::filesystem::path &npy_path, int kernel_radius)
+static double score(const std::filesystem::path &npy_path, int kernel_radius, bool blur)
 {
 	cnpy::NpyArray arr = cnpy::npy_load(npy_path);
+	if (blur)
+	{
+		return get_blur_score(arr.as_vec<uint16_t>(), arr.shape[1], arr.shape[0]);
+	}
 	return get_score(arr.as_vec<uint16_t>(), arr.shape[1], arr.shape[0], kernel_radius);
 }
 
 int main(int argc, char *argv[])
 {
 	int kernel_radius = 128;
+	bool blur = false;
 	const char *reference_path = nullptr;
 	std::vector<const char *> paths;
 
@@ -82,6 +89,10 @@ int main(int argc, char *argv[])
 		if (arg == "--kernel-radius" && i + 1 < argc)
 		{
 			kernel_radius = std::stoi(argv[++i]);
+		}
+		else if (arg == "--blur")
+		{
+			blur = true;
 		}
 		else if (arg == "--reference" && i + 1 < argc)
 		{
@@ -95,9 +106,10 @@ int main(int argc, char *argv[])
 
 	if (paths.empty())
 	{
-		std::cerr << "Usage: " << argv[0] << " [--kernel-radius KERNEL_RADIUS] [--reference REFERENCE_NPY] npy_path...\n\n"
+		std::cerr << "Usage: " << argv[0] << " [--kernel-radius KERNEL_RADIUS | --blur] [--reference REFERENCE_NPY] npy_path...\n\n"
 				  << "Prints one 'npy_path,score' line per file; lower scores mean a better sorted image.\n"
 				  << "Compare scores only when they were calculated with the same kernel radius (default: 128).\n"
+				  << "With --blur, it prints the blur score instead (see score.h), which has no radius.\n"
 				  << "With --reference, it fails unless every file has the reference's shape, alpha positions and pixels, the same number of times.\n";
 		return EXIT_FAILURE;
 	}
@@ -118,7 +130,7 @@ int main(int argc, char *argv[])
 			return EXIT_FAILURE;
 		}
 
-		std::cout << path << "," << score(path, kernel_radius) << std::endl;
+		std::cout << path << "," << score(path, kernel_radius, blur) << std::endl;
 	}
 
 	return EXIT_SUCCESS;
