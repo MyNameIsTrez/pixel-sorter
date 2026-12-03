@@ -20,7 +20,7 @@ public:
 	bool cuda_blur;
 	double cuda_blur_fraction;
 	double cuda_blur_fraction_end;
-	int cuda_swap_passes;
+	std::string cuda_swap_schedule;
 	int cuda_block_pairing;
 	int cuda_lightness_weight;
 	bool cuda_mirror_borders;

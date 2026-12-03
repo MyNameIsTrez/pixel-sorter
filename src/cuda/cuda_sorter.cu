@@ -30,12 +30,11 @@ static const int PASS_TARGET_THREADS = 1 << 16;
 static const int PASS_MIN_CHUNK = 16;
 static const int PASS_MIN_CHUNK_RADIUS_DIVISOR = 4;
 
-// The automatic schedule of a greedy sort, by the attempted swaps per opaque pixel so far (see RESEARCH.md). The first
-// swaps decide the large scale layout, so the neighbor totals have to be freshest then. Later, staleness costs nothing.
-static const int SIXTEENTH_OF_THE_PAIRS_UNTIL = 1;
-static const int QUARTER_OF_THE_PAIRS_UNTIL = 3;
-static const int ONE_SWAP_PASS_UNTIL = 30;
-static const int LATE_SWAP_PASSES = 16;
+// The default swap schedules (see --cuda-swap-schedule and RESEARCH.md). The first swaps decide the large scale layout of
+// a greedy sort, so the neighbor totals have to be freshest then, and later staleness costs nothing. Annealing has to
+// have cooled before staleness is free.
+static const char *const GREEDY_SWAP_SCHEDULE = "0:0.0625,1:0.25,3:1,30:16";
+static const char *const ANNEALING_SWAP_SCHEDULE = "0:1,30:1,6h:16";
 
 // The index inside [0, size) whose pixel stands in for i, mirroring the image at its edges; i is at most size outside of it
 __device__ __forceinline__ int mirrored_index(int i, int size)
@@ -393,8 +392,6 @@ public:
 		  pair_count(problem.pair_count),
 		  opaque_pixel_count(problem.opaque_pixel_count),
 		  tile_size(problem.args.cheat_tile_size),
-		  swap_passes(std::max(1, problem.args.cuda_swap_passes)),
-		  automatic_schedule(problem.args.cuda_swap_passes == 0 && problem.args.cuda_anneal_temperature == 0 && problem.args.cheat_tile_size == 0 && problem.args.cuda_block_pairing == 0),
 		  block_pairing(problem.args.cuda_block_pairing),
 		  lightness_weight(problem.args.cuda_lightness_weight),
 		  mirror_borders(problem.args.cuda_mirror_borders),
@@ -448,6 +445,8 @@ public:
 			pair_count = tiles * (tile_size * tile_size / 2);
 			std::cout << "CHEAT MODE: only swapping pixels within " << tile_size << "x" << tile_size << " tiles" << std::endl;
 		}
+
+		read_swap_schedule(problem.args.cuda_swap_schedule);
 
 		const size_t pixel_count = static_cast<size_t>(width) * height;
 
@@ -510,24 +509,13 @@ public:
 	void step() override
 	{
 		// Every pass has its own permutation, but they all judge swaps against the same neighbor totals
-		int pairs = pair_count;
-		int passes = swap_passes;
-		if (automatic_schedule)
+		while (swap_point + 1 < swap_schedule.size() && attempted_swaps >= swap_schedule[swap_point + 1].from)
 		{
-			const uint64_t opaque = static_cast<uint64_t>(opaque_pixel_count);
-			if (attempted_swaps < SIXTEENTH_OF_THE_PAIRS_UNTIL * opaque)
-			{
-				pairs = std::max(1, pair_count / 16);
-			}
-			else if (attempted_swaps < QUARTER_OF_THE_PAIRS_UNTIL * opaque)
-			{
-				pairs = std::max(1, pair_count / 4);
-			}
-			else if (attempted_swaps >= ONE_SWAP_PASS_UNTIL * opaque)
-			{
-				passes = LATE_SWAP_PASSES;
-			}
+			swap_point++;
 		}
+		const double step_swaps = swap_schedule[swap_point].swaps;
+		const int pairs = step_swaps < 1 ? std::max(1, static_cast<int>(pair_count * step_swaps)) : pair_count;
+		const int passes = step_swaps < 1 ? 1 : static_cast<int>(step_swaps);
 
 		for (int pass = 0; pass < passes; pass++)
 		{
@@ -575,6 +563,64 @@ public:
 	}
 
 private:
+	// Parses --cuda-swap-schedule, or the default one if it is empty
+	void read_swap_schedule(std::string text)
+	{
+		const bool annealing = anneal_temperature > 0 && anneal_half_life > 0;
+		const bool whole_pairs_only = tile_size > 0 || block_pairing;
+		if (text.empty())
+		{
+			text = whole_pairs_only ? "1" : annealing ? ANNEALING_SWAP_SCHEDULE
+													  : GREEDY_SWAP_SCHEDULE;
+		}
+
+		const auto fail = [&text]()
+		{
+			std::cerr << "Invalid --cuda-swap-schedule " << text << " (see --help)" << std::endl;
+			exit(EXIT_FAILURE);
+		};
+		const auto number = [&fail](const std::string &part)
+		{
+			char *end = nullptr;
+			const double value = std::strtod(part.c_str(), &end);
+			if (part.empty() || *end != '\0' || !(value >= 0 && value <= 1e12))
+			{
+				fail();
+			}
+			return value;
+		};
+
+		std::stringstream points(text);
+		for (std::string point; std::getline(points, point, ',');)
+		{
+			const size_t colon = point.find(':');
+			std::string from = colon == std::string::npos ? "0" : point.substr(0, colon);
+			const double swaps_per_step = number(colon == std::string::npos ? point : point.substr(colon + 1));
+			double unit = opaque_pixel_count;
+			if (!from.empty() && from.back() == 'h')
+			{
+				from.pop_back();
+				unit = anneal_half_life;
+				if (!annealing)
+				{
+					fail();
+				}
+			}
+			const bool whole = swaps_per_step >= 1 && swaps_per_step <= 1024 && swaps_per_step == std::floor(swaps_per_step);
+			const bool fraction = swaps_per_step > 0 && swaps_per_step < 1 && !whole_pairs_only;
+			if ((!whole && !fraction) || (swap_schedule.empty() && number(from) != 0))
+			{
+				fail();
+			}
+			swap_schedule.push_back({number(from) * unit, swaps_per_step});
+		}
+		if (swap_schedule.empty())
+		{
+			fail();
+		}
+		std::cout << "Swap schedule: " << text << std::endl;
+	}
+
 	// Waits for the launched steps, and adds the swaps they made to swaps
 	void read_swaps()
 	{
@@ -710,8 +756,14 @@ private:
 	int pair_count;
 	int opaque_pixel_count;
 	int tile_size;
-	int swap_passes;
-	bool automatic_schedule;
+	struct SwapPoint
+	{
+		// The attempted swaps at which this starts
+		double from;
+		double swaps;
+	};
+	std::vector<SwapPoint> swap_schedule;
+	size_t swap_point = 0;
 	int block_pairing;
 	int lightness_weight;
 	bool mirror_borders;

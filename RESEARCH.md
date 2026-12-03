@@ -1781,4 +1781,14 @@ Further checks, all with the built default:
 - input/palette.png, radius 2, 4 and 8, median of 10 seeds: within 4% either way.
 - Annealing (the 340 per pixel recipe, judged at radius 512): the whole schedule 62.2 against 58.2 before, the fresh start alone 57.2, the late passes alone 59.3. The passes hurt and the fresh start is within the seed spread, so **annealed runs are unchanged**.
 
-The schedule is the default when not annealing, cheating or block pairing. `--cuda-swap-passes 1` gives the old behavior, byte identical. Not tried: whether annealed runs gain from another schedule, and the CPU sorter, which keeps its sums current anyway.
+The schedule was first the default only when not annealing, with `--cuda-swap-passes 1` as the old behavior. It is now `--cuda-swap-schedule`, a function of the progress (see below), where `1` gives the old behavior byte identically. Not tried: the CPU sorter, which keeps its sums current anyway.
+
+### Controls: a noise image and a photo
+
+A noise image of the elephant's size (512x331, every color different) against the elephant, radius 16, equal attempts: the schedule was 0 to 3% better on noise but up to 6% worse on the elephant at 300 to 1,000 attempts per pixel, equal from 4,000. Split: the fresh start helps both or does nothing; the late passes are free on noise at 300 per pixel and cost up to 6% per attempt on the elephant. So "late passes cost nothing" holds for evenly spread colors, not for every image (guess: the many near equal colors of the flat white; not tested). They still win on time.
+
+At equal estimated time, on the Kodak parrots photo (`kodim23.png` from r0k.us/graphics/kodak, 768x512), the elephant and the noise, 16 passes from 30 per pixel was compared with 4, 8 and 32 passes and switch points of 100 to 1,000, at 0.05 to 3 s. It was the best or within 0.5% of the best on the photos, and within 2.3% on the noise, so it stays the default. Against one pass throughout (both with the fresh start) it scored 8 to 27% lower on the photos at 0.05 to 0.2 s and 0.7 to 8% at 0.8 to 3 s.
+
+## Swap schedule while annealing (2026-12-03)
+
+512x512, radius 16, T0 3e6; half lives of 4,000, 1,000 and 250 per pixel with 80,000, 20,000 and 5,000 attempts per pixel, 4 seeds. The fresh start did nothing or hurt (4% at 20,000). 4 passes throughout were 3 to 8% worse. Switching to 4 or 16 passes after 6, 8, 10 or 12 half lives gave the same scores to three digits: by then swaps are rare, so the totals hardly change between passes. Time at 80k/4k: 10.8 s to 6.0 s (6 half lives), same score 2.11. The 4096 recipe (T0 1e8, half life N/12, 340 per pixel, radius 512): 58.19 in 10.3 s to 57.83 in 8.3 s; switching after 4 half lives 58.45 in 7.6 s, and an earlier trial at 100 per pixel (3.5 half lives, still hot) 59.3. Default for annealing: `0:1,30:1,6h:16`.
