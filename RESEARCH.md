@@ -1592,3 +1592,7 @@ D is w1_c
 ```
 
 Predictions before the owner answers. looks_score: D, A, C, B. Edge ratio: D, B, C, A. Claude by eye (not blind): D, A, C, B.
+
+Owner's answer: A best, "the colors almost seem like they get conjured from the black void in the bottom-right corner, almost like a painting". B bad for its diagonal stripe from the top middle to the middle left. C has a small teal patch at the bottom left that is out of place in the green. D has small red and orange patches at the bottom, out of place with a large red area already at the top right. No order given among C and D. Claude agrees with all four; D's orange is the faintest.
+
+A is weight 16 and B weight 1 on the same input, C weight 16 and D weight 1 on the other. So the labeled preference for weight 1 did not repeat blind, and keeping 16 is fine. Guess: the layout, which the input's noise picks, matters more to the owner than the weight. All three predictions put D first, so they missed; looks_score and Claude did put B last.
