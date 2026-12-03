@@ -14,6 +14,7 @@ Find the fastest way to reach the lowest judge score. Huge images matter, and so
 
 - Make research and design choices yourself, say what was chosen and why, and carry on. The owner: "This is your project, always do whatever you think is best". Destructive or outward facing actions are not covered.
 - The judge's scoring function may be changed freely (kernel shape, distance, weighting), and a sorter's objective need not match it. Scores from different metrics are not comparable.
+- Keep working while there is a next step. Do not stop to report if you have no question: "Keep going, you didn't have any question for me so I don't know why you even stopped".
 - Commit and push finished work without asking: `git fetch`, `git rebase origin/master`, `git push`. Never force-push. A dirty tree blocks the rebase, so `git stash -u` first.
 - Commit messages end with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
 - Notify the owner only when you need them (a question, a comparison to look at, a result worth their time), not after every reply: `notify-send "pixel-sorter" "what you need"`.
@@ -72,6 +73,8 @@ My understanding from their reactions, not a specification. Correct it when they
 - Best 4096x4096 look so far (blind test 12): `-k 512 --cuda-lightness-weight 16 --cuda-mirror-borders --cuda-anneal-temperature 1e8 --cuda-anneal-half-life N/12 --max-attempted-swaps N`, N = 5,400 per pixel, from shuffled. Hot annealing removes the curved edges, mirroring the straight lines.
 
 ## Judging a result by eye
+
+When the owner reports what they see, answer every observation separately: look at that spot in the image, then say whether you agree, partly agree or cannot see it, with a red circled copy. Recording their ranking alone is not an answer.
 
 Some image viewers (Claude's among them) draw a large montage with flat color bands that are not in the file. Check a crop at full size before reading anything into banding.
 

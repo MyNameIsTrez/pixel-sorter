@@ -1551,3 +1551,9 @@ A is q1350_1
 B is q340_1
 C is h1e8m
 ```
+
+### Test 12 observations, checked one by one
+
+Claude agrees with all three flaws the owner named: A's magenta vertical line, D's harsh edges and straight line, and the four teal squares at the bottom right of C. A's line and the cross that cuts C's patch into four lie about 3,584 pixels from the left or top, which is 4096 - 512: the clipped window lines. A and C used clipped borders, B mirrored ones.
+
+Note for test 13: before showing it, Claude wrote that shorter runs "look promising", which hints at its own ranking, so that test is not fully blind.
