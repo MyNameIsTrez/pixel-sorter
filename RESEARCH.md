@@ -905,3 +905,7 @@ Ideas, untested: (1) With 255 repeated colors flat cells follow from having thou
 The user's background came from Cortex Command's 16x16 palette tiled over the screen, shuffled and sorted with the pre-cleanup code (same square neighborhood score, CIELAB). Reproduced with today's box sorter in Oklab on a quarter size sample of its pixels (860x360, greedy, 6e9 attempts): radius 50 gives the same look, radius 12 rings around many small spots. So the style = box score + a repeated palette; no new objective needed for such inputs. Making it from all-distinct colors is open. As a setting: keep the box score selectable when the blur score becomes the default (do not remove it, replacing the older plan step 5).
 
 Full size regeneration (2026-12-03): that background is `3440x1440_..._frame199_kernel200_3h19m_34m-swaps.png`. input/palette.png (commit e535603) tiled 215x90 has exactly its pixels. Current box CUDA sorter, radius 200, greedy, seed 1, 100e9 attempts, 126 s (52.7M swaps) gives the same style; judge at radius 200 (Oklab): new 14.8, original 24.3 (the original was optimized in CIELAB, which favors the new one).
+
+## Blur sorter: direct blurs against FFT (2026-12-03)
+
+512x512, 1e8 attempts, judge --blur, seeds 1/2/3. Direct separable blurs: 2.09 / 2.36 / 1.97 in about 24 s. FFT over mirror-padded planes: 2.23 / 2.18 / 2.18 in 6.8 s. Means 2.14 and 2.20, inside the seed spread, so the FFT is kept (3.5x faster). The user preferred the new full size palette sort over their old background.

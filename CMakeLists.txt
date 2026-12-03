@@ -63,7 +63,8 @@ if(CMAKE_CUDA_COMPILER)
 	set(CMAKE_CUDA_FLAGS "--Werror all-warnings -Xcompiler=-Wall,-Wextra --ptxas-options=-Werror,--warn-on-double-precision-use")
 
 	add_library(cuda_sorter STATIC src/cuda/cuda_sorter.cu src/cuda/blur_sorter.cu)
-	target_link_libraries(cuda_sorter PUBLIC core)
+	find_package(CUDAToolkit REQUIRED)
+	target_link_libraries(cuda_sorter PUBLIC core CUDA::cufft)
 
 	add_executable(pixel-sorter-cuda src/cuda/main.cpp)
 	target_link_libraries(pixel-sorter-cuda PRIVATE cuda_sorter)
