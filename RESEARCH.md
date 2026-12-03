@@ -740,3 +740,27 @@ The user's judgement of the three color space images in the README: the Oklab on
 The user judged the Oklab sorted image better looking than the CIELAB one, and 10 s runs on the 512x512 colors (radius 16) agree: the CIELAB result has visible grain that the Oklab and RGB ones mostly lack. So `.npy` files now hold Oklab as `(value + 0.5) * 30000`, lossless for all 2^24 colors (20000 loses 9). The score is the mean squared Oklab difference with lightness running from 0 to 100.
 
 **Every score and annealing temperature above this section is CIELAB** and cannot be compared with later ones. The last CIELAB commit is f918412. Records from before the switch were purged from `results/runs.jsonl`. The CIELAB size and schedule mappings are assumed to hold for Oklab, which is not checked.
+
+## Oklab: annealing screen, convergence and cross scores (2026-12-03)
+
+512x512, radius 16. Screen at 80,000 attempts per pixel (about 10 s), runs in `results/runs.jsonl`: greedy 3.49; best region T 2e6 to 3e6 with half life 2000 to 5000 attempts per pixel, 2.17 to 2.21.
+
+Time to get within x% of the run's own final score, 60 s runs (CIELAB / Oklab), one run each:
+
+| sorter | 10% | 5% | 1% |
+| --- | --- | --- | --- |
+| CPU | 42.7 / 41.7 s | 50.9 / 49.3 s | 58.0 / 57.5 s |
+| CUDA greedy | 13.2 / 8.7 s | 24.8 / 16.4 s | 47.2 / 40.6 s |
+| CUDA annealed | 25.8 / 23.3 s | 31.0 / 28.1 s | 45.8 / 43.2 s |
+
+Greedy settles somewhat sooner in Oklab (why is not known). The annealed times follow the schedule, which differs between the two.
+
+The same three images (10 s greedy, sorted in each space) scored with every ruler, mean squared difference from the radius 16 average:
+
+| sorted in | RGB | CIELAB | Oklab x100 |
+| --- | --- | --- | --- |
+| RGB | 152 | 45.3 | 5.71 |
+| CIELAB | 222 | 22.3 | 5.17 |
+| Oklab | 221 | 33.9 | 3.54 |
+
+Each wins under its own ruler, so scores cannot say which looks best; that is an aesthetic choice.

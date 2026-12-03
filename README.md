@@ -45,12 +45,12 @@ A shuffled 512x512 image of 262,144 different colors, sorted for 60 s with kerne
 
 | Sorter | Score after 60 s |
 | --- | --- |
-| CPU, 1 thread | 30.4 |
-| CUDA, greedy | 19.7 |
-| CUDA, simulated annealing | **12.8** |
+| CPU, 1 thread | 4.8 |
+| CUDA, greedy | 3.2 |
+| CUDA, simulated annealing | **2.4** |
 
-- The greedy CUDA sorter passes the CPU's final score after 2 s.
-- Simulated annealing also accepts some swaps that make things worse, less and less often as time passes. It trails the greedy sorter at first and overtakes it after about 15 s.
+- The greedy CUDA sorter passes the CPU's final score within 2 s.
+- Simulated annealing also accepts some swaps that make things worse, less and less often as time passes. It trails the greedy sorter at first and overtakes it after about 16 s.
 - The annealing schedule is counted in attempted swaps, so it has to be matched to how long you plan to run.
 
 Measured on an NVIDIA GeForce RTX 4060 Laptop GPU (8 GB) and an AMD Ryzen AI 9 HX 370, with the laptop on power saver. To reproduce it:
@@ -62,7 +62,7 @@ build/pixel-convert --colors 512 512 c512.npy
 bench="--input c512.npy --kernel-radius 16 --seconds 60 --save-seconds 1 --log"
 python tools/bench.py cpu $bench
 python tools/bench.py greedy $bench --bin build/pixel-sorter-cuda
-python tools/bench.py annealed $bench --bin build/pixel-sorter-cuda -- --cuda-anneal-temperature 1000000 --cuda-anneal-half-life 7000000000
+python tools/bench.py annealed $bench --bin build/pixel-sorter-cuda -- --cuda-anneal-temperature 3000000 --cuda-anneal-half-life 6000000000
 
 python tools/plot_progress.py --input c512.npy --kernel-radius 16 --log --output media/progress.svg \
 	"CPU, 1 thread=build/bench/cpu/run_frames.csv" \
