@@ -1623,3 +1623,15 @@ Clipped windows have a sharp peak exactly at r (the positive control). Mirrored 
 - Wrapped borders (build of the border experiment), shuffles 2 and 3: clearly worse, with sharp circular arcs and many repeated areas (looks_score 4.34 and 4.24 against 3.2 to 3.4 mirrored). This contradicts the expectation from the 512x512 curvature profiles that wrapping would look calmer. Why the arcs survive the annealing here is not known.
 
 Owner's reaction to the fan and wrap sheet: agrees that both wrapped results look far busier, so worse.
+
+## Warm start between camera frames (2026-12-03)
+
+Stand-in for a camera: input/elephant.png panned 4 pixels a frame at 320x180 with noise (sigma 3 of 255), 11 frames. Cold sorts each frame from the raw picture. Warm ranks the previous output and the new frame by the Morton code of their colors and puts each new color where the previous color of the same rank was. Box sorter radius 15, greedy. Means over frames 1 to 10, seeds 1 / 2. Script: commit b99cf9a (deleted afterwards).
+
+| attempts per frame | score cold | score warm | change between frames, cold / warm |
+| --- | --- | --- | --- |
+| 2e6 | 37.7 / 37.9 | 18.8 / 18.6 | 2.10 / 1.03 |
+| 1e7 | 16.3 / 16.1 | 13.9 / 13.9 | 1.64 / 0.71 |
+| 5e7 | 8.7 / 8.8 | 12.9 / 12.9 | 1.41 / 0.51 |
+
+(Change: mean absolute difference per channel between consecutive outputs, in score units.) Warm helps a lot with little time and halves or better the flicker, but with much time it ends worse. In the pictures the warm runs keep a layout with white on both sides of the blue, so two borders, where cold has one. Guess, not tested: the greedy sorter cannot leave the layout it inherits. The live demo's attempts per frame were not measured here.
