@@ -1102,3 +1102,7 @@ Columns by lightness, each column sorted by a. Seed 1, all colors: the start sco
 ## Sorting in Oklch+ (2026-12-03)
 
 Stored values remapped to Oklch+ before sorting, original colors put back afterwards (script: git show 285845b:tools/oklch_plus.py). Blur sorter, 8,000 attempts per pixel, seed 1. The Oklab judge naturally prefers its own space (512x512: 1.16 against 1.91; elephant: 2.21 against 3.11), so only the eye can compare. My impression from one seed: much the same kind of picture, with no clear improvement; the elephant still has two light areas.
+
+## Cortex Command palette candidates (2026-12-03)
+
+The project's origin: sorting input/palette.png better than the original. Box score, CPU sorter, 3e6 attempts, best of 20 seeds per radius (best and worst): radius 1: 15.2 and 20.3; radius 2: 23.6 and 33.5; radius 3: 33.0 and 45.1; radius 4: 47.8 and 55.9. The wide seed spread says single swaps get stuck often at this size, so many restarts are worth it (each takes well under a second).
