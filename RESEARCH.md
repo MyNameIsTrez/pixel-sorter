@@ -825,3 +825,7 @@ Oklab, 512x512, 80,000 attempts per pixel, seeds 1 / 2. T0 3e6 with half life 50
 ## Speckled spots at blur 0.5, and convergence of the others (2026-12-03)
 
 Same prototype settings. At s=0.5 the image had speckled patches between smooth areas at 100k steps; at 400k most are gone and grain RMS (L) fell from 5.5 to 2.2, so they were mainly unfinished sorting (faint patches remain). All of s=1 to 5 lost 12 to 21% of grain from 100k to 200k steps: none had converged at 100k, and 200k is unverified.
+
+## Measuring patch size (2026-12-03)
+
+Typical wave width = power / (power-weighted radial frequency) from the 2D FFT of the Oklab channels (mean removed), only waves wider than 16 px so grain is ignored. Prototype images, 1024x1024, 100k steps, one run each: s=0.5: 310 px (337 at 400k), 1: 396, 1.5: 449, 2: 543, 2.5: 542, 3: 596, 3.5: 569, 4: 632, 4.5: 605, 5: 575, 16: 430, 64: 225, 128: 229. Matches what the eye sees for 1 and 128; the peak is broad (2 to 5), not at 2 to 3, and differences inside it are probably noise (guess: only about two waves fit across the image, one seed). Cause unexplained.
