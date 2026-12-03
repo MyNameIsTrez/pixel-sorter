@@ -1471,3 +1471,24 @@ Design: 512x512 (`pixel-convert --colors`), radius 64, W=16, clipped borders, gr
 - Long runs add a second flaw: fine contour ripples (real in the file, checked in a full size crop) and a grid of faint straight streaks. Guess: the ripples are the steps between the 64 levels per channel of this 2^18 color set.
 
 Not measured: no number for edge sharpness yet.
+
+## Hot annealing removes the oval edges at 512x512 (2026-12-03)
+
+Design: 512x512, radius 64, W=16, 5,400 attempted swaps per pixel (N total), clipped borders, seeds 1 and 2. Random or gradient start (pixels sorted by stored a into columns, each column by b), greedy or annealed (`--cuda-anneal-temperature T --cuda-anneal-half-life N/12`). Edge ratio: 99th percentile over median of the Oklab gradient magnitude at gaussian sigma 4 px (borders of 16 px dropped). At 4096x4096 (8x8 block means first) it orders the blind test 11 images as the owner did (2.10 wrapped, 2.47 clipped 512, 2.92 mirrored); one ranking, so only a screening aid. All pass the judge's pixel check.
+
+| start, T | edge ratio, seeds 1 / 2 | box64, seeds 1 / 2 |
+| --- | --- | --- |
+| random, greedy | 2.59 / 2.37 | 36.7 / 34.3 |
+| gradient, greedy | 2.25 / 2.26 | 32.7 / 32.7 |
+| random, 1e5 | 2.59 / 2.41 | 36.8 / 35.8 |
+| random, 1e6 | 2.56 / 2.45 | 37.0 / 33.8 |
+| random, 1e7 | 1.90 / 1.91 | 29.9 / 32.1 |
+| random, 3e7 | 1.85 / 2.99 | 30.6 / 32.3 |
+| random, 1e8 | 1.80 / 1.82 | 31.2 / 31.3 |
+| random, 3e8 | 1.81 / 1.82 | 32.3 / 32.2 |
+| random, 1e9 | 1.79 / 1.82 | 34.4 / 34.4 |
+| gradient, 1e7 | 2.08 / 2.07 | 32.7 / 32.8 |
+| gradient, 3e7 | 1.87 / 1.86 | 30.5 / 30.5 |
+| gradient, 1e8 | 1.84 / 1.83 | 31.3 / 31.3 |
+
+By eye the sharp oval edges are gone from 1e8, and the two random seeds then give nearly the same layout (also the gradient start at 3e7): the start no longer decides the picture. From 1e7 down, seeds differ and edges remain. Hotter than needed costs score (less time left cold). Earlier notes found annealing unhelpful at much lower temperatures and with W=1.
