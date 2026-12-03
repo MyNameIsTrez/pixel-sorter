@@ -938,3 +938,9 @@ Trying 40% or more of the pairs at once until the end never converges. Guess: si
 ## Blur sorter: annealing (2026-12-03)
 
 512x512, 598,576,998 attempts, fraction 0.5 to 0.1, seeds 1/2. Greedy: 1.30 / 1.17. Starting temperatures 0.1 to 100 with 10 halvings and 1 to 1000 with 20 halvings: all between 1.27 and 1.60, none better than greedy beyond the seed spread. Greedy stays the default.
+
+## Blur sorter: FFT padding (2026-12-03)
+
+Profile (ncu, 512x512): the FFTs of a step (R2C, C2R, the two passes of each) are about 70% of GPU time, multiply 13%, swap kernel 13%, load 5%. The mirrored padding was 145 pixels a side (the full reach of the kernel), so 810x810 transforms.
+
+598,576,998 attempts, seeds 1/2, mean score and time by padding: 152: 1.39, 7.8 s. 128: 1.37, 5.9 s. 96: 1.41, 5.1 s. **64: 1.39, 4.0 s.** 32: 1.80, 3.7 s. 16: 2.46, 3.5 s. 0 (wraps around): 1.90, 2.3 s. The padding is now 64 (4 sigma of G_16), twice as fast for the same score.

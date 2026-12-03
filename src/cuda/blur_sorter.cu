@@ -213,10 +213,10 @@ public:
 		  self(self_response()),
 		  rng(seed)
 	{
-		// K reaches twice as far as H, plus the reach of G_3 twice, which is a Gaussian of 3 * sqrt(2)
+		// K reaches further than this padding, but its far tails don't measurably change the score, and less padding makes much smaller FFTs
 		const std::vector<float> broad = gaussian(16);
 		const std::vector<float> eye_twice = gaussian(3 * std::sqrt(2.0));
-		pad = 2 * (broad.size() - 1) + (eye_twice.size() - 1);
+		pad = broad.size() - 1;
 		if (std::min(width, height) < pad)
 		{
 			std::cerr << "--cuda-blur needs an image of at least " << pad << "x" << pad << std::endl;
