@@ -16,6 +16,7 @@ Find the fastest way to reach the lowest judge score. Huge images matter, and so
 - The judge's scoring function may be changed freely (kernel shape, distance, weighting), and a sorter's objective need not match it. Scores from different metrics are not comparable.
 - Commit and push finished work without asking: `git fetch`, `git rebase origin/master`, `git push`. Never force-push. A dirty tree blocks the rebase, so `git stash -u` first.
 - Commit messages end with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
+- Notify the owner only when you need them (a question, a comparison to look at, a result worth their time), not after every reply: `notify-send "pixel-sorter" "what you need"`.
 - Never use em-dashes in code, comments, commits or docs.
 - Check CI after pushing code with `gh run watch <id>` (a `sleep` before `gh run list` is blocked).
 
