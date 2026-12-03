@@ -306,7 +306,10 @@ int main(int argc, char *argv[])
 		std::unique_ptr<Sorter> sorter = make_sorter(problem, random_device());
 		std::cout.rdbuf(cout_buffer);
 
-		const auto deadline = frame_start + std::chrono::duration_cast<Clock::duration>(frame_duration - std::chrono::duration<double>(after_sort_seconds));
+		// A stall while showing one frame must not leave the next one unsorted, so every frame gets a quarter of its time
+		// to sort at the least, even if that makes it late
+		const auto deadline = std::max(frame_start + std::chrono::duration_cast<Clock::duration>(frame_duration - std::chrono::duration<double>(after_sort_seconds)),
+									   Clock::now() + std::chrono::duration_cast<Clock::duration>(frame_duration / 4));
 		uint64_t steps = 0;
 		do
 		{

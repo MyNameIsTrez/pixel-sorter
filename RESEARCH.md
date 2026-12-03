@@ -1671,3 +1671,5 @@ Owner's verdict after trying the fixed window: much prefers from scratch, "since
 - Copying the pixels back and freeing the sorter was not counted against the frame.
 
 After: 58.5 to 58.7 FPS at 60 (252 to 264 steps per frame), 29.5 at 30 (731 steps, was 577). The rest of the gap to 60 was not examined.
+
+Owner saw nearly unsorted frames flash by at `--fps 60 --scale 5`. 600 frame recordings at scale 3 and 5 had none after startup (at least 148 steps from the 1st percentile up), but the second frame got 1 step after the first took 160 to 170 ms to show: the demo subtracts the previous frame's display time from the sorting time. Guess: the same happens on any later display stall. Every frame now sorts for at least a quarter of the frame duration.
