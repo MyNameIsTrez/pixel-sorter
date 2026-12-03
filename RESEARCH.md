@@ -1190,3 +1190,16 @@ Against annealing from unsorted 2.59 / 2.56 and greedy 3.50 / 3.75: about 12% be
 Radius 128, factor 8, at most 5,400 attempts per pixel, about 140 s. Small radius 16 (the same fraction of the width): greedy refine 4.47 / 4.39, refine annealed from 3e5 4.49 / 4.40 (seeds 1 / 2), against 4.58 / 4.59 for radius 512, 256, 128. By eye it repeats each color family in many places. Hypothesis: the small stage's radius is too short to gather colors. Seed 1, `--small-radius` 32: **3.91**; 64: 4.25. Repeats drop as the small radius grows, so the hypothesis holds; 64 has the fewest but scores worse than 32. One seed each. Next: a shrinking radius on the small image (64, 32, 16).
 
 The owner's ranking by eye (2026-12-03), matching mine: small radius 64 slightly ahead of 512, 256, 128, then small radius 32 clearly behind, and 16 the worst. Score order of the first three is 32, 64, steps: the box score at radius 128 does not capture split color families.
+
+## Toward a score that matches the eye (2026-12-03)
+
+The owner wants a number that replaces asking them or reading images. Ranking to match (4096x4096): small radius 64 > radius steps > small radius 32 > small radius 16.
+
+| image | box128 | box256 | box512 | box1024 | color spread (64 bins) | pieces per color (64 bins) |
+| --- | --- | --- | --- | --- | --- | --- |
+| small radius 64 | 4.25 | 8.08 | 24.86 | 114.35 | 0.044 | 2.09 |
+| radius steps | 4.58 | 8.38 | 21.72 | 77.80 | 0.028 | 1.69 |
+| small radius 32 | 3.91 | 8.24 | 34.82 | 175.86 | 0.076 | 2.45 |
+| small radius 16 | 4.47 | 18.06 | 115.64 | 353.64 | 0.108 | 4.97 |
+
+Box at 512 or 1024, spread and pieces all put 32 and 16 last, but put the steps above 64. **Candidate: box128 + 0.07 × box512** (any weight from 0.035 to 0.105 gives the whole ranking). One free parameter fitted to four images, so it is not validated: test it by predicting the ranking of new images before looking.
