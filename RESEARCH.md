@@ -1621,3 +1621,5 @@ Clipped windows have a sharp peak exactly at r (the positive control). Mirrored 
 
 - Fan start on shuffle 2 (hue by angle around the bottom right corner, lightness by distance; script in commit 41c84f6, deleted afterwards), for all pixels and for a random 10% of them, mirrored: both gave the common mirrored layout (looks_score 3.308 both), with the black corner at the bottom right but two red areas. So a hint picks the orientation, but did not give the composition of blind test 14 A, which came from this shuffle without a hint.
 - Wrapped borders (build of the border experiment), shuffles 2 and 3: clearly worse, with sharp circular arcs and many repeated areas (looks_score 4.34 and 4.24 against 3.2 to 3.4 mirrored). This contradicts the expectation from the 512x512 curvature profiles that wrapping would look calmer. Why the arcs survive the annealing here is not known.
+
+Owner's reaction to the fan and wrap sheet: agrees that both wrapped results look far busier, so worse.
