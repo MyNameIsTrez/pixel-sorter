@@ -2016,3 +2016,9 @@ Both beat the previous best on box128 while keeping repeats (box512) low. Images
 ### Blur, reassign, shrink (after FLAS) (2026-12-04)
 
 Barthel et al., "Improved evaluation and generation of grid layouts using distance preservation quality and linear assignment sorting" (arXiv 2205.04255): blur the layout, assign items to positions matching the blurred targets, shrink the blur. Tried with the recursive halving placement as the assignment, from shuffled, 40 to 100 steps, then the 512 screen: box16 3.23 to 3.48, box64 32 to 35 (3 seeds). Worse than the SOM starts on both, so not pursued (the halving assignment is much cruder than theirs, so this does not judge their method).
+
+### Seeds and radius schedules for map starts (2026-12-04)
+
+512x512 screen. Radius schedules after a map start (64x64, first width 8; 4 seeds), total attempts fixed: radius 16 only 2.95/24.0 (box16/box64); 32 then 16: 3.20/23.4; 64 then 16: 3.56/21.7; 24 then 16: 3.09/23.7; 8 then 16: 3.00/24.2; 16 then 12: 2.96/24.1. A wider radius first trades box16 for box64, so keep one radius.
+
+Sixteen seeds each: 64x64 gives box16 2.76 to 3.12, 96x96 gives 2.49 to 2.98. 96 seed 11 (2.49/23.2) and seed 2 (2.62/21.2) are the best; seed 11 has hardly any grey blobs, with colors fanning out from a few points. The seed is worth searching: the spread is far above the sorter's own.
