@@ -209,7 +209,7 @@ def main():
             html = html.replace(old, new)
         html += DRAW
     with open(page, "w") as f:
-        f.write(html.replace("<script>\n", f"<script>\nconst SQUARES = {json.dumps(squares)}, PAIRS = {json.dumps(shown)};\n"))
+        f.write(html.replace("<script>\n", f"<script>\nconst SQUARES = {json.dumps(squares)}, PAIRS = {json.dumps(shown)};\n", 1))
     with open(record, "w") as f:
         json.dump({"images": paths, "view": VIEW,
                    "squares": [{"window": windows[i], "scores": scores[i]} for i in ids],
