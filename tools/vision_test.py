@@ -141,7 +141,6 @@ function end() {
   }
   done++;
   localStorage.setItem(KEY, JSON.stringify({states, order, done, log}));
-  $('res').textContent = `last round: ${marks.filter(m => m.found).length} of ${marks.length} found` + (wrong ? `, ${wrong} wrong clicks` : '');
   next();
 }
 function report() {
@@ -177,7 +176,7 @@ Some are meant to be nearly invisible. About 4 minutes.</p>
 <p><b>Set your usual brightness first.</b> Look as you normally do.</p>
 <button id="start">Start</button><button id="resume">Resume</button></div>
 <div id="play" hidden><canvas id="c" width="1200" height="700"></canvas><br>
-<button id="go">Next</button> <span id="count"></span> <span id="res"></span> <button id="stop">Stop</button></div>
+<button id="go">Next</button> <span id="count"></span> <button id="stop">Stop</button></div>
 <div id="end" hidden><h2>Done</h2><a id="save">Save results as file</a></div>
 <script>"""
 
