@@ -2295,7 +2295,7 @@ The owner (2026-12-04): all their clicks on lines registered; the wrong clicks w
 
 ### Lines in their real surroundings (2026-12-04)
 
-`python tools/vision_test.py page.html --context box_climb11_1320e9.png`: six tiles per round (190 px of the 1024 px image at 2x, randomly mirrored and turned), 2 to 5 with the ridge, the rest with the whole ridge interpolated away across 32 px each side. Strength 1 is the image as it is. A first design removed only the segment, which left an obvious gap in a continuing ridge (seen in a preview). Hit: within 30 px of the traced ridge, 16% of a tile.
+`python tools/vision_test.py page.html --context box_climb11_1320e9.png`: six tiles per round (190 px of the 1024 px image at 2x, randomly mirrored and turned), 2 to 5 with the ridge, the rest with the whole ridge interpolated away across 32 px each side. Strength 1 is the image as it is. A first design removed only the segment, which left an obvious gap in a continuing ridge (seen in a preview). Before the first session: the traced course ran along one edge of the green bands, so hits are now judged along the strongest part of the removed color, within 40 px, and each click's distance is logged.
 
 ### ColorVideoVDP on the three lines (2026-12-04, first try)
 

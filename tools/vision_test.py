@@ -277,17 +277,28 @@ def cut_lines(path):
         line = (smooth[y0:y0 + CROP, x0:x0 + CROP] - across) * weight[..., None]
         line = cv2.GaussianBlur(line.astype(np.float32), (0, 0), 3)
 
+        # hits are judged along the strongest part of what was removed, which can lie beside the traced course
+        tangent = np.gradient(pts, axis=0)
+        across_pts = np.stack([-tangent[:, 1], tangent[:, 0]], -1) / np.linalg.norm(tangent, axis=1)[:, None]
+        offsets = np.arange(-HALF_WIDTH, HALF_WIDTH + 1)
+        q = pts[:, None] - [x0, y0] + offsets[:, None] * across_pts[:, None]
+        peak = offsets[np.argmax(np.linalg.norm(at(line, q), axis=-1), axis=1)]
+        peak = np.array([np.median(peak[max(0, i - 6):i + 7]) for i in range(len(peak))])
+        peak = np.array([np.mean(peak[max(0, i - 3):i + 4]) for i in range(len(peak))])
+        hits = pts + peak[:, None] * across_pts
+        print(f"{name}: hit course {np.median(peak):+.0f} px from the traced one")
+
         def pack(a):
             return base64.b64encode(np.round(a * 20000).astype("<i2").tobytes()).decode()
 
         result[name] = {"base": pack(crop - line), "line": pack(line),
-                        "pts": np.round(pts[::2] - [x0, y0], 1).tolist()}
+                        "pts": np.round(hits[::2] - [x0, y0], 1).tolist()}
     return result
 
 
 JS_CONTEXT = r"""
-const REACH = 30, T = 380, GAP = 14, COLS = 3, ROWS = 2, W = COLS * T + (COLS - 1) * GAP, H = ROWS * T + GAP, S = 2, VIEW = T / S;
-const ROUNDS_PER_CONDITION = 5, LAPSE = 0.03, LUCK = 0.03;
+const REACH = 40, T = 380, GAP = 14, COLS = 3, ROWS = 2, W = COLS * T + (COLS - 1) * GAP, H = ROWS * T + GAP, S = 2, VIEW = T / S;
+const ROUNDS_PER_CONDITION = 5, LAPSE = 0.03, LUCK = 0.05;
 const unpack = s => new Int16Array(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
 const CONDS = Object.entries(LINES).map(([name, l]) => ({name, base: unpack(l.base), line: unpack(l.line), pts: l.pts}));
 const GRID = Array.from({length: 60}, (_, i) => 0.05 * Math.pow(6 / 0.05, i / 59)); // x the real line
@@ -374,7 +385,7 @@ function click(x, y) {
   if (!tile) return;
   const ms = Math.round(performance.now() - round.shown), pts = CONDS[round.i].pts.map(p => toTile(tile, p));
   const hit = tile.d > 0 && distance(pts, x, y) < REACH;
-  clicks.push([done + 1, Math.round(x), Math.round(y), ms, +hit].join(','));
+  clicks.push([done + 1, Math.round(x), Math.round(y), ms, +hit, round.tiles.indexOf(tile), +(tile.d > 0), distance(pts, x, y).toFixed(0)].join(','));
   ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.beginPath(); // mark every click alike: no feedback
   ctx.moveTo(x - 7, y - 7); ctx.lineTo(x + 7, y + 7); ctx.moveTo(x + 7, y - 7); ctx.lineTo(x - 7, y + 7); ctx.stroke();
   if (hit && !tile.found) { tile.found = 1; tile.ms = ms; }
@@ -394,7 +405,7 @@ function end() {
 function report() {
   return 'condition,threshold_x_real_line,lines\n' + CONDS.map((c, i) => `${c.name},${estimate(states[i]).toFixed(2)},${states[i].n}`).join('\n') +
     '\n\nround,condition,strength,found,ms,tile_x,tile_y,window_x,window_y,turn,round_seconds,time,pixel_ratio\n' + log.join('\n') +
-    '\n\nround,click_x,click_y,ms,hit\n' + clicks.join('\n') + '\n';
+    '\n\nround,click_x,click_y,ms,hit,tile,tile_has_ridge,distance\n' + clicks.join('\n') + '\n';
 }
 function finish() {
   round = null; $('play').hidden = true; $('end').hidden = false;
