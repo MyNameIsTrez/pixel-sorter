@@ -1979,3 +1979,21 @@ So black's place on the edge is not hardcoded and not chance. Most corners of th
 ### A ridge map (2026-12-04)
 
 Oklab image shrunk to 512, Gaussian sigma 5; per pixel the length of the second derivative vector in the sharpest direction minus that in the flattest. The map (`proto/ridge_maps.png`) clearly draws the dark red line from the center to the top right that the owner named, and the pale diagonal of the a then b result. Its mean and 99th percentile do not separate the images (0.014 to 0.018 and 0.049 to 0.055): every sort is full of weak bends. Use it to find lines, not to rank images. A ranking would need to weigh length and straightness; not built.
+
+### Map size and placement jitter (2026-12-04)
+
+512x512, radius 16, 19,700 attempts per pixel, 8 SOM seeds, 60 rounds. "Jitter" adds Gaussian noise of 0.1 color standard deviations to each position's target before the colors are placed. "Dark / light areas": connected regions of the blurred image near the darkest / lightest few percent.
+
+| start | box16 | box64 | dark areas | light areas |
+| --- | --- | --- | --- | --- |
+| SOM 16x16 | 4.06 | 25.5 | 1.4 | 1.8 |
+| SOM 16x16, jitter | 3.75 | 23.9 | 1.2 | 1.8 |
+| SOM 32x32 | 3.72 | 23.9 | 1.2 | 1.5 |
+| SOM 32x32, jitter | 3.59 | 23.0 | 1.2 | 1.5 |
+| SOM 48x48 | 3.45 | 24.1 | 1.1 | 1.4 |
+| SOM 48x48, jitter | 3.37 | 23.4 | 1.1 | 1.4 |
+| a then b | 3.16 | 45.5 | 2 | 2 |
+| color wheel | 3.26 | 42.1 | 1 | 4 |
+| shuffled | 4.00 | 149 | 1 | 5 |
+
+Larger maps and jitter both help box16 (the jitter gain is seen in every one of the 8 seeds for 16 and 32).
