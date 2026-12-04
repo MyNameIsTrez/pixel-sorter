@@ -28,7 +28,7 @@ Since 2026-12-04 the owner sees the big gains in quality in what is sorted for (
 - Build with `cmake -S . -B build && cmake --build build --parallel 4`. Binaries are in `build/`: `pixel-sorter` (CPU), `pixel-sorter-cuda`, `pixel-sorter-demo`, `pixel-convert` and `judge`. nvcc, host compiler and ptxas warnings are errors.
 - PGO is off unless configured otherwise. `tools/pgo.sh` builds with it; on a coverage mismatch error (stale profile), run it again or reconfigure with `-DPIXEL_SORTER_PGO=OFF`.
 - All Python scripts live in `tools/` (`pip install -r tools/requirements.txt`).
-- Every so often check memory safety: CI builds the C++ with ASan and UBSan; for the GPU run `compute-sanitizer --tool memcheck` and `--tool racecheck` on a small image.
+- Every so often check memory safety: CI builds the C++ with ASan and UBSan; for the GPU run `compute-sanitizer --tool memcheck` and `--tool racecheck` on a small image. Racecheck over a whole run can need over 9 GB of RAM even on 64x64: check one kernel at a time with `--kernel-name regex=swap_kernel --launch-count 6`, which stayed under 600 MB (2026-12-04).
 
 ## Experiments
 
