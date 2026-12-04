@@ -2022,3 +2022,12 @@ Barthel et al., "Improved evaluation and generation of grid layouts using distan
 512x512 screen. Radius schedules after a map start (64x64, first width 8; 4 seeds), total attempts fixed: radius 16 only 2.95/24.0 (box16/box64); 32 then 16: 3.20/23.4; 64 then 16: 3.56/21.7; 24 then 16: 3.09/23.7; 8 then 16: 3.00/24.2; 16 then 12: 2.96/24.1. A wider radius first trades box16 for box64, so keep one radius.
 
 Sixteen seeds each: 64x64 gives box16 2.76 to 3.12, 96x96 gives 2.49 to 2.98. 96 seed 11 (2.49/23.2) and seed 2 (2.62/21.2) are the best; seed 11 has hardly any grey blobs, with colors fanning out from a few points. The seed is worth searching: the spread is far above the sorter's own.
+
+4096x4096 (radius 128, 330e9 attempts) of the two best seeds:
+
+| start | box128 | box512 | blur | looks_score |
+| --- | --- | --- | --- | --- |
+| SOM 96x96 seed 11 | **2.40** | 22.4 | 0.104 | 4.27 |
+| SOM 96x96 seed 2 | **2.54** | 20.6 | 0.114 | 4.05 |
+
+The 512 ranking carried over. Seed 11 (`proto/box_som96s11_330e9.png`) is by eye (Claude) clearly the best image so far: rays of color from a few points, almost no grey blobs, black once in a corner. Seed 2 is calmer in the corners but has a mottled middle.
