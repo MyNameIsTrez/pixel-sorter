@@ -3,7 +3,9 @@
 
 The choice comes first, since the traced lines make the images hard to compare.
 
-usage: pair_test.py page.html A.png B.png
+With one image there is nothing to choose, and the page only collects traces.
+
+usage: pair_test.py page.html A.png [B.png]
 """
 import base64
 import sys
@@ -14,7 +16,7 @@ PAGE = """<!doctype html><meta charset="utf-8"><title>Which background is better
 <body style="background:#000;color:#ccc;font:16px sans-serif;text-align:center;user-select:none;margin:8px">
 <div><button id="a">Show A</button> <button id="b">Show B</button> <b id="now"></b> &nbsp;
 <span id="ask"><b>Which looks better?</b> <button id="pickA">A looks better</button> <button id="pickB">B looks better</button></span>
-<span id="trace" hidden>Hold the left button to trace creases on either image. <button id="undo">Undo</button>
+<span id="trace" hidden>Hold the left button to trace creases. <button id="undo">Undo</button>
 <button id="save">Save</button></span></div>
 <canvas id="c" width="1024" height="1024" style="touch-action:none;margin-top:6px"></canvas>
 <script>
@@ -61,6 +63,10 @@ $('undo').onclick = () => { // the last stroke on the image being shown
   draw();
 };
 function stage() { $('ask').hidden = !!state.choice; $('trace').hidden = !state.choice; }
+if (images.length === 1) { // nothing to compare
+  state.choice = 'A';
+  $('a').hidden = $('b').hidden = $('now').hidden = true;
+}
 function pick(choice) {
   state.choice = choice;
   state.chosen = Date.now();
@@ -88,7 +94,7 @@ Promise.all(images.map(i => i.decode())).then(() => show(0));
 
 
 def main():
-    if len(sys.argv) != 4:
+    if len(sys.argv) not in (3, 4):
         raise SystemExit(__doc__)
     page, name = sys.argv[1], sys.argv[1].rsplit("/", 1)[-1].removesuffix(".html")
     images = []
