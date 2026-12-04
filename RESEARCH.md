@@ -2183,3 +2183,21 @@ The owner painted the flaws of the box sorter ridge image (`painted_2026-12-04.p
 - 8 of 9 loops are less saturated than their surroundings (chroma 9 lower on average): greyish patches inside saturated areas.
 - The earlier band detectors do not generalize: over all painted lines (AUC, 0.5 is chance) chroma band 0.61, Lab band 0.68, best general measure crease at sigma 4 0.71 (`score_paint.py`). Patches: box error radius 32, 0.69.
 - Not tested: whether starting maps that put the cube edges along the image borders remove the lines.
+
+### Other color models on the painted lines (2026-12-04)
+
+The owner suggested a better model than Oklab might show these distances. Crease strength (second derivative norm, sigma 4 at 512 px) per color space, AUC against the painted pixels (`pixel-sorter-bench/models.py`, colour-science 0.4.7 in `colourenv`):
+
+| Space | Y junction | All lines |
+|---|---|---|
+| ICtCp | 0.83 | 0.71 |
+| CIELab | 0.79 | 0.71 |
+| Hellwig2022 without / with Helmholtz-Kohlrausch lightness | 0.76 / 0.75 | 0.76 / 0.75 |
+| Jzazbz | 0.75 | 0.71 |
+| CAM16-UCS | 0.68 | 0.71 |
+| Oklab | 0.68 | 0.77 |
+
+- ICtCp sees the Y best, Oklab among the worst, though Oklab is best over all lines. One painting, so small differences mean little.
+- A ridge in brightness alone is at chance (0.51 to 0.58), including lightness with the Helmholtz-Kohlrausch effect, so the lines are not a brightness effect.
+- Every space also marks strong creases that the owner did not paint.
+- Not tested: whether continuing the sort in ICtCp coordinates removes the Y.
