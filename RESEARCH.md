@@ -2347,6 +2347,8 @@ The streaks near the right edge in the traced squares lie 27 to 62 px (at 1024) 
 
 Column streak measure (high pass across, averaged down 101 rows, CIELAB, 1024 px), before / clipped / mirrored: traced window's streak columns 0.71 / 0.77 / 0.56; left edge strip 0.40 / 0.43 / 0.34; middle 0.265 / 0.267 / 0.267. By eye (Claude) the streaks are fainter with mirroring, not gone. Continuing a finished sort only partly undoes them; sorting with mirrored borders from the start removed such streaks on the wallpaper (above).
 
+Then sorted with mirrored borders from the start (`maps/climb11` placement, 330e9 attempts seed 1, then 990e9 seed 2, as for the original; `proto/box_climb11_mirrored_1320e9.png`): box128 / box512 1.914 / 23.48 against the original's 1.916 / 23.46. Streak measure: traced window 0.31 (original 0.71), right strip 0.25 (0.42), left strip 0.26 (0.40), middle unchanged at 0.27. By eye (Claude) the streaks at both edges are gone and the layout is the same. Not yet judged by the owner.
+
 Answered (`results/vision/2026-12-04_compare.txt`, 68 pairs in 4.6 min, median 3.5 s, 10 "about the same"). Of 8 repeats he answered 5 the same way, 1 the opposite way, 2 changed to or from "same". Agreement with the predictions recorded beforehand, on the 51 decided non-repeat pairs:
 
 | measure (slope, 97th percentile) | all | random | where it and ICtCp were set against each other |
