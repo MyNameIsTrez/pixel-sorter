@@ -1957,3 +1957,9 @@ Collected 2026-12-04. Unless marked "read", this comes from search results and s
 6. **Starting layouts.** Blue noise placement for any minority set of colors, instead of random or lattice positions.
 
 Not yet looked at: error diffusion, the full Ulichney and Georgiev and Fajardo texts, spatiotemporal blue noise.
+
+### Self-organizing map starts (2026-12-04)
+
+512x512, radius 16, 19,700 attempts per pixel, seed 1. A 32x32 batch SOM learns the colors (60 rounds, neighborhood sigma 12 to 1 from random nodes, or 6 to 1 from an a/b gradient), is enlarged, and the real colors are placed on it by recursive halving. Six SOM seeds each. Box16 / box64: random 3.61 to 3.76 / 21 to 26; a/b init 3.77 to 3.81 / about 23; for comparison a then b 3.17 / 45, color wheel 3.27 / 42. So worse small blemishes, about half the large scale error.
+
+By eye (`proto/som_starts_512.png`): the black gathers in one place at an edge or corner instead of three patches (random 5 and the a/b inits most clearly). Many small greyish blobs remain, and the a/b init maps barely differ between seeds.
