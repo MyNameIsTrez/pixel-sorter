@@ -2172,3 +2172,14 @@ Band response: at 12 directions and several half widths, sqrt(max(0, (c - side1)
 - As a ranking measure over the 33 pairs: worst line 0.48, top three 0.48, all lines 0.67, and it puts C of test 15 best. So it finds this kind of line but does not judge images.
 
 Settings (chroma, widths, thresholds) were chosen against this one ridge, so it is not validated on any other.
+
+### The owner's painted flaws are mostly gamut edges (2026-12-04)
+
+The owner painted the flaws of the box sorter ridge image (`painted_2026-12-04.png`, in `pixel-sorter-bench`): long lines and loops, all in black for convenience. **By far the most noticeable is the Y junction** in the middle.
+
+- The Y meets at pure red, and its arms follow the three RGB cube edges from the red corner (to black, yellow and magenta). Two more long lines (the diagonal on the white and pink side, the lower right curve) follow cube edges too (`edges.py`, `proto/painted_vs_cube_edges.png`).
+- Of painted line pixels, 51% are within 6 px (at 512) of colors with two channels within 16 of 0 or 255, against 10% of pixels away from any line. The top right strokes and the curve above the center are matched poorly or not at all.
+- Guess at why they show: two faces of the color solid meet there, so the color gradient turns sharply across the line, which the eye sees as a ridge.
+- 8 of 9 loops are less saturated than their surroundings (chroma 9 lower on average): greyish patches inside saturated areas.
+- The earlier band detectors do not generalize: over all painted lines (AUC, 0.5 is chance) chroma band 0.61, Lab band 0.68, best general measure crease at sigma 4 0.71 (`score_paint.py`). Patches: box error radius 32, 0.69.
+- Not tested: whether starting maps that put the cube edges along the image borders remove the lines.
