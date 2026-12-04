@@ -2550,3 +2550,13 @@ Answer to blind test 25: no real preference (`results/vision/2026-12-04_blind25.
 ### Blind test 26 (set up 2026-12-04, not yet answered)
 
 Test 25 again at 1024 with radii scaled by 4 (32,32 against 64,32), `~/agent-workspaces/pixel-sorter-bench/blind26/bigger_ab.html` (`make.py`, 50 s). Predictions: slope score: 16,8 (16.15 against 17.10). Claude by eye: 16,8.
+
+Answer to blind test 26: A, which is 16,8 scaled (64 then 32), as the slope score and Claude predicted (`results/vision/2026-12-04_blind26.txt`). The owner flipped back and forth and traced in B the most prominent things that A lacks. Claude, comparing crops: (1) the teardrop blob of purple through tan inside the blue at the upper left, clearly gone in A, as at 256; (2) the left edge beside the white, a pale cyan lobe with a tan patch, weaker in A (the faintest difference of the first three); (3) a slate and purple blob inside the dark green and red at the right edge, nearly gone in A, a faint gray haze stays; (4) a round mauve patch in the pink near the bottom, very faint to Claude. All four are lone patches of a color that the wider first stage dissolved.
+
+## Even wider neighborhoods (2026-12-04)
+
+At 256 (first radius, second radius; slope score): 8,8 18.10; 16,8 17.70; 32,8 17.93; 64,8 20.35 (the layout breaks up); 32,16 18.40; 16,16 18.05 (`wider/run.py`). By eye 32,16 had the fewest blobs there but much speckle, so the wider ones were rendered at 1024 (`blind27/run.py`): 64,32 16.15; 128,32 16.10; 128,64 15.31. By Claude's eye 128,64 is clearly the calmest: the lone patches are nearly all gone.
+
+### Blind test 27 (set up 2026-12-04, not yet answered)
+
+64,32 against 128,64 at 1024, `blind27/wider_ab.html`. Predictions: slope score: 128,64. Claude by eye: 128,64.
