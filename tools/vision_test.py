@@ -98,8 +98,8 @@ function render(bg, marks, data) { // dithered into RGBA, so faint changes do no
       }
 }
 // ---- page ----
-const $ = id => document.getElementById(id), KEY = 'vision-marks-1';
-let states, order, done, log, round = null;
+const $ = id => document.getElementById(id), KEY = 'vision-marks-2';
+let states, order, done, log, clicks, round = null;
 const cv = $('c'), ctx = cv.getContext('2d'), img = ctx.createImageData(W, H);
 function plan() {
   const o = [];
@@ -126,6 +126,7 @@ function stroke(pts, at) {
 }
 function click(x, y) {
   if (!round) return;
+  clicks.push([done + 1, Math.round(x), Math.round(y), Math.round(performance.now() - round.shown)].join(','));
   const hit = round.marks.find(m => nearest(m.pts, x - m.at[0], y - m.at[1]).d < 45);
   if (hit && !hit.found) { hit.found = 1; hit.ms = Math.round(performance.now() - round.shown); stroke(hit.pts, hit.at); }
   else if (!hit) { round.wrong++; ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.beginPath();
@@ -140,14 +141,15 @@ function end() {
     update(c, states[i], m.d, !!m.found);
   }
   done++;
-  localStorage.setItem(KEY, JSON.stringify({states, order, done, log}));
+  localStorage.setItem(KEY, JSON.stringify({states, order, done, log, clicks}));
   next();
 }
 function report() {
   return 'condition,threshold,unit,lines\n' + CONDS.map((c, i) =>
       `${c.name},${c.image ? estimate(c, states[i]).toFixed(2) : (1000 * estimate(c, states[i])).toFixed(1)},` +
       `${c.image ? 'x the real line' : 'Oklab x1000'},${states[i].n}`).join('\n') +
-    '\n\nround,condition,strength,found,ms,wrong_in_round,round_seconds,centre,time,pixel_ratio\n' + log.join('\n') + '\n';
+    '\n\nround,condition,strength,found,ms,wrong_in_round,round_seconds,centre,time,pixel_ratio\n' + log.join('\n') +
+    '\n\nround,click_x,click_y,ms\n' + clicks.join('\n') + '\n';
 }
 function finish() {
   round = null; $('play').hidden = true; $('end').hidden = false;
@@ -156,8 +158,8 @@ function finish() {
 }
 function start(resume) {
   const saved = resume && JSON.parse(localStorage.getItem(KEY) || 'null');
-  if (saved) ({states, order, done, log} = saved);
-  else { states = CONDS.map(newState); order = plan(); done = 0; log = []; }
+  if (saved) ({states, order, done, log, clicks} = saved);
+  else { states = CONDS.map(newState); order = plan(); done = 0; log = []; clicks = []; }
   $('intro').hidden = true; $('end').hidden = true; $('play').hidden = false; next();
 }
 cv.onclick = e => { const r = cv.getBoundingClientRect(); click((e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height); };
