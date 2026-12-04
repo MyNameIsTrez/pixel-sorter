@@ -2568,3 +2568,5 @@ The owner also traced the ripple arcs of 128,64 as 13 parallel curves (`results/
 ### 4096 check and blind test 28 (set up 2026-12-04, not yet answered)
 
 All 16.7M colors, climb11 placed by `lib.place`, `--cuda-passes 3`, mirrored borders, 2,250 then 6,750 swaps per pixel (a ninth of the usual; about 2.5 minutes an image), radius 256 then 128 against 512 then 256 (`blind28/run.py`). Slope score at 1024: 16.53 against 14.84. By Claude's eye 512,256 is much smoother and the grain no longer shows at screen size; the ripple spot of test 27 shows no arcs in either. A new flaw: a ridged, rock-like texture in the cyan at full size, strong in 256,128 and faint in 512,256. It is already in the unsorted start (the placement's blocks and bands), so the short sort has not yet removed it (that longer runs would is a guess). Predictions: slope score: 512,256. Claude by eye: 512,256.
+
+Answer to blind test 28, said in chat: B, which is 512,256, "significantly better than A due to having less tendrils and blobs", as both predictions said. The wider neighborhood holds at 4096. The owner also doubts that tracing is still worth their time.
