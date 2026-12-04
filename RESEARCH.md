@@ -2436,3 +2436,7 @@ Answered (`results/vision/2026-12-04_gauss.txt`): **B, the box**, "maybe looks a
 ### Blind test 22: Gaussian like neighborhood, Oklab against ICtCp (predictions before the owner's answer)
 
 Both 4 box passes (code as for blind test 21), `start_map`, mirrored, 330e9 + 990e9. `vision/compare_gauss_itp.html`, key in `blind22/key.txt`. The strong ripples of the box ICtCp run are not visible to Claude in the Gaussian ICtCp one. ICtCp slope judge (Oklab run 18.37, ICtCp run 16.08): ICtCp run. Oklab slope (17.42, 20.46): Oklab run. Claude by eye: Oklab run (fewer mottled bands on the right side).
+
+Answered (`results/vision/2026-12-04_gauss_itp.txt`): **A, the Oklab run**, "much better", and neither has horizontal or vertical lines. Oklab slope and Claude's eye right, ICtCp slope wrong. So with the Gaussian like neighborhood the ICtCp run lost its ripples and still lost.
+
+The owner traced 12 creases on A, all about equally bad. Checked one by one in crops (`vision/gauss_strokes.png`: clean, traced, box version): Claude sees a feature at every stroke. Ten are long bands or wedges radiating from the center, two (5, 6) grayish patches at the right edge. All twelve features are also in the box sorted image of the same start, so neither the kernel nor stripes make them. Guess: they come from the starting layout. Next: other starting layouts.
