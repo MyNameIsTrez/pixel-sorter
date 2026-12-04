@@ -82,10 +82,10 @@ def choose_pairs(scores, windows, rng, plan):
 
 PAGE = """<!doctype html><meta charset="utf-8"><title>Which edge is harsher?</title>
 <body style="background:#000;color:#ccc;font:16px sans-serif;text-align:center;user-select:none">
-<p>Click the square with the harsher edge, the one that bothers you more. If neither stands out more, click
-"About the same". Go with your first impression.</p>
+<p>Click the square with the harsher edge, the one that bothers you more. If neither stands out more, pick
+either one. Go with your first impression.</p>
 <p id="count"></p><canvas id="c" width="800" height="380"></canvas>
-<p><button id="same">About the same</button> <button id="undo">Undo</button> <button id="save">Save results as file</button></p>
+<p><button id="undo">Undo</button> <button id="save">Save results as file</button></p>
 <script>
 const KEY = 'vision-compare-1', $ = i => document.getElementById(i), ctx = $('c').getContext('2d');
 const answers = JSON.parse(localStorage.getItem(KEY) || '[]');
@@ -119,7 +119,6 @@ $('c').onclick = e => {
   // the spot is in canvas px within the square as shown (turned and mirrored)
   if (x < 380) answer('left', [Math.round(x), Math.round(y)]); else if (x >= 420) answer('right', [Math.round(x - 420), Math.round(y)]);
 };
-$('same').onclick = () => answer('same');
 $('undo').onclick = () => { answers.pop(); localStorage.setItem(KEY, JSON.stringify(answers)); draw(); };
 $('save').onclick = () => {
   const a = document.createElement('a');
