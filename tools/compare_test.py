@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Writes a page where the owner clicks which of two squares has the harsher edge.
 
-usage: compare_test.py [--spot] page.html pairs.json image.png [image.png ...]
+usage: compare_test.py [--draw] page.html pairs.json image.png [image.png ...]
 
---spot asks him to click, in the harsher square, the spot that makes it so, and uses new pairs.
+--draw asks him to trace the most obnoxious edge of the two squares instead, and uses new pairs.
 
 The squares are cut from the images (shown as in vision_test.py --context). pairs.json records what each edge
 measure predicts, so it can be committed before the answers.
@@ -108,21 +108,20 @@ function draw() {
   });
   shown = performance.now();
 }
-function answer(choice, spot = [-1, -1]) {
+function answer(choice, path = '') {
   if (answers.length >= PAIRS.length || performance.now() - shown < 250) return; // no accidental double clicks
-  answers.push([answers.length, choice, Math.round(performance.now() - shown), ...turns, devicePixelRatio, new Date().toISOString(), ...spot]);
+  answers.push([answers.length, choice, Math.round(performance.now() - shown), ...turns, devicePixelRatio, new Date().toISOString(), path]);
   localStorage.setItem(KEY, JSON.stringify(answers));
   draw();
 }
 $('c').onclick = e => {
-  const r = $('c').getBoundingClientRect(), x = (e.clientX - r.left) * 800 / r.width, y = (e.clientY - r.top) * 380 / r.height;
-  // the spot is in canvas px within the square as shown (turned and mirrored)
-  if (x < 380) answer('left', [Math.round(x), Math.round(y)]); else if (x >= 420) answer('right', [Math.round(x - 420), Math.round(y)]);
+  const r = $('c').getBoundingClientRect(), x = (e.clientX - r.left) * 800 / r.width;
+  if (x < 380) answer('left'); else if (x >= 420) answer('right');
 };
 $('undo').onclick = () => { answers.pop(); localStorage.setItem(KEY, JSON.stringify(answers)); draw(); };
 $('save').onclick = () => {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['pair,choice,ms,turn_left,turn_right,pixel_ratio,time,spot_x,spot_y\\n' + answers.join('\\n') + '\\n']));
+  a.href = URL.createObjectURL(new Blob(['pair,choice,ms,turn_left,turn_right,pixel_ratio,time,path\\n' + answers.join('\\n') + '\\n']));
   a.download = 'vision_compare_' + new Date().toISOString().replace(/[:.]/g, '-') + '.txt';
   a.click();
 };
@@ -131,16 +130,55 @@ Promise.all(images.map(i => i.decode())).then(draw);
 """
 
 
+# tracing instead of clicking: the stroke's square is the harsher one. Points are canvas px within that square as shown.
+DRAW = """<script>
+const cv = $('c');
+let pen = null;
+cv.onclick = null;
+cv.style.touchAction = 'none';
+const where = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * 800 / r.width, (e.clientY - r.top) * 380 / r.height]; };
+function release() {
+  if (!pen) return;
+  const {side, points} = pen;
+  pen = null;
+  let length = 0;
+  for (let i = 1; i < points.length; i++) length += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+  if (length >= 15) answer(side ? 'right' : 'left', points.map(p => Math.round(p[0] - 420 * side) + ' ' + Math.round(p[1])).join(';'));
+}
+cv.onpointerdown = e => {
+  const [x, y] = where(e);
+  if (e.button !== 0 || answers.length >= PAIRS.length || (x >= 380 && x < 420)) return;
+  cv.setPointerCapture(e.pointerId);
+  pen = {side: x < 380 ? 0 : 1, points: [[x, y]]};
+};
+cv.onpointermove = e => {
+  if (!pen) return;
+  const [x, y] = where(e), left = 420 * pen.side;
+  if (x < left || x >= left + 380 || y < 0 || y >= 380) return release(); // leaving the square ends the stroke
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(...pen.points[pen.points.length - 1]);
+  ctx.lineTo(x, y);
+  ctx.stroke();
+  pen.points.push([x, y]);
+};
+cv.onpointerup = cv.onpointercancel = release;
+$('next').onclick = () => answer('none');
+</script>
+"""
+
+
 def main():
-    spot = "--spot" in sys.argv
-    if spot:
-        sys.argv.remove("--spot")
+    draw = "--draw" in sys.argv
+    if draw:
+        sys.argv.remove("--draw")
     if len(sys.argv) < 4:
         raise SystemExit(__doc__)
     page, record, paths = sys.argv[1], sys.argv[2], sys.argv[3:]
-    rng = np.random.default_rng(SEED + spot)
+    rng = np.random.default_rng(SEED + draw)
     # (measure set against ICtCp, pairs), random pairs, repeats
-    plan = ((("oklab_chroma", 14), ("cielab", 14)), 10, 4) if spot else ((("oklab", 24), ("srgb", 8), ("oklab_chroma", 8)), 20, 8)
+    plan = ((("oklab_chroma", 14), ("cielab", 14)), 10, 4) if draw else ((("oklab", 24), ("srgb", 8), ("oklab_chroma", 8)), 20, 8)
     images = []
     for path in paths:
         image = cv2.imread(path)
@@ -160,12 +198,16 @@ def main():
         squares.append(base64.b64encode(cv2.imencode(".png", images[k][y:y + VIEW, x:x + VIEW])[1]).decode())
     shown = [[ids.index(a), ids.index(b)] for a, b, _ in pairs]
     html = PAGE
-    if spot:
-        for old, new in (("Click the square with the harsher edge, the one that bothers you more.",
-                          "In the square with the harsher edge, click the spot that makes it harsher."),
-                         ("'vision-compare-1'", "'vision-spot-1'"), ("'vision_compare_'", "'vision_spot_'")):
+    if draw:
+        for old, new in (
+            ("Click the square with the harsher edge, the one that bothers you more. If neither stands out more, pick\neither one. Go with your first impression.",
+             "Trace the edge that bothers you most, in whichever square it is (hold the left button). Releasing moves on.\n"
+             "Only if you see no crease in either square, click \"Next\"."),
+            ('<button id="undo">', '<button id="next">Next</button> <button id="undo">'),
+            ("'vision-compare-1'", "'vision-obnoxious-1'"), ("'vision_compare_'", "'vision_obnoxious_'")):
             assert old in html, old
             html = html.replace(old, new)
+        html += DRAW
     with open(page, "w") as f:
         f.write(html.replace("<script>\n", f"<script>\nconst SQUARES = {json.dumps(squares)}, PAIRS = {json.dumps(shown)};\n"))
     with open(record, "w") as f:

@@ -2360,3 +2360,5 @@ Answered (`results/vision/2026-12-04_compare.txt`, 68 pairs in 4.6 min, median 3
 - ICtCp slope is the best of the recorded ones (76%, 83% on random pairs). sRGB, narrowly best on the traced strokes, fails: its lead there was an artifact of three regions.
 - After the fact, 360 variants reach at most 0.784 (also ICtCp), and one chosen on half the pairs scores 0.69 on the other half: with 51 pairs tuning gains nothing yet.
 - His own repeat consistency (5 of 8, few) suggests there is not much room above this (guess).
+
+Second version (`--draw`, 42 new pairs, predictions in `results/vision/draw_pairs.json`), at the owner's suggestions: he traces the most obnoxious edge of the two squares (that square counts as harsher), "Next" only when neither has a crease, and no "about the same" button.
