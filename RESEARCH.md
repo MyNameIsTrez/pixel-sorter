@@ -1997,3 +1997,22 @@ Oklab image shrunk to 512, Gaussian sigma 5; per pixel the length of the second 
 | shuffled | 4.00 | 149 | 1 | 5 |
 
 Larger maps and jitter both help box16 (the jitter gain is seen in every one of the 8 seeds for 16 and 32).
+
+### A small first neighborhood and more rounds (2026-12-04)
+
+512x512 screen (as above, jitter 0.1, 6 seeds, 64x64 map): the first neighborhood width matters most. Width 3 / 5 / 8 / 14 / 24 (default) / 48 gives box16 2.71 / 2.81 / 2.98 / 3.15 / 3.26 / 3.34, but box64 33.4 / 27.6 / 24.7 / 23.3 / 23.5 / 25.0. By eye the lowest widths fold the map into many repeated patches: box16 rewards that, box64 and the eye do not. Also: 200 rounds helps a little, a final width below 1 helps box16, larger final widths hurt, scaling lightness in the map's distance did not help (0.5 to 2).
+
+4096x4096, radius 128, 330e9 attempts, 200 rounds, final width 1, jitter 0.1, seed 1:
+
+| start | box128 | box512 | blur | looks_score |
+| --- | --- | --- | --- | --- |
+| SOM 96x96, first width 12 | **2.77** | 23.5 | 0.115 | 4.19 |
+| SOM 64x64, first width 8 | **2.89** | 22.4 | 0.126 | 4.23 |
+| a then b (previous best box128) | 3.00 | 42.2 | 0.116 | 7.79 |
+| SOM 32x32, default | 3.50 | 22.7 | 0.155 | 4.17 |
+
+Both beat the previous best on box128 while keeping repeats (box512) low. Images `proto/box_som64_330e9.png`, `box_som96_330e9.png`. By eye (Claude) the best results so far: black once at the top edge, no black patches, no grid textures. Remaining flaws: soft greyish blobs, and thin ridges running out of the black corner (clearest dark red and dark green in the 96 map). Guess for the blobs: a flat sheet through a solid color cloud has to fold into the grey interior somewhere.
+
+### Blur, reassign, shrink (after FLAS) (2026-12-04)
+
+Barthel et al., "Improved evaluation and generation of grid layouts using distance preservation quality and linear assignment sorting" (arXiv 2205.04255): blur the layout, assign items to positions matching the blurred targets, shrink the blur. Tried with the recursive halving placement as the assignment, from shuffled, 40 to 100 steps, then the 512 screen: box16 3.23 to 3.48, box64 32 to 35 (3 seeds). Worse than the SOM starts on both, so not pursued (the halving assignment is much cruder than theirs, so this does not judge their method).
