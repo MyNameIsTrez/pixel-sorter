@@ -2520,3 +2520,13 @@ Same start and swaps, `--cuda-passes 3`, radius 2, 4, 6, 8, 12, 16: slope score 
 ### Blind test 24 (set up 2026-12-04, not yet answered)
 
 Radius 4 against radius 8, the 256 results upscaled to 1437, `~/agent-workspaces/pixel-sorter-bench/blind24/radius_ab.html`. Predictions: slope score: radius 8. Claude by eye: radius 8.
+
+Answer: **B (radius 8), slightly better** (`results/vision/2026-12-04_blind24.txt`), since it removes or shrinks blobs; both predictions were right. Most prominent to the owner in A: the grayish blob in the magenta region near the bottom left, which in B almost vanishes, leaving a hint of gray specks. They traced seven blobs, all on A. Claude, comparing crops: in B each of the seven is gone or weaker (the blobs at the right and left edges and the bottom left one nearly gone), at the cost of more speckle.
+
+## Shrinking neighborhood on climb11 at 256 (2026-12-04)
+
+Same total swaps, `--cuda-passes 3`, stages by radius (`climb2/shrink.py`), slope score: 8,8 18.10; **16,8 17.70**; 16,4 18.26; 16,8,4 18.01; 16,8,2 19.58; 8,4 18.39. The last stage's radius matters most (smaller brings back thin blobs), and a wider first stage helps a little. Claude by eye: 16,8 is the calmest, with a bit more speckle at the left and top.
+
+### Blind test 25 (set up 2026-12-04, not yet answered)
+
+8,8 against 16,8, upscaled to 1437, `~/agent-workspaces/pixel-sorter-bench/blind25/shrink_ab.html`. Predictions: slope score: 16,8. Claude by eye: 16,8.
