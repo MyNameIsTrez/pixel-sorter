@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Page showing one real tile at a time, at native size, on which the owner draws everything that bothers them.
 
-usage: trace_tiles.py page.html image.png [image.png ...]
+usage: trace_tiles.py [--hard] page.html image.png [image.png ...]
+
+--hard asks for hard edges only, and keeps its strokes apart from the first kind of page.
 
 Each image is cut into its four quadrants; the tiles are shown in a fixed shuffled order. The saved file has
 one row per stroke: tile number, image, quadrant column and row, ms, points in tile pixels.
@@ -68,6 +70,13 @@ Promise.all(images.map(i => i.complete || new Promise(r => i.onload = r))).then(
 
 
 def main():
+    page = PAGE
+    if "--hard" in sys.argv:
+        sys.argv.remove("--hard")
+        for a, b in (("Draw over everything that bothers you", "Draw only where you see a hard edge"),
+                     ("'trace-tiles-1'", "'trace-tiles-hard-1'"), ("'vision_tiles_'", "'vision_hard_'")):
+            assert a in page, a
+            page = page.replace(a, b)
     if len(sys.argv) < 3:
         raise SystemExit(__doc__)
     tiles = []
@@ -82,7 +91,7 @@ def main():
                 tiles.append({"name": path.rsplit("/", 1)[-1], "column": column, "row": row, "png": base64.b64encode(png).decode()})
     random.Random(1).shuffle(tiles)
     with open(sys.argv[1], "w") as f:
-        f.write(PAGE.replace("<script>\n", f"<script>\nconst TILES = {json.dumps(tiles)};\n", 1))
+        f.write(page.replace("<script>\n", f"<script>\nconst TILES = {json.dumps(tiles)};\n", 1))
 
 
 if __name__ == "__main__":
