@@ -2600,3 +2600,7 @@ Blind test 30 answered (in chat, 2026-12-04): **A, second stage 128** (the curre
 #### Other starting maps under the current recipe (2026-12-04)
 
 Quarter size, radius 64 then 32, the 18 `maps/seed*.npy`, climb2 and climb11 (`layouts/run.py`, about 2 minutes; grid `layouts/grid.png`). Grain (as above): climb11 6.73, the lowest; next seed60 6.9, seed146 6.95; the rest 7.0 to 8.52. Slope score: climb11 21.18; lower are seed58 18.08 (but grain 8.39), seed146 20.4, seed117 20.54, seed60 20.52, seed188 20.5. By Claude's eye climb11 is the calmest of the 20: the others have more separate patches and sharp seams. So no existing map improves on it, and swapping maps is not the way past the ellipse.
+
+### Grid 31: grain against shapes, to set the weight of grain (set up 2026-12-04, not yet answered)
+
+Quarter size images at their own pixels (`grid31/grid.png`): base (64 then 32), then48, only64, polish16 (all from `ellipse/`). Grain and slope: polish16 5.52 and 22.30; only64 9.25 and 20.72; base 6.73 and 21.18; then48 7.79 and 21.02. Questions: which has the worst grain, which looks best. Predictions: grain measure, from most to least grain: only64, then48, base, polish16. Slope + 0.6 grain, best first: base, polish16, then48, only64. Slope alone: only64, then48, base, polish16. Claude by eye, best: base; worst grain: only64.
