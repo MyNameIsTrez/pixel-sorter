@@ -2367,3 +2367,17 @@ Second version (`--draw`, 42 new pairs, predictions in `results/vision/draw_pair
 
 Rebuilt before any answers with `box_climb11_mirrored_1320e9` in place of the clipped original (new predictions in the same file).
 Squares also stay 80 px (of 1024) away from the borders, since most sources were sorted with clipped borders.
+
+Answered (`results/vision/2026-12-04_obnoxious.txt`, 42 pairs, 3.7 min, one "Next"). All 4 repeats picked the same square.
+
+| measure | this test | both comparison tests |
+| --- | --- | --- |
+| ICtCp | 31 of 37 | 70 of 88 (80%) |
+| sRGB | 23 | 47 |
+| Oklab | 21 | 52 |
+| CIELAB, no lightness | 17 | 51 |
+| Oklab without lightness | 14 | 50 |
+
+- ICtCp slope is clearly the best predictor of which square bothers him more. Along his traced lines it sits at the 81st percentile of the square's slope (sRGB 80th, others 73rd to 76th).
+- He chose the darker square in 28 of 37 (30 of 51 in the first test). ICtCp stretches dark differences, which may be part of why it wins; it still beats darkness alone in both tests (76% darkness here, 59% before).
+- Seen in the traces (Claude): long straight or gently curved creases mostly; circles around isolated dark spots; and rows of pale blotches in a regular rhythm, traced as one line. Those are in `blind18/B` or `box_gradstart` (pair 6) and `box_som` (pair 22), sorted with clipped borders but far from them. Cause unknown, not yet investigated. A slope measure does not capture rhythm.
