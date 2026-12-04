@@ -2286,3 +2286,9 @@ First session (`results/vision/2026-12-04_lines.txt`, 24 rounds, 6.5 min, 22 wro
 Hit area (45 px around each line, 1200x700 field): one line 2.6% of the field, all lines of a round 11% on average (4.9 to 17%). If all 22 wrong clicks were random guesses, about 2 of the 76 hits were luck (the four square test had 25% luck, the line 2 page 14% for any of five lines). Refitting with 3% luck instead of the assumed 1% changes little.
 
 The owner (2026-12-04): all their clicks on lines registered; the wrong clicks were lines they thought they saw. So the thresholds stand.
+
+### Blind tests 17 and 18, the owner's answers (2026-12-04)
+
+18: "A has way stronger creases than B, so B looks better and more sorted." B is the Oklab run, as box128, Oklab crease and Claude's eye predicted; the ICtCp crease measure (A) was wrong. Sorting in ICtCp made it worse.
+
+17: "B, C and D have extremely distracting creases and lines, which A has the least of, so A looks best and most sorted." A (climbed seed 11 map, no border rule) matches box128, crease mean and Claude's eye, all of which put it first. B, C and D were not ranked among themselves, so the border rule (B, D) against no rule (C) is undecided. A was a layout they had seen and painted before.
