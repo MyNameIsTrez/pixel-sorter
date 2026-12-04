@@ -2340,3 +2340,9 @@ Code in commit ccc0856 (`tools/stroke_edges.py`, removed after). Per traced squa
 ### Which of two squares is harsher (designed, not yet answered)
 
 The owner's thresholds for "line or gradient" drift, and phantom lines happen, so the next test only asks which of two squares has the harsher edge. `tools/compare_test.py`, 68 pairs of 190 px squares from 13 box results at 1024 shown at 2x: 24 pairs where slope in ICtCp and Oklab disagree most, 8 ICtCp against sRGB, 8 against Oklab without lightness, 20 random, 8 repeats with sides swapped (his consistency). A square's score is the 97th percentile of its slope. Every measure's prediction is in `results/vision/compare_pairs.json`, committed before the answers; ICtCp disagrees with Oklab on 60% of the non-repeat pairs, sRGB 52%, Oklab chroma 32%, CIELAB 15%. No eye prediction by the agent. Judge measures on all non-repeat pairs, and on the random ones for an unbiased rate.
+
+### Do mirrored borders remove the vertical streaks the owner traced?
+
+The streaks near the right edge in the traced squares lie 27 to 62 px (at 1024) from the edge, about one radius at 4096. `box_climb11_1320e9` continued for 330e9 attempts, radius 128, seed 3, with and without `--cuda-mirror-borders` (one seed). Box128 / box512: clipped 1.890 / 23.44, mirrored 1.891 / 23.44.
+
+Column streak measure (high pass across, averaged down 101 rows, CIELAB, 1024 px), before / clipped / mirrored: traced window's streak columns 0.71 / 0.77 / 0.56; left edge strip 0.40 / 0.43 / 0.34; middle 0.265 / 0.267 / 0.267. By eye (Claude) the streaks are fainter with mirroring, not gone. Continuing a finished sort only partly undoes them; sorting with mirrored borders from the start removed such streaks on the wallpaper (above).
