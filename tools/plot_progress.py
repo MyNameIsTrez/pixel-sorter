@@ -5,7 +5,7 @@
 # different sorters (CPU, CUDA) are all measured by the same program.
 #
 # Example:
-#   python tools/plot_progress.py --input input_npy/heart.npy --output media/progress.svg \
+#   python tools/plot_progress.py --input input_npy/elephant.npy --output media/progress.svg \
 #       cpu=output_npy/cpu_frames.csv cuda=output_npy/cuda_frames.csv
 
 import argparse

@@ -18,8 +18,8 @@ You need a C++17 compiler, CMake, zlib and libpng. CUDA (for the GPU sorter) and
 
 ```bash
 cmake -S . -B build && cmake --build build --parallel 4
-build/pixel-convert input/heart.png heart.npy
-build/pixel-sorter heart.npy sorted.npy --kernel-radius 5
+build/pixel-convert input/elephant.png elephant.npy
+build/pixel-sorter elephant.npy sorted.npy --kernel-radius 5
 build/pixel-convert sorted.npy sorted.png
 ```
 
@@ -32,7 +32,7 @@ The option that matters most is `--kernel-radius`: how far away the neighbors th
 `build/judge` scores a `.npy` file with the mean squared Oklab difference (with lightness running from 0 to 100) between each pixel and the average of its square neighborhood. **Lower is better sorted.**
 
 ```bash
-build/judge --kernel-radius 5 --reference heart.npy sorted.npy
+build/judge --kernel-radius 5 --reference elephant.npy sorted.npy
 ```
 
 `--reference` makes it fail unless the output has exactly the pixels of the input. Any strategy that passes this check is allowed. Scores are only comparable between runs on the same input with the same radius.
