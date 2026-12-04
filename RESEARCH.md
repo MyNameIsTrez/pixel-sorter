@@ -1851,3 +1851,9 @@ At 4096x4096, radius 128, 330e9 attempts (264 s), the a then b start with the bo
 The owner finds the a then b start with the box sorter the best looking so far (before seeing the color wheel and the gradient small stage).
 
 **Owner (not blind):** the color wheel looks awful because of its pronounced wheel shape. They cannot choose between the a then b start and the gradient small stage: very similar, both with three distracting black patches in about the same places, the latter perhaps a tiny bit smoother for lacking the pinkish diagonal from the center to the top right. The color wheel had the best looks_score of the three, so looks_score was wrong again.
+
+### Can the black be dithered instead of pooled? (2026-12-04, the owner's idea)
+
+1024x1024, radius 32, a then b start, 19,700 attempts per pixel, seed 1. Imitates a lightness weight below 1 without code: the sorter gets a copy with L compressed toward its mean by s, then the real colors are put in the same places. Box32 / box128 of the real colors: s=1 3.04 / 43; s=0.5 4.55 / 69; s=0.25 11.6 / 120; s=0.1 49.9 / 169.
+
+By eye it does not dither: the less lightness counts, the more dark and light separate into alternating stripes, so the black spreads as many dark bands instead of a few pools (preview `proto/dark_dither_preview.png`). Guess at why: colors are then arranged almost by a and b alone, and the free lightness still has to be locally smooth, which stripes satisfy. A different start alone should not keep the black scattered either, since a dark pixel among light ones raises the box error and the sorter gathers them (not tested).
