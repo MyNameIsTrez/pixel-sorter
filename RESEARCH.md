@@ -1819,3 +1819,20 @@ The owner asked to compare the first image they called foggy (gradient start, bl
 | radius 128 only, box sorter | 3.87 | 157 | 0.119 | 12.7 |
 
 The best box128 of any saved 2 minute run was 3.86. By eye (Claude, not blind) the multires image is calmer than the foggy one, with less black and fewer worm shaped details, but has a row of repeated scallops along the top and grayish patches inside several areas. The radius 128 only image comes close to the foggy one on the blur score while repeating colors all over, so the blur score says little about large scale arrangement (as noted under "Gradient start"). Not tried: the gradient start with today's box sorter.
+
+## Starting layouts for the box sorter (2026-12-04)
+
+512x512 all different colors, radius 16, from each start, 3 seeds. Starts: "x then y" is columns by x, each column by y (Oklab L, a, b, hue); color wheel is hue by angle and lightness by distance from the middle; hilbert is a 3D Hilbert order of color along a 2D Hilbert curve of the image. box64 is a wider radius that catches repeated areas.
+
+| start | box16, 5,000/px | box16, 80,000/px | box64, 80,000/px |
+| --- | --- | --- | --- |
+| shuffled | 5.75 | 3.17 | 130 |
+| a then b | 4.58 | **2.72** | 45 |
+| a then L | 4.70 | 2.89 | 39 |
+| L then a | 5.08 | 3.25 | 41 |
+| L then hue | 5.25 | 3.47 | **31** |
+| hue then L | 5.04 | 3.21 | 46 |
+| color wheel | **4.57** | 2.82 | 42 |
+| hilbert | 5.38 | 3.12 | 77 |
+
+At 4096x4096, radius 128, 330e9 attempts (264 s), the a then b start with the box sorter scored box128 **3.00**, box512 42, against 3.56 / 23 for sort small then enlarge and 3.87 / 157 from shuffled: the lowest box128 so far. At 5,400 per pixel it had been worse than sort small then enlarge (4.28 against 3.86, 2026-12-03), so the order depends on the length. By eye (Claude): hardly any small tendrils or repeats, but long ridges remain (dark and pale diagonals) and black pools are strong.
