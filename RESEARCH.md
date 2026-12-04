@@ -2411,4 +2411,4 @@ Answered (`results/vision/2026-12-04_backgrounds.txt`): **A, the Oklab run**: "i
 
 #### A tent shaped neighborhood removes the ripples
 
-Averaging the box averages once more (two box passes, radius 90 to match the variance of one of radius 128; its transfer function sinc squared is never negative) in the same continuation: no rows of ripples visible, power at 90 to 120 px in the pink column 33 against 490 with the box. This confirms that the box kernel's side lobes make them. Radius and kernel changed together, but radius 64 and 128 boxes are no match for this: code in commit 38f5e21 (`TENT=1`, `-k 90`).
+Averaging the box averages once more (two box passes, radius 90 to match the variance of one of radius 128; its transfer function sinc squared is never negative) in the same continuation: no rows of ripples visible, power at 90 to 120 px in the pink column 33 against 490 with the box. This supports the box kernel's side lobes as their cause. Radius and kernel changed together (a box of radius 90 was not run); code in commit 38f5e21 (`TENT=1`, `-k 90`).
