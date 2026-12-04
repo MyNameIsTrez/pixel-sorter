@@ -367,21 +367,6 @@ __global__ void vertical_pass(const uint2 *in, const ushort4 *pixels, Record *ou
 	}
 }
 
-__global__ void merge_kernel(Record *records, const Record *small, int width, int height, int kernel_radius, int small_radius, float weight, int shift, bool mirror)
-{
-	const size_t i = static_cast<size_t>(blockIdx.x) * blockDim.x + threadIdx.x;
-	if (i >= static_cast<size_t>(width) * height)
-	{
-		return;
-	}
-	const int x = i % width, y = i / width;
-	const float c = static_cast<float>(neighbor_count(x, y, width, height, kernel_radius, mirror));
-	const float cs = static_cast<float>(neighbor_count(x, y, width, height, small_radius, mirror));
-	const uint3 a = unpack_sums(records[i].totals), b = unpack_sums(small[i].totals);
-	const float f = weight * c / cs;
-	records[i].totals = pack_sums(static_cast<uint32_t>((1 - weight) * a.x + f * b.x + 0.5f), static_cast<uint32_t>((1 - weight) * a.y + f * b.y + 0.5f), static_cast<uint32_t>((1 - weight) * a.z + f * b.z + 0.5f), 0);
-}
-
 static int get_chunk(int length, int lines, int kernel_radius)
 {
 	const int chunks_wanted = std::max(1, (PASS_TARGET_THREADS + lines - 1) / lines);
@@ -739,36 +724,17 @@ private:
 		}
 	}
 
-	void box_totals(int radius, Record *out)
-	{
-		const int outputs_per_block = SCAN_WINDOW - 2 * radius;
-		const dim3 horizontal_blocks((width + outputs_per_block - 1) / outputs_per_block, height);
-		horizontal_pass<<<horizontal_blocks, SCAN_THREADS>>>(d_pixels, d_totals_scratch, width, radius, sum_shift, mirror_borders);
-		CUDA_CHECK(cudaGetLastError());
-
-		const int vertical_chunk = get_chunk(height, width, radius);
-		const int vertical_threads = width * ((height + vertical_chunk - 1) / vertical_chunk);
-		vertical_pass<<<get_block_count(vertical_threads), BLOCK_SIZE>>>(d_totals_scratch, d_pixels, out, width, height, radius, vertical_chunk, total_shift, mirror_borders);
-		CUDA_CHECK(cudaGetLastError());
-	}
-
 	void calculate_neighbor_totals()
 	{
-		box_totals(kernel_radius, d_neighbor_totals);
-		const char *spec = std::getenv("MULTISCALE");
-		int small_radius;
-		float weight;
-		if (spec && std::sscanf(spec, "%d,%f", &small_radius, &weight) == 2)
-		{
-			static Record *d_small = nullptr;
-			if (!d_small)
-			{
-				CUDA_CHECK(cudaMalloc(&d_small, static_cast<size_t>(width) * height * sizeof(Record)));
-			}
-			box_totals(small_radius, d_small);
-			merge_kernel<<<get_block_count(width * height), BLOCK_SIZE>>>(d_neighbor_totals, d_small, width, height, kernel_radius, small_radius, weight, sum_shift + total_shift, mirror_borders);
-			CUDA_CHECK(cudaGetLastError());
-		}
+		const int outputs_per_block = SCAN_WINDOW - 2 * kernel_radius;
+		const dim3 horizontal_blocks((width + outputs_per_block - 1) / outputs_per_block, height);
+		horizontal_pass<<<horizontal_blocks, SCAN_THREADS>>>(d_pixels, d_totals_scratch, width, kernel_radius, sum_shift, mirror_borders);
+		CUDA_CHECK(cudaGetLastError());
+
+		const int vertical_chunk = get_chunk(height, width, kernel_radius);
+		const int vertical_threads = width * ((height + vertical_chunk - 1) / vertical_chunk);
+		vertical_pass<<<get_block_count(vertical_threads), BLOCK_SIZE>>>(d_totals_scratch, d_pixels, d_neighbor_totals, width, height, kernel_radius, vertical_chunk, total_shift, mirror_borders);
+		CUDA_CHECK(cudaGetLastError());
 	}
 
 	double anneal_temperature;

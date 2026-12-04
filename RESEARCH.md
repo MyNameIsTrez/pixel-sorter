@@ -2075,7 +2075,7 @@ At radius 1 alone, 3e6 annealing moves already give 13.85, against a median of 2
 
 ## Sorting two radii at once (2026-12-04, prototype)
 
-For fixed pixel positions, a swap's change of a weighted sum of box errors depends only on the same weighted mix of the two box means (the squared terms cancel). So the CUDA sorter can optimize several scales by running the box passes once per radius and mixing the means before the swap kernel. Prototype: `MULTISCALE=r,w` mixes radius r with weight w into the kernel radius (commit to follow). 512x512, 19,700 attempts per pixel, one pass per step, mean of 2 seeds:
+For fixed pixel positions, a swap's change of a weighted sum of box errors depends only on the same weighted mix of the two box means (the squared terms cancel). So the CUDA sorter can optimize several scales by running the box passes once per radius and mixing the means before the swap kernel. Prototype: `MULTISCALE=r,w` mixes radius r with weight w into the kernel radius (code: commit cf74e04, then reverted). 512x512, 19,700 attempts per pixel, one pass per step, mean of 2 seeds:
 
 | start | objective | box4 | box16 | box64 |
 | --- | --- | --- | --- | --- |
