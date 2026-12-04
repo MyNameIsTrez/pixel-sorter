@@ -75,6 +75,8 @@ My understanding from their reactions, not a specification. Correct it when they
 - Best 4096x4096 look so far (blind test 12): `-k 512 --cuda-lightness-weight 16 --cuda-mirror-borders --cuda-anneal-temperature 1e8 --cuda-anneal-half-life N/12 --max-attempted-swaps N`, N = 5,400 per pixel, from shuffled. N = 340 (about 9 s) looks as good to the owner (blind test 13). Hot annealing removes the curved edges, mirroring the straight lines.
 
 - For the live camera they much prefer sorting each frame from scratch over starting from the previous frame, "since it actually really reacts to the camera", even though the latter looks more sorted.
+- On the 10 minute 4096x4096 runs of 2026-12-04 they ranked the sort small then enlarge box result above the foggy gradient start one (calmer, as the box score says), and above radius 128 only, which repeats color patches (box512 catches that, 23 against 157). The latter they still find very pretty in its own way.
+- They suspect the biggest remaining gains are in the starting arrangement (2026-12-04).
 - Do not start steering composition (where areas end up) unless the owner asks: there are countless ways to compose the pixels, "which is why I'm hesitant to open that wormhole". The shuffle decides the layout.
 
 ## Judging a result by eye
