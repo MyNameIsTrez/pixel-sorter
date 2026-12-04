@@ -2492,3 +2492,19 @@ Answer: **B, the best sorted image, "much better naturally"** (`results/vision/2
 ## Screening random map seeds at 256 (2026-12-04)
 
 320 maps from one recipe (96x96 batch map, widths 12 to 1, 200 rounds, only the seed differs; `screen/screen.py`), scored by the Oklab slope judge after sorting: best 19.082, 5th percentile 19.565, median 20.462, worst 24.173. climb11 scores 18.898, better than all of them. The recipe was not tuned for the Gaussian neighborhood or this score (the owner suspected the layouts were not carefully chosen, correctly).
+
+## Tuning the map recipe for the Gaussian neighborhood (2026-12-04)
+
+One change at a time, seeds 2000 to 2005 for every variant, 256, slope score of the sorted result, lower is better (`recipe/sweep.py`). Base (96x96, widths 12 to 1, random start) averages 20.91.
+
+| variant | mean | against base, same seeds |
+| --- | --- | --- |
+| planned start (rows by lightness, columns by a), first width 4 | 20.22 | -0.68 |
+| 48x48 grid (widths 6 to 0.5) | 20.46 | -0.44 |
+| first width 24 / planned start / 160x160 grid | 20.5 to 20.6 | -0.3 |
+| mirrored map edges, last width 0.5 | 20.75 to 20.82 | -0.1 |
+| first width 48 / 6, last width 2 | 21.1 to 21.4 | +0.2 to +0.5 |
+| lightness weight 2 / 0.5 | 21.9 / 22.4 | +1.0 / +1.5 |
+| last width 4 | 23.91 | +3.0 |
+
+Gains from tuning are small, about 3% at best, near the seed spread. A stiffer map (wider last width) is clearly worse, against Claude's expectation, and weighting lightness 1 is best. All still stay about 1 above climb11 (18.90), which by eye is also clearly the cleanest: the hill climb matters far more than the recipe.
