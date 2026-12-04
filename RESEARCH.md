@@ -2471,3 +2471,4 @@ The owner: the grain at 256 "is the edge signal for me". Tried local roughness o
 Since then the passes are the sorter option `--cuda-passes N` (default 1, the box). Its output is byte identical to the experiment binary (256 px with 3 passes, 1024 px with 4), and the default to the sorter before it.
 
 Memory checks of `--cuda-passes` (2026-12-04): memcheck clean (64 px, 4 passes, mirrored). Racecheck: 0 hazards on 32 px with 2 passes and swap schedule 1; at 64 px the checker grew past 8.6 GB and `earlyoom` stopped it.
+With `--kernel-name regex=NAME --launch-count 6`, each of swap, average, horizontal, vertical and score kernels passed racecheck on 64 px with 4 passes, 0 hazards, peak under 600 MB.
