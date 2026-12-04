@@ -2245,3 +2245,7 @@ The owner agreed to steering edge colors to the image border. Self-organizing ma
 | ring 6, seed 3 | 1.75 | 2.61 | 27.5 | 0.06 | 2.11e-4 |
 
 Blind test 17 (`blind17/grid.png`): A = climbed seed 11 (330e9, the owner has seen and painted this layout, so not blind for them), B = ring 2, C = no rule seed 2, D = ring 6. Predictions before the owner answered, best first: box128 A C D B; crease mean A C B D; Claude by eye A C B D.
+
+### The owner's laptop screen (checked 2026-12-04)
+
+Used for the paintings and judgements of 2026-12-04. ASUS TUF A14 FA401WV, panel BOE NE140QDM-NX7 (14 inch IPS, 2560x1600), driven by amdgpu. EDID primaries (0.640, 0.330), (0.300, 0.600), (0.150, 0.060) and white (0.313, 0.329), practically sRGB (the panel's claim, not a measurement). GNOME: night light off, color mode default, saturation 1.0, profile generated from the EDID. amdgpu `panel_power_savings` 0, no light sensor, backlight 25 of 100.
