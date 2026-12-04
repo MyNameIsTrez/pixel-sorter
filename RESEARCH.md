@@ -2674,6 +2674,12 @@ All 18 pages of arXiv 2310.15364v1, text and figures. The text near the referenc
 
 Correction, same evening: up close the owner does tell them apart. B (1.2) has a texture "like what biological cells under a microscope look like, packed tightly together like curved beans stacked on top of each other" (first called swirls), C (1.0) hardly, D (0.7) least. Claude, enlarged crops: at 1.2 short curved worm-like clusters, smaller at 1.0, mostly a fine checkerboard at 0.7. So narrower is better and "1.2 stays" was wrong; `dither_prototype.py` now defaults to 0.7. This agrees with the FAST authors' preference for a very narrow filter.
 
-### Blind test 32: grain pass sigma 1.2 against 0.7 at full size (set up 2026-12-04, not yet answered)
+### Blind test 32: grain pass sigma 1.2 against 0.7 at full size (set up and answered 2026-12-04)
 
 `blind32/sigma_ab.html`, both radius 256 then 192. Prediction, Claude by eye and from grid 32: 0.7, a small difference that needs looking closely.
+
+Answer: **no preference** (`results/vision/2026-12-04_blind32.txt`; A = 1.2 was clicked). No difference from normal distance. Up close a hatching pattern shows in the circled area of the dark upper right, in both, and it is slightly visible from normal distance too; ideally neither would have it. So the prediction (0.7) did not show. The circled area (Claude): lightness is nearly uniform (CIELAB std 2.1) while a and b vary widely (std 11.6 and 10, a from -10 to 30), so it is a fine alternation of dark reds and dark teals, which an ordered arrangement turns into hatching.
+
+### Blind test 33: grain pass 0.7 against a 3x3 binomial filter (set up 2026-12-04, not yet answered)
+
+The FAST paper's idea, tried at the owner's wish: `dither_prototype.py` with `kernel=[.25,.5,.25]`, `blind33/binomial_ab.html`. Prediction (Claude, crops of the circled area): the binomial has more regular rows and checks, since it prices the checkerboard at zero, so 0.7 or no preference.

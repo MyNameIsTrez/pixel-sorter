@@ -2,10 +2,10 @@
 # cannot move; pixels swap with nearby ones when that lowers |G(image - target)|^2 for a small Gaussian G.
 import sys,time,numpy as np,cv2
 def lab(i): return cv2.cvtColor(i.astype(np.float32)/255,cv2.COLOR_BGR2Lab)
-def run(src,dst,sigma=0.7,target_sigma=4.0,rounds=3000,reach=3,seed=0):
+def run(src,dst,sigma=0.7,target_sigma=4.0,rounds=3000,reach=3,seed=0,kernel=None):
     im=cv2.imread(src); H,W=im.shape[:2]; x=lab(im).astype(np.float32); px=im.copy()
     T=cv2.GaussianBlur(x,(0,0),target_sigma)
-    r=int(3*sigma)+1; k=cv2.getGaussianKernel(2*r+1,sigma,cv2.CV_32F)[:,0]
+    r=int(3*sigma)+1; k=cv2.getGaussianKernel(2*r+1,sigma,cv2.CV_32F)[:,0] if kernel is None else np.array(kernel,np.float32)
     auto=np.convolve(k,k); c=len(auto)//2
     A=lambda dy,dx: auto[c+dy]*auto[c+dx] if abs(dy)<=c and abs(dx)<=c else 0.0
     step=2*c+reach+1  # pairs further apart than this do not interact, so each round's exact changes add up
@@ -26,7 +26,7 @@ def run(src,dst,sigma=0.7,target_sigma=4.0,rounds=3000,reach=3,seed=0):
             tmp=a[py,pxx].copy(); a[py,pxx]=a[qy,qx]; a[qy,qx]=tmp
         E[py,pxx]=x[py,pxx]-T[py,pxx]; E[qy,qx]=x[qy,qx]-T[qy,qx]
         if it%(rounds//5)==0:
-            F=cv2.GaussianBlur(E,(0,0),sigma); print(it,'filtered error',round(float((F*F).sum(2).mean()),4),'swaps',taken,round(time.time()-t),'s',flush=True)
+            F=cv2.sepFilter2D(E,-1,k,k); print(it,'filtered error',round(float((F*F).sum(2).mean()),4),'swaps',taken,round(time.time()-t),'s',flush=True)
     cv2.imwrite(dst,px)
     u=lambda i: np.sort((i.reshape(-1,3).astype(np.uint32)*np.array([1,256,65536],np.uint32)).sum(1))
     assert np.array_equal(u(im),u(px))
