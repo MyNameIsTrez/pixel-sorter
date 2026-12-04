@@ -77,6 +77,7 @@ My understanding from their reactions, not a specification. Correct it when they
 - For the live camera they much prefer sorting each frame from scratch over starting from the previous frame, "since it actually really reacts to the camera", even though the latter looks more sorted.
 - On the 10 minute 4096x4096 runs of 2026-12-04 they ranked the sort small then enlarge box result above the foggy gradient start one (calmer, as the box score says), and above radius 128 only, which repeats color patches (box512 catches that, 23 against 157). The latter they still find very pretty in its own way.
 - They suspect the biggest remaining gains are in the starting arrangement (2026-12-04).
+- The flaw they notice most in the best box result (2026-12-04) is a long thin ridge: the dark saturated red line from the center to the top right corner ("high-level tendrils"). The ideal image has neither such lines nor repeated patches of one color. Look for large scale lines before small blemishes.
 - Do not start steering composition (where areas end up) unless the owner asks: there are countless ways to compose the pixels, "which is why I'm hesitant to open that wormhole". The shuffle decides the layout.
 
 ## Judging a result by eye
