@@ -2035,3 +2035,9 @@ The 512 ranking carried over. Seed 11 (`proto/box_som96s11_330e9.png`) is by eye
 Larger maps and more rounds, four seeds each (box16/box64 means): 96x96 first width 12 200 rounds 2.71/23.1, 500 rounds 2.65/23.8, 128x128 first width 12 2.59/25.2, 128x128 first width 16 2.77/25.1. All within the seed spread, so 96x96 stays.
 
 A map seed only reproduces a layout with the same code: finding the nearest node with a k-d tree instead of a float32 matrix product (which differs only in about 20 near ties of 20,000) gives seed 11 a different layout (box16 2.85 instead of 2.49), because training amplifies any difference. Seed 11's original map is saved in `~/agent-workspaces/pixel-sorter-bench/maps/`, as are the maps of later good seeds. The k-d tree version is eight times faster.
+
+### Searching map seeds and hill climbing on maps (2026-12-04)
+
+200 seeds (96x96, first width 12, 200 rounds, k-d tree version), 512 screen: box16 median 2.82, 5th percentile 2.63, best 2.55 (seed 2); box64 does not correlate with it (-0.07). The old seed 11 (2.49) beats all 200, so further seed search gains little.
+
+Hill climbing: retrain a good map for 60 rounds with a new random stream, keep the child if box16 (mean of two placement and sorter seeds) drops by 0.01 and box64 stays under 24.5. 120 children per parent. First widths of 6 to 24: not one accepted (such retraining rearranges the map; distance 0.5 to 2 thousand units). First widths 1 to 5: seed 11 went 2.49 to 2.35, seed 2 went 2.55 to 2.35, almost all gains from widths 1 to 2. box64 rose by 1 to 2 towards the limit, so part of the gain is that trade.
