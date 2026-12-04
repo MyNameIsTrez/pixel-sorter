@@ -5,7 +5,10 @@ The choice comes first, since the traced lines make the images hard to compare.
 
 With one image there is nothing to choose, and the page only collects traces.
 
-usage: pair_test.py page.html A.png [B.png]
+usage: pair_test.py [--size N] page.html A.png [B.png]
+
+--size is the side in pixels of the images on the page (default 1024). Set it to the size they are shown at, so that
+fine grain is not resampled twice. Strokes are saved in 1024 pixel coordinates at any size.
 """
 import base64
 import sys
@@ -18,12 +21,13 @@ PAGE = """<!doctype html><meta charset="utf-8"><title>Which background is better
 <span id="ask"><b>Which looks better?</b> <button id="pickA">A looks better</button> <button id="pickB">B looks better</button></span>
 <span id="trace" hidden>Hold the left button to trace creases. <button id="undo">Undo</button>
 <button id="save">Save</button></span></div>
-<canvas id="c" width="1024" height="1024" style="touch-action:none;margin-top:6px"></canvas>
+<canvas id="c" width="SIZE" height="SIZE" style="touch-action:none;margin-top:6px"></canvas>
 <script>
 const KEY = KEYNAME, $ = i => document.getElementById(i), cv = $('c'), ctx = cv.getContext('2d');
 const images = IMAGES.map(s => { const i = new Image(); i.src = 'data:image/png;base64,' + s; return i; });
 const state = JSON.parse(localStorage.getItem(KEY) || '{"strokes": [], "looks": [], "choice": null}');
 let side = 0, pen = null;
+ctx.scale(cv.width / 1024, cv.height / 1024);
 const store = () => localStorage.setItem(KEY, JSON.stringify(state));
 function size() { const s = Math.min(innerWidth - 16, innerHeight - 60); cv.style.width = cv.style.height = s + 'px'; }
 function draw() {
@@ -94,19 +98,22 @@ Promise.all(images.map(i => i.decode())).then(() => show(0));
 
 
 def main():
-    if len(sys.argv) not in (3, 4):
+    args, size = sys.argv[1:], 1024
+    if args[:1] == ["--size"] and len(args) > 1:
+        size, args = int(args[1]), args[2:]
+    if len(args) not in (2, 3):
         raise SystemExit(__doc__)
-    page, name = sys.argv[1], sys.argv[1].rsplit("/", 1)[-1].removesuffix(".html")
+    page, name = args[0], args[0].rsplit("/", 1)[-1].removesuffix(".html")
     images = []
-    for path in sys.argv[2:]:
+    for path in args[1:]:
         image = cv2.imread(path)
         if image is None:
             raise SystemExit(f"cannot read {path}")
-        small = cv2.resize(image, (1024, 1024), interpolation=cv2.INTER_AREA)
+        small = cv2.resize(image, (size, size), interpolation=cv2.INTER_AREA)
         images.append(base64.b64encode(cv2.imencode(".png", small)[1]).decode())
     head = f"const IMAGES = {images}, FILE = 'vision_{name}_';\n"
     with open(page, "w") as f:
-        f.write(PAGE.replace("<script>\n", "<script>\n" + head, 1).replace("KEYNAME", f"'vision-{name}-2'"))
+        f.write(PAGE.replace("<script>\n", "<script>\n" + head, 1).replace("KEYNAME", f"'vision-{name}-2'").replace("SIZE", str(size)))
 
 
 if __name__ == "__main__":

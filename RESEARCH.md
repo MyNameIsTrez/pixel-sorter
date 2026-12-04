@@ -2480,3 +2480,9 @@ Idea: three color dimensions on a two dimensional image force folds, which show 
 Sorted like the screening (256, `--cuda-passes 3 -k 4`, mirrored, two stages; `fiber/sorted.py`), the grain does not survive: both hidden layouts turn into many blobs and winding bands, slope score 31.9 (hidden a) and 25.7 (hidden b) against 18.9 for climb11, lower is better. Claude by eye agrees, clearly worse. Likely cause (a guess): the objective penalizes grain at the scale of its neighborhood, so the sorter gathers the hidden dimension into patches. One seed each. Keeping the grain would need an objective that tolerates it, not just this start.
 
 Correction: the owner sees curves and edges in both hidden a and hidden b, and looking again so does Claude (`fiber/lines_a.png`, `lines_b.png` draw them). Hidden a: a long edge across the middle, and one along each side and the bottom. Hidden b: a blue to teal boundary, the lower edge of the blue area, a red ridge, a rounded magenta area and stripes at the bottom left. The earlier "no bands or blobs" overlooked them.
+
+### Blind test 23: grain against our best (set up 2026-12-04, not yet answered)
+
+The owner wanted an A/B before judging the trade. Hide a (unsorted, 4096) against the best sorted image (4096 Gaussian Oklab, blind test 22's A), `~/agent-workspaces/pixel-sorter-bench/blind23/grain_ab.html`, `tools/pair_test.py --size 1437` so that the page's 1437 px are the screen's. Even so the 4096 images are shrunk 2.85 times, which softens the grain.
+
+Predictions (best first): looks_score: best (4.31), grain (7.53). Slope on the 1024 view: grain (16.2, smoothed 13.0), best (17.4, 17.1). Claude by eye: best, for the straight edges and muted color of the grain image.
