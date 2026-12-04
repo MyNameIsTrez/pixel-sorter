@@ -2652,3 +2652,11 @@ Grain pass on `then48` with sigma 0.8, 1.2, 1.5, 1.9, 2.5 (`dither/sig.py`), RMS
 | 2.5 | 2.78 | 1.50 | 0.59 | 0.25 | 0.13 |
 
 Each sigma wins about its own scale, so no number here picks one: it depends on the blur of the owner's eye. In enlarged crops smaller sigma gives visibly finer grain (Claude). Open: weight by a contrast sensitivity function, color blurred more than lightness.
+
+#### FAST noise (2026-12-04, the owner: "Follow it")
+
+[Filter-adapted spatio-temporal sampling](https://arxiv.org/abs/2310.15364) (Donnelly, Wolfe, Bütepage, Valdés; code [electronicarts/fastnoise](https://github.com/electronicarts/fastnoise), BSD-3-Clause by GitHub's label). Read by a subagent, partly as summaries, shaders not read. It minimizes the error left after a chosen filter by swapping values, which keeps the histogram, accepting only improving swaps (annealing gained nothing significant by their account). For a fixed target our grain pass is the same quadratic form, so it is not a new method for us. What it adds: without a known filter their [design notes](https://github.com/electronicarts/fastnoise/blob/main/FastNoiseDesign.md) suggest optimizing for perception with a Gaussian of sigma 1.0 or a 3x3 binomial (about sigma 0.7), the latter sometimes looking better ("More investigation is needed"). Both are below our 1.2.
+
+### Grid 32: blur width of the grain pass (set up 2026-12-04, not yet answered)
+
+`then48` at 640x400 after the grain pass with sigma 0.7, 1.0, 1.2, 1.9, `grid32/grid.png`, shown at native pixels. Predictions, finest looking grain: Claude by eye: 0.7, then 1.0; 1.9 coarsest. The residual table says only that each wins at its own scale.
