@@ -2,7 +2,7 @@
 # cannot move; pixels swap with nearby ones when that lowers |G(image - target)|^2 for a small Gaussian G.
 import sys,time,numpy as np,cv2
 def lab(i): return cv2.cvtColor(i.astype(np.float32)/255,cv2.COLOR_BGR2Lab)
-def run(src,dst,sigma=1.2,target_sigma=4.0,rounds=3000,reach=3,seed=0):
+def run(src,dst,sigma=0.7,target_sigma=4.0,rounds=3000,reach=3,seed=0):
     im=cv2.imread(src); H,W=im.shape[:2]; x=lab(im).astype(np.float32); px=im.copy()
     T=cv2.GaussianBlur(x,(0,0),target_sigma)
     r=int(3*sigma)+1; k=cv2.getGaussianKernel(2*r+1,sigma,cv2.CV_32F)[:,0]

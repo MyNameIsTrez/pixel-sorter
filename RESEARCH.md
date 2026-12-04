@@ -2671,3 +2671,9 @@ All 18 pages of arXiv 2310.15364v1, text and figures. The text near the referenc
 - Accepting only improving swaps was as good as the annealing schedules they tried (section 4). Void and cluster is only suggested as future work.
 - Section 7: noise optimized for a 3x3 binomial looks higher frequency and less jarring to them than Gaussian sigma 1.0, because its exact zero at Nyquist pushes noise into a rounded square. They say a user study would be needed. Not tried here; grid 32 suggests the owner could not tell it from 0.7 to 1.2.
 - Their random Heaviside integrand and sample space kernels (section 3.4) are for rendering noise and do not apply to a fixed target image. Everything temporal does not apply to a still background.
+
+Correction, same evening: up close the owner does tell them apart. B (1.2) has a texture "like what biological cells under a microscope look like, packed tightly together like curved beans stacked on top of each other" (first called swirls), C (1.0) hardly, D (0.7) least. Claude, enlarged crops: at 1.2 short curved worm-like clusters, smaller at 1.0, mostly a fine checkerboard at 0.7. So narrower is better and "1.2 stays" was wrong; `dither_prototype.py` now defaults to 0.7. This agrees with the FAST authors' preference for a very narrow filter.
+
+### Blind test 32: grain pass sigma 1.2 against 0.7 at full size (set up 2026-12-04, not yet answered)
+
+`blind32/sigma_ab.html`, both radius 256 then 192. Prediction, Claude by eye and from grid 32: 0.7, a small difference that needs looking closely.
