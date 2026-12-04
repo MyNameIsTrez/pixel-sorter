@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Writes a page showing two whole images one at a time, where the owner traces creases and picks the better one.
+
+usage: pair_test.py page.html A.png B.png
+"""
+import base64
+import sys
+
+import cv2
+
+PAGE = """<!doctype html><meta charset="utf-8"><title>Which background is better?</title>
+<body style="background:#000;color:#ccc;font:16px sans-serif;text-align:center;user-select:none;margin:8px">
+<div><button id="a">Show A</button> <button id="b">Show B</button> <b id="now"></b> &nbsp;
+Hold the left button to trace creases on either image. <button id="undo">Undo</button> &nbsp;
+<button id="pickA">A is better</button> <button id="pickB">B is better</button></div>
+<canvas id="c" width="1024" height="1024" style="touch-action:none;margin-top:6px"></canvas>
+<script>
+const KEY = KEYNAME, $ = i => document.getElementById(i), cv = $('c'), ctx = cv.getContext('2d');
+const images = IMAGES.map(s => { const i = new Image(); i.src = 'data:image/png;base64,' + s; return i; });
+const state = JSON.parse(localStorage.getItem(KEY) || '{"strokes": [], "looks": []}');
+let side = 0, pen = null;
+const store = () => localStorage.setItem(KEY, JSON.stringify(state));
+function size() { const s = Math.min(innerWidth - 16, innerHeight - 60); cv.style.width = cv.style.height = s + 'px'; }
+function draw() {
+  $('now').textContent = 'Showing ' + 'AB'[side];
+  ctx.drawImage(images[side], 0, 0, 1024, 1024);
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 2;
+  for (const s of [...state.strokes, ...(pen ? [pen] : [])]) {
+    if (s.side !== side) continue;
+    ctx.beginPath();
+    s.points.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](...p));
+    ctx.stroke();
+  }
+}
+function show(s) { release(); side = s; state.looks.push(['AB'[s], Date.now()]); store(); draw(); }
+const where = e => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * 1024 / r.width), Math.round((e.clientY - r.top) * 1024 / r.height)]; };
+function release() {
+  if (pen && pen.points.length > 2) { state.strokes.push(pen); store(); }
+  pen = null;
+  draw();
+}
+cv.onpointerdown = e => { if (e.button === 0) { cv.setPointerCapture(e.pointerId); pen = {side, time: Date.now(), points: [where(e)]}; } };
+cv.onpointermove = e => {
+  if (!pen) return;
+  const [x, y] = where(e);
+  if (x < 0 || x >= 1024 || y < 0 || y >= 1024) return release(); // leaving the image ends the stroke
+  pen.points.push([x, y]);
+  draw();
+};
+cv.onpointerup = cv.onpointercancel = release;
+$('a').onclick = () => show(0);
+$('b').onclick = () => show(1);
+$('undo').onclick = () => { // the last stroke on the image being shown
+  const i = state.strokes.map(s => s.side).lastIndexOf(side);
+  if (i >= 0) state.strokes.splice(i, 1);
+  store();
+  draw();
+};
+function pick(choice) {
+  const lines = ['choice,' + choice, 'pixel_ratio,' + devicePixelRatio, 'canvas_css,' + cv.style.width,
+                 'looks,' + state.looks.map(l => l.join(' ')).join(';'), 'side,time,points',
+                 ...state.strokes.map(s => ['AB'[s.side], s.time, s.points.map(p => p.join(' ')).join(';')].join(','))];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lines.join('\\n') + '\\n']));
+  a.download = FILE + new Date().toISOString().replace(/[:.]/g, '-') + '.txt';
+  a.click();
+}
+$('pickA').onclick = () => pick('A');
+$('pickB').onclick = () => pick('B');
+onresize = size;
+size();
+Promise.all(images.map(i => i.decode())).then(() => show(0));
+</script>
+"""
+
+
+def main():
+    if len(sys.argv) != 4:
+        raise SystemExit(__doc__)
+    page, name = sys.argv[1], sys.argv[1].rsplit("/", 1)[-1].removesuffix(".html")
+    images = []
+    for path in sys.argv[2:]:
+        image = cv2.imread(path)
+        if image is None:
+            raise SystemExit(f"cannot read {path}")
+        small = cv2.resize(image, (1024, 1024), interpolation=cv2.INTER_AREA)
+        images.append(base64.b64encode(cv2.imencode(".png", small)[1]).decode())
+    head = f"const IMAGES = {images}, FILE = 'vision_{name}_';\n"
+    with open(page, "w") as f:
+        f.write(PAGE.replace("<script>\n", "<script>\n" + head, 1).replace("KEYNAME", f"'vision-{name}-1'"))
+
+
+if __name__ == "__main__":
+    main()

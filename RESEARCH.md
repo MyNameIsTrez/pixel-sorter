@@ -2381,3 +2381,9 @@ Answered (`results/vision/2026-12-04_obnoxious.txt`, 42 pairs, 3.7 min, one "Nex
 - ICtCp slope is clearly the best predictor of which square bothers him more. Along his traced lines it sits at the 81st percentile of the square's slope (sRGB 80th, others 73rd to 76th).
 - He chose the darker square in 28 of 37 (30 of 51 in the first test). ICtCp stretches dark differences, which may be part of why it wins; it still beats darkness alone in both tests (76% darkness here, 59% before).
 - Seen in the traces (Claude): long straight or gently curved creases mostly; circles around isolated dark spots; and rows of pale blotches in a regular rhythm, traced as one line. Those are in `blind18/B` or `box_gradstart` (pair 6) and `box_som` (pair 22), sorted with clipped borders but far from them. Cause unknown, not yet investigated. A slope measure does not capture rhythm.
+
+### Blind test 19: blind test 18 again (2026-12-04, predictions before the owner's answer)
+
+The owner asked to redo ICtCp against Oklab sorting, now that they know better what they mind. Same two images, letters redrawn at random (key in `~/agent-workspaces/pixel-sorter-bench/blind19/key.txt`), shown one at a time with tracing: `tools/pair_test.py`.
+
+Predictions, by sorting space. The ICtCp slope judge on the whole image (1024 px, 174 px windows, mean of the 97th percentiles: ICtCp run 18.9, Oklab run 24.1; top tenth 32 and 40) prefers the ICtCp run. Claude by eye prefers the Oklab run (fewer dark outlined ovals). In blind test 18 the owner chose Oklab, so this also tests the judge on whole images.
