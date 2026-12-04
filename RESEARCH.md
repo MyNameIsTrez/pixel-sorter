@@ -1901,3 +1901,18 @@ Box sorter, 19,700 attempts per pixel (as 330e9 at 4096), 2 seeds, 512x512 radiu
 1024x1024, radius 32, 19,700 attempts per pixel, seed 1. Evenly spread positions (R2 sequence) are made transparent, the lighter colors are sorted around them from a then b, then each hole gets the darkest color whose a and b best match its surroundings. Scattering the darkest 0 / 5 / 10 / 20%: box32 3.07 / 84 / 136 / 211, box128 43 / 117 / 164 / 232. All pass the judge's pixel check. Images `proto/scatter_dark*.png`.
 
 By eye (Claude): from 5% on the black pools are gone, leaving only muted dim seams, and the layout gets a calmer center. At full size the dark pixels are clearly visible as a regular dot screen, denser with the percentage. The box score hates it by construction (a dark dot differs hugely from its neighborhood), so this needs the eye to judge, not the score. Owner: not asked yet.
+
+### Blue noise instead of a lattice (2026-12-04)
+
+Owner: the 5, 10 and 20% lattice images all look awful because of the uniformity; research blue noise.
+
+Reading (search results and summaries, not the full papers):
+- Blue noise is noise with little low frequency power; the eye is less sensitive to high frequencies. Ulichney 1988 judges patterns by the radially averaged power spectrum: almost nothing at low frequencies, a peak at the mean dot spacing, flat above.
+- Void-and-cluster (Ulichney 1993): move the dot in the tightest cluster to the largest void, by a Gaussian density (sigma 1.5), until stable. https://blog.demofox.org/2019/06/25/generating-blue-noise-textures-with-void-and-cluster/
+- Direct binary search (Analoui and Allebach 1992) and Georgiev and Fajardo 2016 reach blue noise by swapping pixels under a filtered energy, which is what our sorter does (see the 2026-12-03 literature section).
+- Color: dot sets should be blue noise both separately and together (Wei 2010, multi-class blue noise).
+- Average brightness is only right if dithering is computed in linear light (https://www.nayuki.io/page/gamma-aware-image-dithering). Our sorter averages in Oklab.
+
+Experiment: as the lattice runs, with positions from void-and-cluster (periodic, sigma 1.5, from random, to convergence). Box32 / box128 within 0.3% of the lattice runs. Images `proto/bluenoise_dark*.png`, zoom `proto/lattice_vs_bluenoise_zoom.png` (lattice 5%, blue noise 5%, lattice 20%, blue noise 20%).
+
+By eye (Claude): at 20% the grain is clearly irregular instead of a screen; at 5% the difference is slight, with short rows still visible (guess: sigma 1.5 is small for dots 4.5 px apart). The dots themselves stay conspicuous: near black on light areas. Next idea, untested: let positions come from the objective (an eye filtered score in linear light) so that dots go where the surroundings hide them.
