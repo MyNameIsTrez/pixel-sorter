@@ -2318,3 +2318,21 @@ First session (`results/vision/2026-12-04_draw.txt`, 15 rounds, backlight 30, al
 - So the real ridges change what the owner traces when asked to look; they are not below threshold. No threshold can be given: the page chose strengths from the wrong scores.
 - Strokes repeat closely across random turns and mirrorings. The straight vertical streaks near line 2 and a hooked round edge right of line 1 (seen part) are traced often, with and without the ridge: real flaws.
 - Next test: score by comparing strokes with and without a ridge, not against one course.
+
+### Which edge measure predicts the traced strokes
+
+Code in commit ccc0856 (`tools/stroke_edges.py`, removed after). Per traced square: the shown tile is rebuilt, an edge map computed, and its AUC for pixels within 6 crop px of a stroke, averaged per region (60 squares, 3 regions). His other squares of the same region predict them at 0.826 (roughly the ceiling).
+
+| Measure (Gaussian sigma 3 to 10) | AUC |
+| --- | --- |
+| slope of sRGB, G and B weighted 2 | 0.784 |
+| slope of ICtCp | 0.777 |
+| slope of log cone responses | 0.769 |
+| slope of CIELAB, lightness weighted down | 0.746 (0.775 without lightness) |
+| curvature, best space | 0.727 |
+| slope of Oklab, equal weights | about 0.62 (0.751 with lightness 0, a/b 0.5/2) |
+
+- Slope (a color difference across a place) beats curvature, matching "a color difference on the sides".
+- Lightness slope alone is near or below chance in every space tried. Oklab's maps are dominated by broad, steady lightness gradients that the owner does not mark (the maps show it; why ICtCp suffers less is not checked).
+- Subtracting the surrounding slope made every space worse (best 0.73).
+- Only three regions, and many variants tried, so the order among the top measures is not established. This is about where he sees edges in these squares, not about thresholds or ranking whole images.
