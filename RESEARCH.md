@@ -2107,3 +2107,5 @@ Which second radius, from shuffled at 512 (box16 / box64, 2 seeds): with 16 at w
 Control: annealing (512x512 from shuffled, one pass per step, half life N/12, 3 seeds, box16 / box64). Radius 16 only: greedy 4.34 / 157, T 3e5 4.15 / 150, 1e6 3.55 / 120, 3e6 **2.89** / 64, 1e7 3.37 / 26. With 0.3 of radius 64: greedy 3.14 / 46, T 1e6 3.09 / 40, 3e6 3.45 / 27. So a tuned temperature beats the second radius on box16, and the two do not add up. The second radius needs no temperature and costs twice the box passes.
 
 The same control at full size (4096x4096 from shuffled, radius 128, 330e9 attempts, half life N/12, default swap schedule, seed 1; box128 / box512): T 3e6 2.70 / 52, 1e7 2.99 / 28, 3e7 4.07 / 23; two radii greedy 2.79 / 34. They lie on much the same trade between the two scores, so two radii is no clear gain over annealing at either size.
+
+Annealing from the climbed map (512x512, 3 seeds): T 1e5 and 3e5 change nothing measurable, 1e6 and 3e6 trade box16 up (2.35 to 2.51, 2.94) for box64 down (24.4 to 23.5, 21.4). No gain over greedy from a good start.
