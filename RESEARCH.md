@@ -1849,3 +1849,5 @@ At 4096x4096, radius 128, 330e9 attempts (264 s), the a then b start with the bo
 | foggy (a then b, blur sorter) | 5.05 | 51.3 | 0.108 | 8.73 |
 
 The owner finds the a then b start with the box sorter the best looking so far (before seeing the color wheel and the gradient small stage).
+
+**Owner (not blind):** the color wheel looks awful because of its pronounced wheel shape. They cannot choose between the a then b start and the gradient small stage: very similar, both with three distracting black patches in about the same places, the latter perhaps a tiny bit smoother for lacking the pinkish diagonal from the center to the top right. The color wheel had the best looks_score of the three, so looks_score was wrong again.
