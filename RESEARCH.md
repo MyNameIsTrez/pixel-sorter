@@ -2562,3 +2562,9 @@ At 256 (first radius, second radius; slope score): 8,8 18.10; 16,8 17.70; 32,8 1
 64,32 against 128,64 at 1024, `blind27/wider_ab.html`. Predictions: slope score: 128,64. Claude by eye: 128,64.
 
 Answer to blind test 27: A, which is 128,64, "significantly smoother, with even more of the blobs removed", as both predictions said (`results/vision/2026-12-04_blind27.txt`). They traced six things in B (64,32). Claude agrees on the teardrop in the blue (1), the gray-mauve streaks below the center (3) and the slate patch in the dark green (5); partly on the streak right of the teardrop (2, much softer in A but its dark teal edge stays), the white lobe at the left (4, outline gone but grainier there) and the blue tongue at the bottom (6, weaker, still faintly there). Costs Claude sees in A: more grain, and faint ripple arcs in the blue at the upper left (also faint in B).
+
+The owner also traced the ripple arcs of 128,64 as 13 parallel curves (`results/vision/2026-12-04_blind27_arcs.txt`), in the area and direction Claude saw them: structure that faint is visible to them.
+
+### 4096 check and blind test 28 (set up 2026-12-04, not yet answered)
+
+All 16.7M colors, climb11 placed by `lib.place`, `--cuda-passes 3`, mirrored borders, 2,250 then 6,750 swaps per pixel (a ninth of the usual; about 2.5 minutes an image), radius 256 then 128 against 512 then 256 (`blind28/run.py`). Slope score at 1024: 16.53 against 14.84. By Claude's eye 512,256 is much smoother and the grain no longer shows at screen size; the ripple spot of test 27 shows no arcs in either. A new flaw: a ridged, rock-like texture in the cyan at full size, strong in 256,128 and faint in 512,256. It is already in the unsorted start (the placement's blocks and bands), so the short sort has not yet removed it (that longer runs would is a guess). Predictions: slope score: 512,256. Claude by eye: 512,256.
