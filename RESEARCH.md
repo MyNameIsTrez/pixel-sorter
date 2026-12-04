@@ -2101,3 +2101,5 @@ Full size (4096x4096, 330e9 attempts, one pass per step, about 770 s each agains
 | climbed map | 128 only (default schedule) | 1.64 | 2.26 | 23.7 |
 
 From shuffled it beats the gradient start (3.00) and plain shuffled (3.87), with no engineered layout at all. From the climbed map it gains nothing at 128. By eye (Claude), adding radius 32 gives crisper creases and fine lines, which looks less calm. Not controlled: the one pass per step differs from the single radius run's default schedule.
+
+Which second radius, from shuffled at 512 (box16 / box64, 2 seeds): with 16 at weight 0.7, 32 gives 3.45 / 97, 64 gives **3.14** / 44, 128 gives 3.60 / 49. Other pairs: 0.9 of 16 with 128 4.10 / 84; 0.8 of 16 with 64 3.28 / 60; 0.6 of 16 with 64 3.31 / 37; half 8 half 32 3.54 / 94. So radius 4 times the main one, at 30%, is the best of those tried. From the climbed map no mix beats radius 16 alone (2.34).
