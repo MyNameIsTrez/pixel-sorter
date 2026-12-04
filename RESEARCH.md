@@ -1916,3 +1916,14 @@ Reading (search results and summaries, not the full papers):
 Experiment: as the lattice runs, with positions from void-and-cluster (periodic, sigma 1.5, from random, to convergence). Box32 / box128 within 0.3% of the lattice runs. Images `proto/bluenoise_dark*.png`, zoom `proto/lattice_vs_bluenoise_zoom.png` (lattice 5%, blue noise 5%, lattice 20%, blue noise 20%).
 
 By eye (Claude): at 20% the grain is clearly irregular instead of a screen; at 5% the difference is slight, with short rows still visible (guess: sigma 1.5 is small for dots 4.5 px apart). The dots themselves stay conspicuous: near black on light areas. Next idea, untested: let positions come from the objective (an eye filtered score in linear light) so that dots go where the surroundings hide them.
+
+### Hiding black only among other dark colors (2026-12-04)
+
+Owner: the blue noise versions look better than the lattice but still far worse than the normal sort; hiding black uniformly among all colors is a bad idea, hiding it among other dark colors could still work.
+
+Rearranging only dark pixels of the normal 1024x1024 sort (radius 32, seed 1), matching by a and b so hues stay put; all pass the judge's pixel check. Box32 / box128, normal 3.07 / 43.3.
+
+- Uniform mixing inside a region (darkest 5% by blue noise within the darkest 15%: 11.2 / 51; within 30%: 25.8 / 66; 15% within 30%: 26.2 / 67): sharp outlines around the region, clearly bad (`proto/dark_within_dark.png`).
+- Mixing that fades out (each pixel's lightness rank gets blue-ish noise of amplitude strength x max(0, R - rank)): R 15% strength 1: 7.1 / 47; 30% strength 1: 15.4 / 54; 30% strength 2: 29.2 / 67. No outlines; the pools turn into dim grainy areas (`proto/dark_fade.png`).
+
+Claude's order before the owner answered: 15% strength 1, normal, 30% strength 1, 30% strength 2 (the first two close).
