@@ -2432,3 +2432,7 @@ Full run times are from file times, good to a few seconds (the script lacked `bc
 Both Oklab, `start_map`, mirrored, 330e9 + 990e9. `vision/compare_gauss.html`, key in `blind21/key.txt`. Whole image slope judge: square, ictcp slope 18.14, oklab slope 17.22; Gaussian, ictcp slope 18.37, oklab slope 17.42; Claude by eye: nearly the same image; the Gaussian one very slightly smoother.
 
 Answered (`results/vision/2026-12-04_gauss.txt`): **B, the box**, "maybe looks a tiny bit better since it is slightly lighter in some areas"; two circled (1024 px: around 256,958 and 789,69). By "lighter" the owner meant smoother. The slope judge was right, Claude's eye wrong. Inside the circles the two images measure nearly the same (mean L 53.2 and 53.2, 22.7 and 22.8; 90th percentile Oklab-like CIELAB slope 0.71 against 0.69 and 0.88 against 0.84, Gaussian first). Claude sees the box one slightly smoother there. Neither image has visible stripes, so this pair did not test what the Gaussian is for.
+
+### Blind test 22: Gaussian like neighborhood, Oklab against ICtCp (predictions before the owner's answer)
+
+Both 4 box passes (code as for blind test 21), `start_map`, mirrored, 330e9 + 990e9. `vision/compare_gauss_itp.html`, key in `blind22/key.txt`. The strong ripples of the box ICtCp run are not visible to Claude in the Gaussian ICtCp one. ICtCp slope judge (Oklab run 18.37, ICtCp run 16.08): ICtCp run. Oklab slope (17.42, 20.46): Oklab run. Claude by eye: Oklab run (fewer mottled bands on the right side).
