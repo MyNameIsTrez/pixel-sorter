@@ -112,6 +112,7 @@ Once the Sander color model (RESEARCH.md, fitted to what the owner can see) says
 - Do not use it to choose between sorter lightness weights (`--cuda-lightness-weight`): it was wrong there. To the owner's eye 4 clearly beats 1, and 4 to 32 are about equal.
 - Give images as clickable links, for example `[name.png](file:///full/path/name.png)`: Ctrl+click opens them from the owner's terminal.
 - When you point at a place in an image, do not describe it in prose only: give a copy with red circles around the spots, and look at that copy yourself to check the circles sit where you mean. To point at a line or ridge, draw a line along it, not a circle: "Lines are always best for you to draw instead of circles" (2026-12-04). Pick a color that stands out there (black with a white edge on red).
+- If a test shows images that are not the best we have produced (older, or without a known fix), say so first, up front, next to the link, with what flaws to expect (the owner, 2026-12-04).
 - Make the comparison blind: label the images with letters only, no scores or method names, and record the score's predicted ranking in RESEARCH.md and push it before showing them. Do not tell the owner the prediction before they answer. Their answer then also tests the score.
 - Also record your own ranking by eye with the prediction, made before the owner answers (look at a downscaled copy, see below). Afterwards show a table with the score's order, yours and theirs.
 - Call it a tie if they cannot tell the images apart, and record the answer next to the prediction.
