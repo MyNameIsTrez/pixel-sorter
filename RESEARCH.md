@@ -2249,3 +2249,9 @@ Blind test 17 (`blind17/grid.png`): A = climbed seed 11 (330e9, the owner has se
 ### The owner's laptop screen (checked 2026-12-04)
 
 Used for the paintings and judgements of 2026-12-04. ASUS TUF A14 FA401WV, panel BOE NE140QDM-NX7 (14 inch IPS, 2560x1600), driven by amdgpu. EDID primaries (0.640, 0.330), (0.300, 0.600), (0.150, 0.060) and white (0.313, 0.329), practically sRGB (the panel's claim, not a measurement). GNOME: night light off, color mode default, saturation 1.0, profile generated from the EDID. amdgpu `panel_power_savings` 0, no light sensor, backlight 25 of 100.
+
+### ICtCp sorting, blind test 18 (2026-12-04, predictions before the owner's answer)
+
+box_best_330e9 continued for 660e9 attempts at radius 128, seed 2, once in raw ICtCp coordinates and once in Oklab (control). Script `~/agent-workspaces/pixel-sorter-bench/ictcp/run.py`. Oklab box32 / box128 / box512: start 2.46 / 3.56 / 23.17, Oklab 1.81 / 3.08 / 22.97, ICtCp 2.76 / 4.25 / 24.37.
+
+A is the ICtCp run, B the Oklab run. Crease mean (A, B): in Oklab 3.05e-4, 2.73e-4; in ICtCp 2.37e-4, 2.79e-4, so each run has fewer creases in its own space. Claude by eye: B better (A has more dark outlined ovals and thin creases). Box128 and Oklab crease: B. ICtCp crease: A.
