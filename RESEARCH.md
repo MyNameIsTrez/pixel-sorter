@@ -2310,3 +2310,11 @@ cvvdp 0.5.7 (CPU torch, `~/agent-workspaces/pixel-sorter-bench/cvvdp/lines_jod.p
 It ranks line 1's unseen part weakest, as they did, but rates line 2 the most visible in context, which they did not notice. At their thresholds the losses are near zero and unequal. Plain and context columns are not comparable (short segment against a full ridge). One window each; not calibrated to them.
 
 Changed before any session, with the owner: the squares have other edges of their own, so clicking could not say which one was meant. Now four squares per round (1 to 3 with the ridge), and the owner traces every line or edge they see. A square's ridge counts as found when one stroke has at least half its length, and at least 80 px, within 40 px of it. Removed-ridge squares are scored the same way as a control for chance and for other features at that place.
+
+First session (`results/vision/2026-12-04_draw.txt`, 15 rounds, backlight 30, all traced in the same manner). Leaving a square pinned the stroke to its edge (fixed afterwards; 318 of 10499 points dropped, no found flag changed).
+
+- The page's own thresholds (5.7x, 0.73x, 5.1x the real ridge) are wrong. The owner traces the edges on either side of a band, often more than 40 px from its middle.
+- Rescored after the fact by whether a stroke runs in a band beside the course (canvas px, bands chosen after seeing the data, so optimistic): line 1 unseen part, -60..-20: 7 of 9 squares with the ridge, 1 of 11 without, including 0.89x. Line 2, +20..+60: 10 of 10 against 2 of 10, including 0.57x. Line 1 seen part, -60..-20: 5 of 14 against 0 of 6, less clear.
+- So the real ridges change what the owner traces when asked to look; they are not below threshold. No threshold can be given: the page chose strengths from the wrong scores.
+- Strokes repeat closely across random turns and mirrorings. The straight vertical streaks near line 2 and a hooked round edge right of line 1 (seen part) are traced often, with and without the ridge: real flaws.
+- Next test: score by comparing strokes with and without a ridge, not against one course.

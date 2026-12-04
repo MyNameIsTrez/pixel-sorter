@@ -411,10 +411,11 @@ function press(x, y) {
   const tile = round.tiles.findIndex(t => x >= t.x && x < t.x + T && y >= t.y && y < t.y + T);
   if (tile >= 0) pen = {tile, path: [[x, y]], from: Math.round(performance.now() - round.shown)};
 }
-function move(x, y) { // a stroke stays in the tile it started in
+function move(x, y) { // leaving the tile ends the stroke
   if (!pen) return;
   const t = round.tiles[pen.tile];
-  pen.path.push([Math.max(t.x, Math.min(t.x + T - 1, x)), Math.max(t.y, Math.min(t.y + T - 1, y))]);
+  if (x < t.x || x >= t.x + T || y < t.y || y >= t.y + T) return release();
+  pen.path.push([x, y]);
   show();
 }
 function release() {
