@@ -2201,3 +2201,21 @@ The owner suggested a better model than Oklab might show these distances. Crease
 - A ridge in brightness alone is at chance (0.51 to 0.58), including lightness with the Helmholtz-Kohlrausch effect, so the lines are not a brightness effect.
 - Every space also marks strong creases that the owner did not paint.
 - Not tested: whether continuing the sort in ICtCp coordinates removes the Y.
+
+### Second painting: the measures against new strokes (2026-12-04)
+
+The owner painted the sunburst image (`box_climb11_1320e9`), which has no flaw as loud as the Y (`pixel-sorter-bench/paint/round2_painted.png`, all black). Measures fixed on the first painting, unchanged (`score_round2.py`, AUC):
+
+| Measure | Lines | Patches | (first painting, all lines) |
+|---|---|---|---|
+| Oklab crease s4 | 0.91 | 0.83 | 0.77 |
+| CAM16-UCS crease s4 | 0.90 | 0.84 | 0.71 |
+| Jzazbz crease s4 | 0.90 | 0.83 | 0.71 |
+| CIELab crease s4 | 0.89 | 0.82 | 0.71 |
+| ICtCp crease s4 | 0.88 | 0.80 | 0.71 |
+| box error r32 | 0.86 | 0.77 | |
+| closeness to a cube edge | 0.55 | 0.30 | |
+
+- Crease strength predicts these strokes well, in every color space about equally. ICtCp's lead on the Y does not carry over.
+- Cube edges do not explain them: 18% of painted line pixels are near an edge color against 12% elsewhere (first painting 51% and 10%). The cube edge running diagonally through the middle of this image was not painted at all.
+- So the cube edge finding holds for the loud lines of one image, not as a general account of what the owner notices.
