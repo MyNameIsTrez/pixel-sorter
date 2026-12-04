@@ -5,7 +5,7 @@ procedure finds, per condition, the strength at which a line is found. Strength 
 for the straight test lines, and a multiple of the real color change for lines taken from an image
 (vision_lines.json: cross profiles of lines of the owner's 4096x4096 background, scaled to 1024).
 
---context IMAGE shows those lines in their real surroundings instead: six tiles cut from IMAGE (the
+--context IMAGE shows those lines in their real surroundings instead, traced by drawing: four tiles cut from IMAGE (the
 4096x4096 result the lines come from), some with the line, some with it removed by interpolating
 across it. Strength 1 is the image as it is."""
 
@@ -297,7 +297,7 @@ def cut_lines(path):
 
 
 JS_CONTEXT = r"""
-const REACH = 40, T = 380, GAP = 14, COLS = 3, ROWS = 2, W = COLS * T + (COLS - 1) * GAP, H = ROWS * T + GAP, S = 2, VIEW = T / S;
+const REACH = 40, MIN_NEAR = 80, T = 380, GAP = 14, COLS = 2, ROWS = 2, W = COLS * T + (COLS - 1) * GAP, H = ROWS * T + GAP, S = 2, VIEW = T / S;
 const ROUNDS_PER_CONDITION = 5, LAPSE = 0.03, LUCK = 0.05;
 const unpack = s => new Int16Array(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
 const CONDS = Object.entries(LINES).map(([name, l]) => ({name, base: unpack(l.base), line: unpack(l.line), pts: l.pts}));
@@ -347,8 +347,8 @@ function renderTile(cond, tile, data) {
     data[o + 3] = 255;
   }
 }
-const $ = id => document.getElementById(id), KEY = 'vision-context-1';
-let states, order, done, log, clicks, round = null;
+const $ = id => document.getElementById(id), KEY = 'vision-draw-1';
+let states, order, done, log, strokes, round = null, pen = null;
 const cv = $('c'), ctx = cv.getContext('2d'), img = ctx.createImageData(W, H);
 function plan() {
   const o = [];
@@ -361,13 +361,14 @@ function plan() {
 }
 function next() {
   if (done >= order.length) return finish();
-  const i = order[done], c = CONDS[i], n = 2 + (Math.random() * 4 | 0); // 2 to 5 of the 6 tiles have the line
-  const slots = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5);
+  const i = order[done], c = CONDS[i], n = 1 + (Math.random() * 3 | 0); // 1 to 3 of the 4 tiles have the ridge
+  const slots = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
   const tiles = slots.map((slot, k) => newTile(slot, k < n ? estimate(states[i]) * Math.exp(Math.log(0.6) + Math.random() * Math.log(4)) : 0));
   img.data.fill(0);
   for (const t of tiles) renderTile(c, t, img.data);
   ctx.putImageData(img, 0, 0);
-  round = {i, tiles, shown: performance.now()};
+  round = {i, tiles, drawn: [], shown: performance.now()};
+  pen = null;
   $('count').textContent = `round ${done + 1} of ${order.length}`;
 }
 function distance(pts, x, y) {
@@ -379,46 +380,88 @@ function distance(pts, x, y) {
   }
   return best;
 }
-function click(x, y) {
-  if (!round) return;
-  const tile = round.tiles.find(t => x >= t.x && x < t.x + T && y >= t.y && y < t.y + T);
-  if (!tile) return;
-  const ms = Math.round(performance.now() - round.shown), pts = CONDS[round.i].pts.map(p => toTile(tile, p));
-  const hit = tile.d > 0 && distance(pts, x, y) < REACH;
-  clicks.push([done + 1, Math.round(x), Math.round(y), ms, +hit, round.tiles.indexOf(tile), +(tile.d > 0), distance(pts, x, y).toFixed(0)].join(','));
-  ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.beginPath(); // mark every click alike: no feedback
-  ctx.moveTo(x - 7, y - 7); ctx.lineTo(x + 7, y + 7); ctx.moveTo(x + 7, y - 7); ctx.lineTo(x - 7, y + 7); ctx.stroke();
-  if (hit && !tile.found) { tile.found = 1; tile.ms = ms; }
+// points every 4 px along a drawn path, so that scoring does not depend on the mouse speed
+function resample(path) {
+  const out = [path[0]];
+  let left = 4;
+  for (let i = 1; i < path.length; i++) {
+    let [x, y] = path[i - 1], len = Math.hypot(path[i][0] - x, path[i][1] - y);
+    const dx = (path[i][0] - x) / (len || 1), dy = (path[i][1] - y) / (len || 1);
+    while (len >= left) { x += dx * left; y += dy * left; len -= left; left = 4; out.push([x, y]); }
+    left -= len;
+  }
+  return out;
 }
+// a stroke follows the ridge when at least half of it, and at least MIN_NEAR px, lies within REACH of it
+function follows(pts, path) {
+  const points = resample(path), near = points.filter(p => distance(pts, p[0], p[1]) < REACH).length;
+  return near >= points.length / 2 && 4 * near >= MIN_NEAR;
+}
+function show() { // the tiles with the strokes drawn so far, all alike: no feedback
+  ctx.putImageData(img, 0, 0);
+  ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
+  for (const s of pen ? [...round.drawn, pen] : round.drawn) {
+    ctx.beginPath();
+    s.path.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p[0], p[1]));
+    ctx.stroke();
+  }
+}
+function press(x, y) {
+  if (!round) return;
+  const tile = round.tiles.findIndex(t => x >= t.x && x < t.x + T && y >= t.y && y < t.y + T);
+  if (tile >= 0) pen = {tile, path: [[x, y]], from: Math.round(performance.now() - round.shown)};
+}
+function move(x, y) { // a stroke stays in the tile it started in
+  if (!pen) return;
+  const t = round.tiles[pen.tile];
+  pen.path.push([Math.max(t.x, Math.min(t.x + T - 1, x)), Math.max(t.y, Math.min(t.y + T - 1, y))]);
+  show();
+}
+function release() {
+  if (!pen) return;
+  pen.to = Math.round(performance.now() - round.shown);
+  if (resample(pen.path).length > 2) round.drawn.push(pen); // a stray click is not a stroke
+  pen = null;
+  show();
+}
+function undo() { if (round) { round.drawn.pop(); show(); } }
 function end() {
   if (!round) return;
-  const {i, tiles, shown} = round, secs = ((performance.now() - shown) / 1000).toFixed(1);
-  for (const t of tiles) {
-    log.push([done + 1, CONDS[i].name, t.d.toFixed(4), t.found, t.ms, t.x, t.y, t.ox.toFixed(1), t.oy.toFixed(1), t.turn, secs,
+  const {i, tiles, drawn, shown} = round, secs = ((performance.now() - shown) / 1000).toFixed(1);
+  tiles.forEach((t, k) => {
+    const pts = CONDS[i].pts.map(p => toTile(t, p)), mine = drawn.filter(s => s.tile === k);
+    const found = mine.some(s => follows(pts, s.path)); // also scored where the ridge was removed, as a control
+    log.push([done + 1, CONDS[i].name, k, t.d.toFixed(4), +found, mine.length, t.x, t.y, t.ox.toFixed(1), t.oy.toFixed(1), t.turn, secs,
               new Date().toISOString(), devicePixelRatio].join(','));
-    if (t.d > 0) update(states[i], t.d, !!t.found);
-  }
+    if (t.d > 0) update(states[i], t.d, found);
+  });
+  for (const s of drawn)
+    strokes.push([done + 1, s.tile, s.from, s.to, resample(s.path).map(p => p.map(Math.round).join(' ')).join(';')].join(','));
   done++;
-  localStorage.setItem(KEY, JSON.stringify({states, order, done, log, clicks}));
+  localStorage.setItem(KEY, JSON.stringify({states, order, done, log, strokes}));
   next();
 }
 function report() {
   return 'condition,threshold_x_real_line,lines\n' + CONDS.map((c, i) => `${c.name},${estimate(states[i]).toFixed(2)},${states[i].n}`).join('\n') +
-    '\n\nround,condition,strength,found,ms,tile_x,tile_y,window_x,window_y,turn,round_seconds,time,pixel_ratio\n' + log.join('\n') +
-    '\n\nround,click_x,click_y,ms,hit,tile,tile_has_ridge,distance\n' + clicks.join('\n') + '\n';
+    '\n\nround,condition,tile,strength,found,strokes,tile_x,tile_y,window_x,window_y,turn,round_seconds,time,pixel_ratio\n' + log.join('\n') +
+    '\n\nround,tile,from_ms,to_ms,points\n' + strokes.join('\n') + '\n';
 }
 function finish() {
   round = null; $('play').hidden = true; $('end').hidden = false;
   $('save').href = URL.createObjectURL(new Blob([report()], {type: 'text/plain'}));
-  $('save').download = 'vision_context_' + new Date().toISOString().replace(/[:.]/g, '-') + '.txt';
+  $('save').download = 'vision_draw_' + new Date().toISOString().replace(/[:.]/g, '-') + '.txt';
 }
 function start(resume) {
   const saved = resume && JSON.parse(localStorage.getItem(KEY) || 'null');
-  if (saved) ({states, order, done, log, clicks} = saved);
-  else { states = CONDS.map(newState); order = plan(); done = 0; log = []; clicks = []; }
+  if (saved) ({states, order, done, log, strokes} = saved);
+  else { states = CONDS.map(newState); order = plan(); done = 0; log = []; strokes = []; }
   $('intro').hidden = true; $('end').hidden = true; $('play').hidden = false; next();
 }
-cv.onclick = e => { const r = cv.getBoundingClientRect(); click((e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height); };
+const where = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+cv.onpointerdown = e => { if (e.button === 0) { cv.setPointerCapture(e.pointerId); press(...where(e)); } };
+cv.onpointermove = e => move(...where(e));
+cv.onpointerup = cv.onpointercancel = release;
+$('undo').onclick = undo;
 $('go').onclick = end; $('stop').onclick = finish;
 $('start').onclick = () => start(false); $('resume').onclick = () => start(true);
 if (!localStorage.getItem(KEY)) $('resume').hidden = true;
@@ -426,11 +469,18 @@ if (!localStorage.getItem(KEY)) $('resume').hidden = true;
 
 
 def context_page(image):
-    html = HTML.replace("Each round has a few soft lines. Click every one you see",
-                        "Each round shows six squares cut from your background. Some squares still have a soft line "
-                        "running across them; in others it was removed. Click on each such line you see")
-    html = html.replace("About 4 minutes.", "About 3 minutes.")
-    html = html.replace('width="1200" height="700"', 'width="1168" height="774"').replace("width:1200px", "width:1168px")
+    html = HTML
+    for old, new in (
+        ('Each round has a few soft lines. Click every one you see, then press "Next".<br>\nSome are meant to be nearly invisible. About 4 minutes.',
+         'Each round shows four squares cut from your background. Hold the left button and trace every line, '
+         'crease or edge you can see, also around round regions, one stroke each. Rough is fine, and nothing is '
+         'wrong. Leave a smooth square empty, then press "Next". About 5 minutes.'),
+        ('<canvas id="c" width="1200" height="700">', '<canvas id="c" width="774" height="774" style="touch-action:none">'),
+        ("width:1200px", "width:774px"),
+        ('<button id="go">Next</button>', '<button id="undo">Undo</button> <button id="go">Next</button>'),
+    ):
+        assert old in html, old
+        html = html.replace(old, new)
     data = f"const CROP = {CROP};\nconst LINES = {json.dumps(cut_lines(image))};\n"
     return html + data + JS_CONTEXT + "</script>\n"
 

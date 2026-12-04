@@ -2308,3 +2308,5 @@ cvvdp 0.5.7 (CPU torch, `~/agent-workspaces/pixel-sorter-bench/cvvdp/lines_jod.p
 | 2 | 0.017 | 1.141 | 0.593 | no |
 
 It ranks line 1's unseen part weakest, as they did, but rates line 2 the most visible in context, which they did not notice. At their thresholds the losses are near zero and unequal. Plain and context columns are not comparable (short segment against a full ridge). One window each; not calibrated to them.
+
+Changed before any session, with the owner: the squares have other edges of their own, so clicking could not say which one was meant. Now four squares per round (1 to 3 with the ridge), and the owner traces every line or edge they see. A square's ridge counts as found when one stroke has at least half its length, and at least 80 px, within 40 px of it. Removed-ridge squares are scored the same way as a control for chance and for other features at that place.

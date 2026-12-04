@@ -95,7 +95,7 @@ You can see distracting shapes yourself: on blind test 11 the circles Claude dre
 
 When the owner paints their flaws onto an image, always compare the strokes against the clean image yourself, stroke by stroke in enlarged crops: they said you judge that much better than any function (2026-12-04). Measures come second. A flaw that counts most gets said in words, since they paint everything in black. They draw with the mouse and are not good at drawing: read each stroke as pointing at a nearby feature, not as its exact place, shape or length.
 - Every visual test or comparison is judged at the owner's preferred laptop brightness: they hold Fn+F7 down to the lowest level, then press Fn+F8 six times. Ask for that, and check `/sys/class/backlight/*/brightness`.
-- To test what the owner can see, use `python tools/vision_test.py page.html`: they click soft lines on a plain field, "almost like an aim trainer", which they like far more than picking one of four squares (2026-12-04). Mouse only, no keyboard shortcuts. Show no missed lines and no scores while they play ("that could stress me out"). Log every trial and offer the results as a file download.
+- To test what the owner can see, use `python tools/vision_test.py page.html`: they click soft lines on a plain field, "almost like an aim trainer", which they like far more than picking one of four squares (2026-12-04). Mouse only, no keyboard shortcuts. The owner finds drawing (holding the left button) easiest, so have them trace what they see, every line or edge, with nothing counted as wrong (`--context` does this). Show no missed lines and no scores while they play ("that could stress me out"). Log every trial and offer the results as a file download.
 
 ## Asking the owner to compare images
 
