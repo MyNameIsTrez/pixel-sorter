@@ -94,6 +94,7 @@ Open the output image and ask what a better arrangement would look like, not onl
 You can see distracting shapes yourself: on blind test 11 the circles Claude drew on oval edges matched exactly what the owner saw (2026-12-03). So look for them in every output before showing it (each image at about 1200 px, not only a small montage), such as sharp curved edges, straight lines and outlines. Treat them as flaws that count heavily in your own ranking, since there you had underweighted them, and investigate them without waiting for the owner to point them out.
 
 When the owner paints their flaws onto an image, always compare the strokes against the clean image yourself, stroke by stroke in enlarged crops: they said you judge that much better than any function (2026-12-04). Measures come second. A flaw that counts most gets said in words, since they paint everything in black. They draw with the mouse and are not good at drawing: read each stroke as pointing at a nearby feature, not as its exact place, shape or length.
+- Every visual test or comparison is judged at the owner's preferred laptop brightness: they hold Fn+F7 down to the lowest level, then press Fn+F8 six times. Ask for that, and check `/sys/class/backlight/*/brightness`.
 
 ## Asking the owner to compare images
 
