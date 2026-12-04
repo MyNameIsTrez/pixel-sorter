@@ -2634,3 +2634,21 @@ Answer: **B (192 plus the grain pass)**, as predicted (`results/vision/2026-12-0
 #### Frequency bands against the owner's choices (2026-12-04, their suggestion)
 
 11 choices (blind tests 24, 26, 27, 28, 29, 30 and five pairs from grid 31), images as shown on screen at 67 pixels per degree, FFT of CIELAB with mirrored borders (`~/agent-workspaces/pixel-sorter-bench/dither/bands.py`). How often the chosen image has less energy in a band, L and a, b alike: 0 to 0.5 cycles per degree 6 and 5, 0.5 to 1: 8, 1 to 2: **9**, 2 to 4: 6 and 5, above 4: 3 or 4. The two choices the 1 to 2 band misses are both against the grainiest image. Mid band (0.5 to 2) plus 0.32 times the fine band (4 to 34) gets 10 of 11, but only at that one weight, so treat it as fitted noise; 9 of 11 is reached over wide ranges. Exploratory: 14 bands tried on 11 pairs that are not independent. The grain pass lowers the 1 to 2 band (0.371 to 0.338 on the current background) and hardly changes total fine energy (it moves it to the finest scales), so a grain measure has to weight frequencies as the eye does.
+
+The owner made B their background.
+
+#### Blur width of the grain pass, and demofox's blue noise posts (2026-12-04, the owner's pointer)
+
+From blog.demofox.org (Alan Wolfe; read by a subagent, not verified by hand): void and cluster uses an energy Gaussian of sigma 1.5 (the paper) or 1.9 (the author's preference), truncating it too tightly hurts, measure vector valued (color) noise jointly and not per channel, and running an optimizer to convergence can leave regular structure ([void and cluster](https://blog.demofox.org/2019/06/25/generating-blue-noise-textures-with-void-and-cluster/), [not all blue noise, part 2](https://blog.demofox.org/2021/12/27/not-all-blue-noise-is-created-equal-part-2/), [sliced optimal transport](https://blog.demofox.org/2023/12/24/making-blue-noise-point-sets-with-sliced-optimal-transport/)).
+
+Grain pass on `then48` with sigma 0.8, 1.2, 1.5, 1.9, 2.5 (`dither/sig.py`), RMS CIELAB error against the target after a further blur of 0.7 / 1 / 1.5 / 2 / 3 pixels:
+
+| sigma | 0.7 | 1 | 1.5 | 2 | 3 |
+|---|---|---|---|---|---|
+| 0.8 | 1.38 | 0.47 | 0.30 | 0.27 | 0.25 |
+| 1.2 | 1.88 | 0.65 | 0.25 | 0.21 | 0.19 |
+| 1.5 | 2.19 | 0.88 | 0.27 | 0.19 | 0.17 |
+| 1.9 | 2.48 | 1.17 | 0.37 | 0.18 | 0.14 |
+| 2.5 | 2.78 | 1.50 | 0.59 | 0.25 | 0.13 |
+
+Each sigma wins about its own scale, so no number here picks one: it depends on the blur of the owner's eye. In enlarged crops smaller sigma gives visibly finer grain (Claude). Open: weight by a contrast sensitivity function, color blurred more than lightness.
