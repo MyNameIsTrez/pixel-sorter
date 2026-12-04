@@ -113,7 +113,8 @@ def main():
         images.append(base64.b64encode(cv2.imencode(".png", small)[1]).decode())
     head = f"const IMAGES = {images}, FILE = 'vision_{name}_';\n"
     with open(page, "w") as f:
-        f.write(PAGE.replace("<script>\n", "<script>\n" + head, 1).replace("KEYNAME", f"'vision-{name}-2'").replace("SIZE", str(size)))
+        template = PAGE.replace("KEYNAME", f"'vision-{name}-2'").replace("SIZE", str(size))
+        f.write(template.replace("<script>\n", "<script>\n" + head, 1))  # last, so the image data stays untouched
 
 
 if __name__ == "__main__":
