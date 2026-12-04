@@ -2608,3 +2608,7 @@ Quarter size, radius 64 then 32 against 64 then 48, 1, 4 and 16 times the swaps 
 ### Grid 31: grain against shapes, to set the weight of grain (set up 2026-12-04, not yet answered)
 
 Quarter size images at their own pixels (`grid31/grid.png`): base (64 then 32), then48, only64, polish16 (all from `ellipse/`). Grain and slope: polish16 5.52 and 22.30; only64 9.25 and 20.72; base 6.73 and 21.18; then48 7.79 and 21.02. Questions: which has the worst grain, which looks best. Predictions: grain measure, from most to least grain: only64, then48, base, polish16. Slope + 0.6 grain, best first: base, polish16, then48, only64. Slope alone: only64, then48, base, polish16. Claude by eye, best: base; worst grain: only64.
+
+#### A gradually shrinking radius (2026-12-04)
+
+The owner suggested shrinking the radius over time. Quarter size, geometric steps as separate runs, same total swaps (`ellipse/run5.py`, `grid5.png`): 64 to 32 in 12 steps, grain 6.95; 64 to 16 in 16 steps, 5.66; 64 to 8 in 24 steps, 4.66; 64 to 16 with 4 times the swaps, 5.40. The two step 64, 32 run has 6.73, and 64, 32 then a sudden 16 has 5.52. By Claude's eye a gradual shrink makes the same rings and tendrils as a sudden narrow pass at a similar grain. So what matters is how narrow the radius ends, not how it gets there (one layout, quarter size). Guess, not tested: the grain is colors that do not fit anywhere on a flat smooth arrangement, and a narrow neighborhood finds it cheaper to gather them into shapes.
