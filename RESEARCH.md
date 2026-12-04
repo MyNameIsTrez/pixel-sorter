@@ -2596,3 +2596,7 @@ After answering blind test 29 the owner circled the lower right of the new backg
 A final narrow pass does not fix it (quarter size, `ellipse/run3.py`, after 64 and 32: radius 16 or 8, 2,000 or 19,670 swaps per pixel). Grain falls from 6.73 to between 6.32 and 4.51, and the more it falls the more blobs, rings and worm like tendrils appear, already faintly in the shortest pass. The narrow neighborhood gathers the mixed colors into shapes.
 
 Blind test 30 answered (in chat, 2026-12-04): **A, second stage 128** (the current background), "because B has really heavy red grain on blue in the top-right corner"; the pink and magenta at the bottom moved a bit without clearly looking better in either. The slope score and Claude's eye were both wrong: they weighed the ellipse's edge over the grain. The slope score smooths with a Gaussian of sigma 4 first, so it hardly sees grain. So at this level they will not pay this much grain to lose the ellipse.
+
+#### Other starting maps under the current recipe (2026-12-04)
+
+Quarter size, radius 64 then 32, the 18 `maps/seed*.npy`, climb2 and climb11 (`layouts/run.py`, about 2 minutes; grid `layouts/grid.png`). Grain (as above): climb11 6.73, the lowest; next seed60 6.9, seed146 6.95; the rest 7.0 to 8.52. Slope score: climb11 21.18; lower are seed58 18.08 (but grain 8.39), seed146 20.4, seed117 20.54, seed60 20.52, seed188 20.5. By Claude's eye climb11 is the calmest of the 20: the others have more separate patches and sharp seams. So no existing map improves on it, and swapping maps is not the way past the ellipse.
