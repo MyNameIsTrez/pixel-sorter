@@ -2041,3 +2041,17 @@ A map seed only reproduces a layout with the same code: finding the nearest node
 200 seeds (96x96, first width 12, 200 rounds, k-d tree version), 512 screen: box16 median 2.82, 5th percentile 2.63, best 2.55 (seed 2); box64 does not correlate with it (-0.07). The old seed 11 (2.49) beats all 200, so further seed search gains little.
 
 Hill climbing: retrain a good map for 60 rounds with a new random stream, keep the child if box16 (mean of two placement and sorter seeds) drops by 0.01 and box64 stays under 24.5. 120 children per parent. First widths of 6 to 24: not one accepted (such retraining rearranges the map; distance 0.5 to 2 thousand units). First widths 1 to 5: seed 11 went 2.49 to 2.35, seed 2 went 2.55 to 2.35, almost all gains from widths 1 to 2. box64 rose by 1 to 2 towards the limit, so part of the gain is that trade.
+
+Full size results of the climbed maps (4096x4096, radius 128, 330e9 attempts, placement seed 1):
+
+| start | box128 | box512 | blur | looks_score |
+| --- | --- | --- | --- | --- |
+| climbed seed 11 | **2.26** | 23.7 | 0.099 | 4.31 |
+| climbed seed 2 | **2.28** | 23.5 | 0.100 | 4.36 |
+| a then b (gradient start) | 3.00 | 42.2 | 0.116 | 7.79 |
+
+### Blind test 15 (set up 2026-12-04, not yet answered)
+
+`~/agent-workspaces/pixel-sorter-bench/blind15/`. A = SOM 64x64 (`box_som64_330e9`), B = climbed seed 11, C = gradient start (`box_gradstart_330e9`, the owner's current favorite), D = climbed seed 2.
+
+Predicted by looks_score (best first): A, B, D, C. Predicted by Claude by eye: B, D, A, C.
