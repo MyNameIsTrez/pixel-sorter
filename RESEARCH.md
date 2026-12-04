@@ -2090,3 +2090,14 @@ For fixed pixel positions, a swap's change of a weighted sum of box errors depen
 | climbed map | 0.6 of 4, 0.4 of 16 | **1.41** | 2.44 | 24.7 |
 
 From shuffled, adding the wider radius improves even the narrower radius's own score by 28%: it steers the swaps toward a better large scale layout, which a single radius cannot see. With a good starting layout there is little left for it to fix.
+
+Full size (4096x4096, 330e9 attempts, one pass per step, about 770 s each against about 270 s for one radius, since there are twice the box passes and one pass per step):
+
+| start | objective | box32 | box128 | box512 |
+| --- | --- | --- | --- | --- |
+| shuffled | 0.3 of 512, 0.7 of 128 | 1.95 | **2.79** | 34.2 |
+| climbed map | 0.3 of 512, 0.7 of 128 | 1.79 | 2.37 | 23.0 |
+| climbed map | 0.5 of 128, 0.5 of 32 | 1.44 | 2.30 | 23.9 |
+| climbed map | 128 only (default schedule) | 1.64 | 2.26 | 23.7 |
+
+From shuffled it beats the gradient start (3.00) and plain shuffled (3.87), with no engineered layout at all. From the climbed map it gains nothing at 128. By eye (Claude), adding radius 32 gives crisper creases and fine lines, which looks less calm. Not controlled: the one pass per step differs from the single radius run's default schedule.
