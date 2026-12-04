@@ -2618,3 +2618,5 @@ Grid 31 answered (2026-12-04): worst grain **B (only64)**, "the noise in the bot
 ### Climb 3: from climb11 on slope + 0.4 grain (started 2026-12-04, 1 hour, approved by the owner)
 
 Quarter size, radius 64 then 32, the map moves of the second hill climb, kept if the score drops by 0.02 (`climb3/climb.py`). 0.4 is near the lower end of what blind test 30 allows. Expectation low: the second hill climb gained 0.8%.
+
+Follow up on grid 31: the owner, "following the general rule that tendrils are bad I'd say the one with the red tendril was worse", so then48 (D) over base (C), mildly. With grain 7.79 against 6.73 and slope 21.02 against 21.18 that needs a grain weight under 0.15 at quarter size, while full size blind test 30 needs over 0.36. Slope plus grain has no term for tendrils, which is the likely gap (guess). Climb 3 logs slope and grain of every child, so it can be reread with another weight.
