@@ -116,38 +116,33 @@ function next() {
   const marks = place(n).map(at => { const d = pickStrength(c, states[i]); return {at, d, found: 0, ms: '', ...shapeOf(c, d)}; });
   render(c.bg, marks, img.data);
   ctx.putImageData(img, 0, 0);
-  round = {i, marks, wrong: 0, shown: performance.now(), over: false};
+  round = {i, marks, wrong: 0, shown: performance.now()};
   $('count').textContent = `round ${done + 1} of ${order.length}`;
-  $('go').textContent = 'I see no more';
-  $('res').textContent = '';
 }
-function stroke(pts, at, colour, dash, shift) {
-  ctx.strokeStyle = colour; ctx.lineWidth = 2; ctx.setLineDash(dash); ctx.beginPath();
-  pts.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](at[0] + p[0], at[1] + p[1] + shift));
-  ctx.stroke(); ctx.setLineDash([]);
+function stroke(pts, at) {
+  ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.beginPath();
+  pts.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](at[0] + p[0], at[1] + p[1]));
+  ctx.stroke();
 }
 function click(x, y) {
-  if (!round || round.over) return;
+  if (!round) return;
   const hit = round.marks.find(m => nearest(m.pts, x - m.at[0], y - m.at[1]).d < 45);
-  if (hit && !hit.found) { hit.found = 1; hit.ms = Math.round(performance.now() - round.shown); stroke(hit.pts, hit.at, '#000', [], 0); }
+  if (hit && !hit.found) { hit.found = 1; hit.ms = Math.round(performance.now() - round.shown); stroke(hit.pts, hit.at); }
   else if (!hit) { round.wrong++; ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.beginPath();
     ctx.moveTo(x - 7, y - 7); ctx.lineTo(x + 7, y + 7); ctx.moveTo(x + 7, y - 7); ctx.lineTo(x - 7, y + 7); ctx.stroke(); }
 }
-function end() { // first press reveals the missed lines, the second starts the next round
+function end() {
   if (!round) return;
-  if (round.over) { round = null; return next(); }
-  round.over = true;
   const {i, marks, wrong, shown} = round, c = CONDS[i], secs = ((performance.now() - shown) / 1000).toFixed(1);
   for (const m of marks) {
     log.push([done + 1, c.name, m.d.toFixed(4), m.found, m.ms, wrong, secs, m.at.map(Math.round).join(' '),
               new Date().toISOString(), devicePixelRatio].join(','));
     update(c, states[i], m.d, !!m.found);
-    if (!m.found) stroke(m.pts, m.at, '#000', [8, 6], 0);
   }
   done++;
   localStorage.setItem(KEY, JSON.stringify({states, order, done, log}));
-  $('res').textContent = `${marks.filter(m => m.found).length} of ${marks.length} found` + (wrong ? `, ${wrong} wrong clicks` : '');
-  $('go').textContent = 'Next';
+  $('res').textContent = `last round: ${marks.filter(m => m.found).length} of ${marks.length} found` + (wrong ? `, ${wrong} wrong clicks` : '');
+  next();
 }
 function report() {
   return 'condition,threshold,unit,lines\n' + CONDS.map((c, i) =>
@@ -177,12 +172,12 @@ HTML = """<!doctype html><meta charset="utf-8"><title>find the lines</title>
 canvas{width:1200px;max-width:100%;height:auto;cursor:crosshair}button{font-size:18px;margin:6px;padding:8px 18px}a{color:#8cf;font-size:20px}
 [hidden]{display:none!important}</style>
 <div id="intro"><h2>Find the lines</h2>
-<p>Each round has a few soft lines. Click every one you see, then press "I see no more".<br>
-Missed lines are then shown dashed. Some are meant to be nearly invisible. About 4 minutes.</p>
+<p>Each round has a few soft lines. Click every one you see, then press "Next".<br>
+Some are meant to be nearly invisible. About 4 minutes.</p>
 <p><b>Set your usual brightness first.</b> Look as you normally do.</p>
 <button id="start">Start</button><button id="resume">Resume</button></div>
 <div id="play" hidden><canvas id="c" width="1200" height="700"></canvas><br>
-<button id="go"></button> <span id="count"></span> <span id="res"></span> <button id="stop">Stop</button></div>
+<button id="go">Next</button> <span id="count"></span> <span id="res"></span> <button id="stop">Stop</button></div>
 <div id="end" hidden><h2>Done</h2><a id="save">Save results as file</a></div>
 <script>"""
 
