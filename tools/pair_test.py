@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Writes a page showing two whole images one at a time, where the owner traces creases and picks the better one.
+"""Writes a page showing two whole images one at a time, where the owner picks the better one, then traces creases.
+
+The choice comes first, since the traced lines make the images hard to compare.
 
 usage: pair_test.py page.html A.png B.png
 """
@@ -11,13 +13,14 @@ import cv2
 PAGE = """<!doctype html><meta charset="utf-8"><title>Which background is better?</title>
 <body style="background:#000;color:#ccc;font:16px sans-serif;text-align:center;user-select:none;margin:8px">
 <div><button id="a">Show A</button> <button id="b">Show B</button> <b id="now"></b> &nbsp;
-Hold the left button to trace creases on either image. <button id="undo">Undo</button> &nbsp;
-<button id="pickA">A is better</button> <button id="pickB">B is better</button></div>
+<span id="ask"><b>Which looks better?</b> <button id="pickA">A looks better</button> <button id="pickB">B looks better</button></span>
+<span id="trace" hidden>Hold the left button to trace creases on either image. <button id="undo">Undo</button>
+<button id="save">Save</button></span></div>
 <canvas id="c" width="1024" height="1024" style="touch-action:none;margin-top:6px"></canvas>
 <script>
 const KEY = KEYNAME, $ = i => document.getElementById(i), cv = $('c'), ctx = cv.getContext('2d');
 const images = IMAGES.map(s => { const i = new Image(); i.src = 'data:image/png;base64,' + s; return i; });
-const state = JSON.parse(localStorage.getItem(KEY) || '{"strokes": [], "looks": []}');
+const state = JSON.parse(localStorage.getItem(KEY) || '{"strokes": [], "looks": [], "choice": null}');
 let side = 0, pen = null;
 const store = () => localStorage.setItem(KEY, JSON.stringify(state));
 function size() { const s = Math.min(innerWidth - 16, innerHeight - 60); cv.style.width = cv.style.height = s + 'px'; }
@@ -40,7 +43,7 @@ function release() {
   pen = null;
   draw();
 }
-cv.onpointerdown = e => { if (e.button === 0) { cv.setPointerCapture(e.pointerId); pen = {side, time: Date.now(), points: [where(e)]}; } };
+cv.onpointerdown = e => { if (state.choice && e.button === 0) { cv.setPointerCapture(e.pointerId); pen = {side, time: Date.now(), points: [where(e)]}; } };
 cv.onpointermove = e => {
   if (!pen) return;
   const [x, y] = where(e);
@@ -57,8 +60,15 @@ $('undo').onclick = () => { // the last stroke on the image being shown
   store();
   draw();
 };
+function stage() { $('ask').hidden = !!state.choice; $('trace').hidden = !state.choice; }
 function pick(choice) {
-  const lines = ['choice,' + choice, 'pixel_ratio,' + devicePixelRatio, 'canvas_css,' + cv.style.width,
+  state.choice = choice;
+  state.chosen = Date.now();
+  store();
+  stage();
+}
+function save() {
+  const lines = ['choice,' + state.choice, 'chosen,' + state.chosen, 'pixel_ratio,' + devicePixelRatio, 'canvas_css,' + cv.style.width,
                  'looks,' + state.looks.map(l => l.join(' ')).join(';'), 'side,time,points',
                  ...state.strokes.map(s => ['AB'[s.side], s.time, s.points.map(p => p.join(' ')).join(';')].join(','))];
   const a = document.createElement('a');
@@ -68,6 +78,8 @@ function pick(choice) {
 }
 $('pickA').onclick = () => pick('A');
 $('pickB').onclick = () => pick('B');
+$('save').onclick = save;
+stage();
 onresize = size;
 size();
 Promise.all(images.map(i => i.decode())).then(() => show(0));
@@ -88,7 +100,7 @@ def main():
         images.append(base64.b64encode(cv2.imencode(".png", small)[1]).decode())
     head = f"const IMAGES = {images}, FILE = 'vision_{name}_';\n"
     with open(page, "w") as f:
-        f.write(PAGE.replace("<script>\n", "<script>\n" + head, 1).replace("KEYNAME", f"'vision-{name}-1'"))
+        f.write(PAGE.replace("<script>\n", "<script>\n" + head, 1).replace("KEYNAME", f"'vision-{name}-2'"))
 
 
 if __name__ == "__main__":

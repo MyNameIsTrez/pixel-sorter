@@ -2406,3 +2406,5 @@ Continuations of `box_best_330e9` in Oklab, radius 128 unless noted, 330e9 attem
 ### Blind test 20: the mirrored background, Oklab against ICtCp (predictions before the owner's answer)
 
 `vision/compare_backgrounds.html`, key in `blind20/key.txt`. ICtCp slope judge (mean 18.1 Oklab run, 16.1 ICtCp run): ICtCp run. Oklab slope (17.2, 20.4): Oklab run. Claude by eye: Oklab run (far fewer ripples).
+
+Answered (`results/vision/2026-12-04_backgrounds.txt`): **A, the Oklab run**: "isn't nearly as creasy and doesn't have the horizontal and vertical stripes". Traced 24 strokes on A, 52 on B. Oklab slope and Claude's eye were right, the ICtCp slope judge was wrong again, both times favoring the image sorted in its space.
