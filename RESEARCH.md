@@ -2387,3 +2387,8 @@ Answered (`results/vision/2026-12-04_obnoxious.txt`, 42 pairs, 3.7 min, one "Nex
 The owner asked to redo ICtCp against Oklab sorting, now that they know better what they mind. Same two images, letters redrawn at random (key in `~/agent-workspaces/pixel-sorter-bench/blind19/key.txt`), shown one at a time with tracing: `tools/pair_test.py`.
 
 Predictions, by sorting space. The ICtCp slope judge on the whole image (1024 px, 174 px windows, mean of the 97th percentiles: ICtCp run 18.9, Oklab run 24.1; top tenth 32 and 40) prefers the ICtCp run. Claude by eye prefers the Oklab run (fewer dark outlined ovals). In blind test 18 the owner chose Oklab, so this also tests the judge on whole images.
+
+Answered (`results/vision/2026-12-04_retest.txt`): **A, the Oklab run**, again, for its much less prominent creases in the large Y junction. Claude's eye was right and the ICtCp slope judge was wrong. Traces: 43 strokes of 9,300 px on A (Oklab), 50 of 12,300 px on B (ICtCp).
+
+- The ICtCp slope judge is not usable on whole images as it stands, although it won on small squares. Guess: a judge in the space an image was sorted in favors that image.
+- On A the owner traced many rows of short parallel ripples (left edge, top, upper right, the pink column below the junction, bottom). They are in this pre mirrored-border pair. The pink column ripples are absent in the start image `box_best_330e9` and present after its Oklab continuation (660e9, radius 128, seed 2), far from any border, so the continuation creates them. The left edge stripes are faint in the start and stronger after. None seen by Claude in the same two crops of the mirrored background, which does not show it is free of them elsewhere. Cause not yet known.
