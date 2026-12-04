@@ -2276,3 +2276,7 @@ Thresholds are 3 to 6 (Oklab x1000), except green saturation 8.3 and grey blue-y
 ### Line 2 on a plain background (2026-12-04, the owner's idea)
 
 Line 2's color deviation, shape and angle (median cross profile, 32 px half width at 1024; background color from beyond its sides), drawn 5 times at random places on a plain field at 2x the 1024 px scale. They found 5 of 5 in 6 s with no wrong clicks, and called it easy (`results/vision/2026-12-04_line2_plain.txt`; script `~/agent-workspaces/pixel-sorter-bench/vision/line2.py`, `line2.js`, `build2.py`). So the line's own color change is easily visible to them; what hides it in the image is its context (guess: surrounding color variation, or lying at the image's edge). A color difference model alone cannot predict which lines they notice.
+
+### Click the lines test (2026-12-04)
+
+`tools/vision_test.py` now draws 2 to 6 lines per round on a plain field (unknown count, strengths 0.6 to 2.4 times the current estimate), and replaces the four square version (commit 601d55f). Conditions: the three image lines scaled by a multiple of their real change (`tools/vision_lines.json`, extracted from box_climb11_1320e9 at 1024), and five straight test lines. Simulated viewer: thresholds recovered with bias x0.93, spread x1.30. Thresholds from the two test designs are not comparable. If line 1's unseen part gets a threshold well below 1, the claim that it sits near their green saturation limit is wrong.
