@@ -2031,3 +2031,7 @@ Sixteen seeds each: 64x64 gives box16 2.76 to 3.12, 96x96 gives 2.49 to 2.98. 96
 | SOM 96x96 seed 2 | **2.54** | 20.6 | 0.114 | 4.05 |
 
 The 512 ranking carried over. Seed 11 (`proto/box_som96s11_330e9.png`) is by eye (Claude) clearly the best image so far: rays of color from a few points, almost no grey blobs, black once in a corner. Seed 2 is calmer in the corners but has a mottled middle.
+
+Larger maps and more rounds, four seeds each (box16/box64 means): 96x96 first width 12 200 rounds 2.71/23.1, 500 rounds 2.65/23.8, 128x128 first width 12 2.59/25.2, 128x128 first width 16 2.77/25.1. All within the seed spread, so 96x96 stays.
+
+A map seed only reproduces a layout with the same code: finding the nearest node with a k-d tree instead of a float32 matrix product (which differs only in about 20 near ties of 20,000) gives seed 11 a different layout (box16 2.85 instead of 2.49), because training amplifies any difference. Seed 11's original map is saved in `~/agent-workspaces/pixel-sorter-bench/maps/`, as are the maps of later good seeds. The k-d tree version is eight times faster.
