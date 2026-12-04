@@ -1,0 +1,7 @@
+# Line 2 alone: 5 copies on a plain background of its surrounding color (2x the 1024 px copy), 2026-12-04.
+line 2 on a plain background
+found 5 of 5, wrong clicks 0
+seconds 6
+clicks (x,y,ms) [{"x":243,"y":447,"ms":1763},{"x":270,"y":156,"ms":3275},{"x":729,"y":172,"ms":3804},{"x":717,"y":439,"ms":4282},{"x":1030,"y":315,"ms":4812}]
+line centres [[1041,305],[287,429],[732,426],[724,161],[279,138]]
+pixel_ratio 1
