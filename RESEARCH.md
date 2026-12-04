@@ -1975,3 +1975,7 @@ By eye (Claude): the best yet for the owner's goal. Black appears exactly once, 
 40 random SOM seeds, no sorting; share of seeds where the node nearest a color is within 1 node of an edge (a random node would be 23% at 32x32). Black 100, green 100, yellow 98, blue 92, magenta 60, white 42, red 38, cyan 22, mid gray 0. At 48x48 (random node: 16%) much the same: black 100, green 100, yellow 92, blue 85, magenta 62, white 30, red 35, cyan 12, gray 2.
 
 So black's place on the edge is not hardcoded and not chance. Most corners of the sRGB cube prefer the edge, the middle gray never does. Why white, red and cyan do less so is open; guess: how sharp each corner is in Oklab.
+
+### A ridge map (2026-12-04)
+
+Oklab image shrunk to 512, Gaussian sigma 5; per pixel the length of the second derivative vector in the sharpest direction minus that in the flattest. The map (`proto/ridge_maps.png`) clearly draws the dark red line from the center to the top right that the owner named, and the pale diagonal of the a then b result. Its mean and 99th percentile do not separate the images (0.014 to 0.018 and 0.049 to 0.055): every sort is full of weak bends. Use it to find lines, not to rank images. A ranking would need to weigh length and straightness; not built.
