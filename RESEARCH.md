@@ -2544,3 +2544,9 @@ The owner asked. climb11, `--cuda-passes 3`; grain is the RMS difference of a pi
 | 512, 8 | as screening | 6.79 |
 
 Not the short sort: 16 times the swaps changes nothing. The size hardly lowers its strength per pixel (6%), but the grain stays pixel sized while the picture grows, so it gets finer relative to the picture: in equal crops enlarged to the same size it is plain at 256 and a fine dust at 1024 (Claude by eye). The wider neighborhood does add about 12% at 256. At 4096, shown on a screen, it should be finer still (not tested).
+
+Answer to blind test 25: no real preference (`results/vision/2026-12-04_blind25.txt`): the owner found both too noisy to choose and clicked B (16,8) arbitrarily, to save traces. They pointed out that the difference is very large, which Claude had called small after judging from a small montage and the score: in the upper left, 8,8 has a large solid purple to gray blob that 16,8 mostly breaks up into speckle. They also see the speckle of `speckle.png` as plain at 256 and a fine dust at 1024, as Claude did.
+
+### Blind test 26 (set up 2026-12-04, not yet answered)
+
+Test 25 again at 1024 with radii scaled by 4 (32,32 against 64,32), `~/agent-workspaces/pixel-sorter-bench/blind26/bigger_ab.html` (`make.py`, 50 s). Predictions: slope score: 16,8 (16.15 against 17.10). Claude by eye: 16,8.
