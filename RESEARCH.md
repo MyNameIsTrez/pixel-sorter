@@ -2767,3 +2767,5 @@ The owner on the combined layout: the orange spike at the bottom left (edges 3 a
 Blind 35: the current background against the combined layout at 2560x1600, both from the same recipe, grain pass sigma 1.2, pixel checks pass (`blind35/` in the bench directory). A is the combined layout, B the current background. Predictions before showing: `tools/looks_score.py` A (10.09 against 10.36), Claude by eye A (slightly: softer spike, no new line seen). Rendered with `tools/layout.py render` in the background.
 
 Blind 35 answer: A, the combined layout, "because the two lines I drew around the orange previously in the bottom-left are less harsh". Both predictions held. Combining the parts the owner likes from two layouts gave a better wallpaper layout, where an hour of climbing on a score had not.
+
+The owner had it set as their desktop background: `~/Backgrounds/pixel_sorted_combined_layout_2560x1600.png` (`tools/layout.py render` of `combine/map.npy`). The grain pass background stays in the same folder.
