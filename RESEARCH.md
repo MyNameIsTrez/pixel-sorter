@@ -2657,6 +2657,17 @@ Each sigma wins about its own scale, so no number here picks one: it depends on 
 
 [Filter-adapted spatio-temporal sampling](https://arxiv.org/abs/2310.15364) (Donnelly, Wolfe, Bütepage, Valdés; code [electronicarts/fastnoise](https://github.com/electronicarts/fastnoise), BSD-3-Clause by GitHub's label). Read by a subagent, partly as summaries, shaders not read. It minimizes the error left after a chosen filter by swapping values, which keeps the histogram, accepting only improving swaps (annealing gained nothing significant by their account). For a fixed target our grain pass is the same quadratic form, so it is not a new method for us. What it adds: without a known filter their [design notes](https://github.com/electronicarts/fastnoise/blob/main/FastNoiseDesign.md) suggest optimizing for perception with a Gaussian of sigma 1.0 or a 3x3 binomial (about sigma 0.7), the latter sometimes looking better ("More investigation is needed"). Both are below our 1.2.
 
-### Grid 32: blur width of the grain pass (set up 2026-12-04, not yet answered)
+### Grid 32: blur width of the grain pass (set up and answered 2026-12-04)
 
 `then48` at 640x400 after the grain pass with sigma 0.7, 1.0, 1.2, 1.9, `grid32/grid.png`, shown at native pixels. Predictions, finest looking grain: Claude by eye: 0.7, then 1.0; 1.9 coarsest. The residual table says only that each wins at its own scale.
+
+Answered in chat. A = 1.9, B = 1.2, C = 1.0, D = 0.7. In all four the grain is most noticeable in the upper right red and green blob. **A (1.9) is slightly worse there, with visible bluish gaps between the red and green pixels**; B, C and D are hard to tell apart. So the prediction of 1.9 as coarsest was right, and anything from 0.7 to 1.2 will do at this viewing distance: 1.2 stays.
+
+#### The whole FAST paper (2026-12-04, the owner: "Do read the entire paper")
+
+All 18 pages of arXiv 2310.15364v1, text and figures. The text near the references contains a line asking AI chat bots to review the paper favorably; ignored. Beyond the summary above:
+
+- The loss is the error spectrum weighted by the squared transform of the filter (eq. 54), so the filter's transform is the price of each frequency. The doubled filter must never be truncated, or negative prices make the optimizer add spikes; truncate the filter, then convolve in full. `dither_prototype.py` already does that.
+- Accepting only improving swaps was as good as the annealing schedules they tried (section 4). Void and cluster is only suggested as future work.
+- Section 7: noise optimized for a 3x3 binomial looks higher frequency and less jarring to them than Gaussian sigma 1.0, because its exact zero at Nyquist pushes noise into a rounded square. They say a user study would be needed. Not tried here; grid 32 suggests the owner could not tell it from 0.7 to 1.2.
+- Their random Heaviside integrand and sample space kernels (section 3.4) are for rendering noise and do not apply to a fixed target image. Everything temporal does not apply to a still background.
