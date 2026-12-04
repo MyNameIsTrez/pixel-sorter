@@ -7,8 +7,9 @@ With one image there is nothing to choose, and the page only collects traces.
 
 usage: pair_test.py [--size N] page.html A.png [B.png]
 
---size is the side in pixels of the images on the page (default 1024). Set it to the size they are shown at, so that
-fine grain is not resampled twice. Strokes are saved in 1024 pixel coordinates at any size.
+--size is the width in pixels of the images on the page (default 1024). Set it to the size they are shown at, so that
+fine grain is not resampled twice. The height follows A's shape. Strokes are saved in coordinates where the image is
+1024 wide, at any size.
 """
 import base64
 import sys
@@ -21,18 +22,23 @@ PAGE = """<!doctype html><meta charset="utf-8"><title>Which background is better
 <span id="ask"><b>Which looks better?</b> <button id="pickA">A looks better</button> <button id="pickB">B looks better</button></span>
 <span id="trace" hidden>Hold the left button to trace creases. <button id="undo">Undo</button>
 <button id="save">Save</button></span></div>
-<canvas id="c" width="SIZE" height="SIZE" style="touch-action:none;margin-top:6px"></canvas>
+<canvas id="c" width="SIZE" height="TALL" style="touch-action:none;margin-top:6px"></canvas>
 <script>
 const KEY = KEYNAME, $ = i => document.getElementById(i), cv = $('c'), ctx = cv.getContext('2d');
 const images = IMAGES.map(s => { const i = new Image(); i.src = 'data:image/png;base64,' + s; return i; });
 const state = JSON.parse(localStorage.getItem(KEY) || '{"strokes": [], "looks": [], "choice": null}');
 let side = 0, pen = null;
-ctx.scale(cv.width / 1024, cv.height / 1024);
+const H = 1024 * cv.height / cv.width; // the image height in stroke coordinates, 1024 wide
+ctx.scale(cv.width / 1024, cv.width / 1024);
 const store = () => localStorage.setItem(KEY, JSON.stringify(state));
-function size() { const s = Math.min(innerWidth - 16, innerHeight - 60); cv.style.width = cv.style.height = s + 'px'; }
+function size() {
+  const w = Math.min(innerWidth - 16, (innerHeight - 60) * 1024 / H);
+  cv.style.width = w + 'px';
+  cv.style.height = w * H / 1024 + 'px';
+}
 function draw() {
   $('now').textContent = 'Showing ' + 'AB'[side];
-  ctx.drawImage(images[side], 0, 0, 1024, 1024);
+  ctx.drawImage(images[side], 0, 0, 1024, H);
   ctx.strokeStyle = '#000';
   ctx.lineWidth = 2;
   for (const s of [...state.strokes, ...(pen ? [pen] : [])]) {
@@ -43,7 +49,7 @@ function draw() {
   }
 }
 function show(s) { release(); side = s; state.looks.push(['AB'[s], Date.now()]); store(); draw(); }
-const where = e => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * 1024 / r.width), Math.round((e.clientY - r.top) * 1024 / r.height)]; };
+const where = e => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * 1024 / r.width), Math.round((e.clientY - r.top) * H / r.height)]; };
 function release() {
   if (pen && pen.points.length > 2) { state.strokes.push(pen); store(); }
   pen = null;
@@ -53,7 +59,7 @@ cv.onpointerdown = e => { if (state.choice && e.button === 0) { cv.setPointerCap
 cv.onpointermove = e => {
   if (!pen) return;
   const [x, y] = where(e);
-  if (x < 0 || x >= 1024 || y < 0 || y >= 1024) return release(); // leaving the image ends the stroke
+  if (x < 0 || x >= 1024 || y < 0 || y >= H) return release(); // leaving the image ends the stroke
   pen.points.push([x, y]);
   draw();
 };
@@ -104,16 +110,17 @@ def main():
     if len(args) not in (2, 3):
         raise SystemExit(__doc__)
     page, name = args[0], args[0].rsplit("/", 1)[-1].removesuffix(".html")
-    images = []
+    images, tall = [], None
     for path in args[1:]:
         image = cv2.imread(path)
         if image is None:
             raise SystemExit(f"cannot read {path}")
-        small = cv2.resize(image, (size, size), interpolation=cv2.INTER_AREA)
+        tall = tall or round(size * image.shape[0] / image.shape[1])
+        small = cv2.resize(image, (size, tall), interpolation=cv2.INTER_AREA)
         images.append(base64.b64encode(cv2.imencode(".png", small)[1]).decode())
     head = f"const IMAGES = {images}, FILE = 'vision_{name}_';\n"
     with open(page, "w") as f:
-        template = PAGE.replace("KEYNAME", f"'vision-{name}-2'").replace("SIZE", str(size))
+        template = PAGE.replace("KEYNAME", f"'vision-{name}-2'").replace("SIZE", str(size)).replace("TALL", str(tall))
         f.write(template.replace("<script>\n", "<script>\n" + head, 1))  # last, so the image data stays untouched
 
 
