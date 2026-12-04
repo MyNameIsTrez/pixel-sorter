@@ -99,6 +99,8 @@ When the owner paints their flaws onto an image, always compare the strokes agai
 
 ## Asking the owner to compare images
 
+Doing the same style of test more than once bores the owner (2026-12-04): vary the task. To rank what bothers them, `tools/compare_test.py` shows two squares and they click the harsher one, which needs no threshold from them. In tracing tests ask them to draw the most obvious lines first (stroke times are logged), and avoid squares where a loud line competes with the faint one under test.
+
 Prefer the click framework of `tools/vision_test.py` over static 2x2 grids and painting (the owner, 2026-12-04): show the images in a page where they click where they see creases, save the positions as a file, and keep the comparison blind.
 
 Once the Sander color model (RESEARCH.md, fitted to what the owner can see) says something solid, use it for these comparisons too: to choose what goes into a 2x2 grid, and to predict the owner's ranking next to the box score and the eye (their wish, 2026-12-04). Downscaled views and pixel values show an agent lines the owner may not see.

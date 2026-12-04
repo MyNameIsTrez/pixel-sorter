@@ -2336,3 +2336,7 @@ Code in commit ccc0856 (`tools/stroke_edges.py`, removed after). Per traced squa
 - Lightness slope alone is near or below chance in every space tried. Oklab's maps are dominated by broad, steady lightness gradients that the owner does not mark (the maps show it; why ICtCp suffers less is not checked).
 - Subtracting the surrounding slope made every space worse (best 0.73).
 - Only three regions, and many variants tried, so the order among the top measures is not established. This is about where he sees edges in these squares, not about thresholds or ranking whole images.
+
+### Which of two squares is harsher (designed, not yet answered)
+
+The owner's thresholds for "line or gradient" drift, and phantom lines happen, so the next test only asks which of two squares has the harsher edge. `tools/compare_test.py`, 68 pairs of 190 px squares from 13 box results at 1024 shown at 2x: 24 pairs where slope in ICtCp and Oklab disagree most, 8 ICtCp against sRGB, 8 against Oklab without lightness, 20 random, 8 repeats with sides swapped (his consistency). A square's score is the 97th percentile of its slope. Every measure's prediction is in `results/vision/compare_pairs.json`, committed before the answers; ICtCp disagrees with Oklab on 60% of the non-repeat pairs, sRGB 52%, Oklab chroma 32%, CIELAB 15%. No eye prediction by the agent. Judge measures on all non-repeat pairs, and on the random ones for an unbiased rate.
