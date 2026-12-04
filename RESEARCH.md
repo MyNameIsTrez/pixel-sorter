@@ -2697,3 +2697,5 @@ What they follow, from CIELAB blurred by sigma 12, comparing each stroke's neigh
 Measure: largest second derivative of each CIELAB channel after a Gaussian of sigma 4, on a 640x400 view, combined over channels (`ridge/validate.py` in the bench directory). Mean percentile of its best value within 6 px of the owner's strokes: 0.832, against 0.676 for the same strokes mirrored and rotated (control). Sigma 8 and 12 separate about as well but with lower values. Its RMS agrees with 10 of the 11 earlier blind choices (`ridge/choices.py`). Both checks reuse the data the measure was picked on (4 channel sets, 3 widths, 4 summaries), so treat them as optimistic.
 
 Climb 4 adds 10 x this RMS to climb 3's score (slope + 0.4 grain), starting from climb 3's best map, for one hour (`climb4/climb.py`).
+
+The owner on strokes 8, 9 and 10: "not nearly as hard of lines as the others, they're just harsh gradients". The ridge measure agrees without having been told (`ridge/per_line.py`, sigma 4 percentiles): 0.78, 0.66 and 0.58, against 0.82 to 0.98 for the other eight (control 0.68). It responds to bends, and a steady gradient has none, however steep.
