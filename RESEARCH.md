@@ -2683,3 +2683,9 @@ Answer: **no preference** (`results/vision/2026-12-04_blind32.txt`; A = 1.2 was 
 ### Blind test 33: grain pass 0.7 against a 3x3 binomial filter (set up 2026-12-04, not yet answered)
 
 The FAST paper's idea, tried at the owner's wish: `dither_prototype.py` with `kernel=[.25,.5,.25]`, `blind33/binomial_ab.html`. Prediction (Claude, crops of the circled area): the binomial has more regular rows and checks, since it prices the checkerboard at zero, so 0.7 or no preference.
+
+### The owner's most prominent lines on the current background (2026-12-04)
+
+11 strokes on `blind32` A (grain pass sigma 1.2), `results/vision/2026-12-04_lines_background.txt`, drawn on `blind32/lines.png`. Claude, whole image and full size crops: clear to Claude at 1 (arc around the dark upper right), 2 (bright pure green streak and the cyan edge, center to top and left), 3 (yellow and orange against the white pink corner, down into an orange spike), 4 (the long warm band from the bottom spike to the red at the right), 7 (magenta to pink streak), 11 (dark red patch's edge); weaker at 5 and 6; hardly at all at 8, 9 (lower center) and 10 (upper left). Untraced places are not counted as clean.
+
+What they follow, from CIELAB blurred by sigma 12, comparing each stroke's neighborhood with 90 px to both sides (rough, no random line control): 2 is a chroma ridge along 75% of its length and 7 along 100%; 5 (77%) and 11 (100%) are chroma valleys, grayish or dull bands; lightness ridges are rare. So several of the strongest lines are streaks of unusually saturated color. Guess: they are the edges and corners of the RGB cube, which cannot be laid flat without folds. No score term sees them yet.
