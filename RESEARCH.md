@@ -2699,3 +2699,5 @@ Measure: largest second derivative of each CIELAB channel after a Gaussian of si
 Climb 4 adds 10 x this RMS to climb 3's score (slope + 0.4 grain), starting from climb 3's best map, for one hour (`climb4/climb.py`).
 
 The owner on strokes 8, 9 and 10: "not nearly as hard of lines as the others, they're just harsh gradients". The ridge measure agrees without having been told (`ridge/per_line.py`, sigma 4 percentiles): 0.78, 0.66 and 0.58, against 0.82 to 0.98 for the other eight (control 0.68). It responds to bends, and a steady gradient has none, however steep.
+
+The owner: harsh gradients are far more acceptable than hard lines. Climb 4's first weights (slope + 0.4 grain + 10 ridge) did the opposite: over climb 3 the slope fell by about 18% (2.6 points) while the ridge RMS fell by 3% (0.3 weighted points). Changed before it started to 0.25 slope + 0.4 grain + 60 ridge, so 1% less ridge counts about as much as 12% less slope.

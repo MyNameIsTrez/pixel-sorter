@@ -80,6 +80,7 @@ My understanding from their reactions, not a specification. Correct it when they
 
 - One taste at every scale (confirmed by the owner for the second half): neighbors should blend as smoothly as the colors allow. The foggy look needs millions of colors; a 16x16 palette cannot look foggy, so there it means clean, even ramps.
 - On input/palette.png they loved the box sorter run with a shrinking radius (12, 8, 4, 2, 1, recipe in RESEARCH.md): one place per color and small steps between neighbors. Use it as the reference there.
+- Hard lines are far worse than harsh gradients (2026-12-04): "ideally the image would have zero hard lines and zero harsh gradients, but harsh gradients are way more acceptable than hard lines". Weight measures of bends (second derivatives) above measures of slope.
 - Large, calm, smoothly blending areas. The soft, foggy, dreamy 4096x4096 result of the gradient start delighted them.
 - Each color gathered in one place. Two separate areas of the same color look suboptimal to them, and so does a lone patch of an out of place color (a magenta patch inside blue).
 - Bands converging on one point (a vanishing point), as in blind test 14 A, where they seemed to be conjured from the dark corner.
