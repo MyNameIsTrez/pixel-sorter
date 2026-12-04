@@ -2620,3 +2620,11 @@ Grid 31 answered (2026-12-04): worst grain **B (only64)**, "the noise in the bot
 Quarter size, radius 64 then 32, the map moves of the second hill climb, kept if the score drops by 0.02 (`climb3/climb.py`). 0.4 is near the lower end of what blind test 30 allows. Expectation low: the second hill climb gained 0.8%.
 
 Follow up on grid 31: the owner, "following the general rule that tendrils are bad I'd say the one with the red tendril was worse", so then48 (D) over base (C), mildly. With grain 7.79 against 6.73 and slope 21.02 against 21.18 that needs a grain weight under 0.15 at quarter size, while full size blind test 30 needs over 0.36. Slope plus grain has no term for tendrils, which is the likely gap (guess). Climb 3 logs slope and grain of every child, so it can be reread with another weight.
+
+#### A pass that rearranges only the grain (2026-12-04)
+
+Idea: the colors that do not fit stay as speckle, but evenly spaced speckle (blue noise) is far less visible than random, and a pass that cannot move low frequencies cannot make tendrils. The target is the input smoothed by a Gaussian of sigma 4, frozen; nearby pixels (up to 3 apart) swap when that lowers |G(image - target)|^2 in CIELAB, G of sigma 1.2 (as direct binary search does in halftoning). CPU prototype `dither/dither.py`: 4 s at 640x400, 65 s at 2560x1600, same colors. Grain RMS at quarter size, unsmoothed / blurred sigma 1 / sigma 2: base 6.73, 1.71, 0.76 before and 7.09, 0.70, 0.41 after; then48 7.79, 1.96, 0.82 and 8.09, 0.74, 0.39. So the unsmoothed grain measure used above ranks it backwards; grain should be measured after a blur like the eye's. By Claude's eye the speckle becomes a fine even texture, with shapes unchanged.
+
+### Blind test 31: the current background against 256, 192 plus the grain pass (set up 2026-12-04, not yet answered)
+
+`blind31/grain_ab.html`. Predictions: Claude by eye: the new one (no ellipse edge, far less speckle).
