@@ -81,6 +81,7 @@ My understanding from their reactions, not a specification. Correct it when they
 - Blind test 15 (2026-12-04): the climbed seed 11 map result is the best they have seen. They dislike separate dark spots, sharp rounded edges and tendrils; a subtle symmetric star of soft bands from the center hardly bothers them.
 - The gradient start (a then b) sorted with the box sorter for 330e9 attempts is the best looking one yet to them (2026-12-04), and their desktop background. They agreed to the plan: cheap trials first (check that small runs rank layouts like 4096 does), many starting layouts (black and white placement, sphere maps, self-organizing maps), measures for tendrils, ridges and repeats, then blind comparisons.
 - Keep dark colors gathered: every way of spreading or dithering black (over all colors, as blue noise, or only among dark colors) looked far worse to them than solid black patches (2026-12-04).
+- The background's colors stay evenly spread over all 16.7 million: choosing which colors to leave out, to make a smoother image, feels like cheating to the owner (2026-12-04). Only the arrangement may change.
 - Do not start steering composition (where areas end up) unless the owner asks: there are countless ways to compose the pixels, "which is why I'm hesitant to open that wormhole". The shuffle decides the layout.
 
 ## Judging a result by eye
