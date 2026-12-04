@@ -2219,3 +2219,4 @@ The owner painted the sunburst image (`box_climb11_1320e9`), which has no flaw a
 - Crease strength predicts these strokes well, in every color space about equally. ICtCp's lead on the Y does not carry over.
 - Cube edges do not explain them: 18% of painted line pixels are near an edge color against 12% elsewhere (first painting 51% and 10%). The cube edge running diagonally through the middle of this image was not painted at all.
 - So the cube edge finding holds for the loud lines of one image, not as a general account of what the owner notices.
+- The owner: the large starburst rays from the center outwards were by far the most obvious.
