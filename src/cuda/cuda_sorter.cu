@@ -228,17 +228,6 @@ __global__ void score_kernel(const Record *records, int width, int height, int k
 // One block computes the window sums of a stretch of one row, from a prefix sum of the pixels it loads coalesced
 // into shared memory. Every thread owns 8 consecutive pixels, and the shared memory is padded by one slot per 8 so
 // that those accesses don't hit the same banks.
-// Experiment: the averages as an image, so that a second pair of passes gives a tent shaped neighborhood
-__global__ void average_kernel(const Record *records, ushort4 *out, int width, int height, int kernel_radius, int shift, bool mirror)
-{
-	const int pixel_count = width * height;
-	for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < pixel_count; i += gridDim.x * blockDim.x)
-	{
-		const Lab average = get_neighbor_average(records[i].totals, neighbor_count(i % width, i / width, width, height, kernel_radius, mirror), shift);
-		out[i] = make_ushort4(average.l, average.a, average.b, records[i].pixel.w);
-	}
-}
-
 static const int SCAN_THREADS = 256;
 static const int SCAN_ITEMS = 8;
 static const int SCAN_WINDOW = SCAN_THREADS * SCAN_ITEMS;
@@ -470,7 +459,6 @@ public:
 		CUDA_CHECK(cudaMalloc(&d_pixels, pixel_count * sizeof(ushort4)));
 		CUDA_CHECK(cudaMalloc(&d_neighbor_totals, pixel_count * sizeof(Record)));
 		CUDA_CHECK(cudaMalloc(&d_totals_scratch, pixel_count * sizeof(uint2)));
-		CUDA_CHECK(cudaMalloc(&d_averages, pixel_count * sizeof(ushort4)));
 		CUDA_CHECK(cudaMalloc(&d_swaps, sizeof(unsigned long long)));
 		CUDA_CHECK(cudaMemset(d_swaps, 0, sizeof(unsigned long long)));
 		CUDA_CHECK(cudaMalloc(&d_score, sizeof(unsigned long long)));
@@ -738,20 +726,9 @@ private:
 
 	void calculate_neighbor_totals()
 	{
-		box_passes(d_pixels);
-		if (std::getenv("TENT"))
-		{
-			average_kernel<<<4096, BLOCK_SIZE>>>(d_neighbor_totals, d_averages, width, height, kernel_radius, sum_shift + total_shift, mirror_borders);
-			CUDA_CHECK(cudaGetLastError());
-			box_passes(d_averages);
-		}
-	}
-
-	void box_passes(const ushort4 *source)
-	{
 		const int outputs_per_block = SCAN_WINDOW - 2 * kernel_radius;
 		const dim3 horizontal_blocks((width + outputs_per_block - 1) / outputs_per_block, height);
-		horizontal_pass<<<horizontal_blocks, SCAN_THREADS>>>(source, d_totals_scratch, width, kernel_radius, sum_shift, mirror_borders);
+		horizontal_pass<<<horizontal_blocks, SCAN_THREADS>>>(d_pixels, d_totals_scratch, width, kernel_radius, sum_shift, mirror_borders);
 		CUDA_CHECK(cudaGetLastError());
 
 		const int vertical_chunk = get_chunk(height, width, kernel_radius);
@@ -794,7 +771,6 @@ private:
 
 	ushort4 *d_pixels = nullptr;
 	Record *d_neighbor_totals = nullptr;
-	ushort4 *d_averages = nullptr;
 	uint2 *d_totals_scratch = nullptr;
 	int *d_normal_to_opaque_index_lut = nullptr;
 	unsigned long long *d_swaps = nullptr;
