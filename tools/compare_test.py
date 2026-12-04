@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Writes a page where the owner clicks which of two squares has the harsher edge.
 
-usage: compare_test.py page.html pairs.json image.png [image.png ...]
+usage: compare_test.py [--spot] page.html pairs.json image.png [image.png ...]
+
+--spot asks him to click, in the harsher square, the spot that makes it so, and uses new pairs.
 
 The squares are cut from the images (shown as in vision_test.py --context). pairs.json records what each edge
 measure predicts, so it can be committed before the answers.
@@ -45,7 +47,7 @@ def slope(img):
     return np.sqrt((gx**2 + gy**2).sum(-1))
 
 
-def choose_pairs(scores, windows, rng):
+def choose_pairs(scores, windows, rng, plan):
     names = list(next(iter(scores)).keys())
     ranks = {n: np.argsort(np.argsort([s[n] for s in scores])) / (len(scores) - 1) for n in names}
     used = []
@@ -67,12 +69,12 @@ def choose_pairs(scores, windows, rng):
             pairs.append((int(a), int(b), kind))
 
     # pairs where two measures disagree the most about which square is harsher
-    for other, count in (("oklab", 24), ("srgb", 8), ("oklab_chroma", 8)):
+    for other, count in plan[0]:
         first = ranks["ictcp"]
         take(count, f"ictcp_vs_{other}", lambda a, b: min((first[a] - first[b]) * (ranks[other][b] - ranks[other][a]), 1)
              if (first[a] - first[b]) * (ranks[other][b] - ranks[other][a]) > 0 else -1)
-    take(20, "random", None)
-    for k in rng.choice(len(pairs), 8, replace=False):  # repeats, swapped, to measure his consistency
+    take(plan[1], "random", None)
+    for k in rng.choice(len(pairs), plan[2], replace=False):  # repeats, swapped, to measure his consistency
         a, b, _ = pairs[k]
         pairs.append((b, a, f"repeat_of_{k}"))
     return [pairs[k] for k in rng.permutation(len(pairs))], pairs
@@ -106,21 +108,22 @@ function draw() {
   });
   shown = performance.now();
 }
-function answer(choice) {
+function answer(choice, spot = [-1, -1]) {
   if (answers.length >= PAIRS.length || performance.now() - shown < 250) return; // no accidental double clicks
-  answers.push([answers.length, choice, Math.round(performance.now() - shown), ...turns, devicePixelRatio, new Date().toISOString()]);
+  answers.push([answers.length, choice, Math.round(performance.now() - shown), ...turns, devicePixelRatio, new Date().toISOString(), ...spot]);
   localStorage.setItem(KEY, JSON.stringify(answers));
   draw();
 }
 $('c').onclick = e => {
-  const r = $('c').getBoundingClientRect(), x = (e.clientX - r.left) * 800 / r.width;
-  if (x < 380) answer('left'); else if (x >= 420) answer('right');
+  const r = $('c').getBoundingClientRect(), x = (e.clientX - r.left) * 800 / r.width, y = (e.clientY - r.top) * 380 / r.height;
+  // the spot is in canvas px within the square as shown (turned and mirrored)
+  if (x < 380) answer('left', [Math.round(x), Math.round(y)]); else if (x >= 420) answer('right', [Math.round(x - 420), Math.round(y)]);
 };
 $('same').onclick = () => answer('same');
 $('undo').onclick = () => { answers.pop(); localStorage.setItem(KEY, JSON.stringify(answers)); draw(); };
 $('save').onclick = () => {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['pair,choice,ms,turn_left,turn_right,pixel_ratio,time\\n' + answers.join('\\n') + '\\n']));
+  a.href = URL.createObjectURL(new Blob(['pair,choice,ms,turn_left,turn_right,pixel_ratio,time,spot_x,spot_y\\n' + answers.join('\\n') + '\\n']));
   a.download = 'vision_compare_' + new Date().toISOString().replace(/[:.]/g, '-') + '.txt';
   a.click();
 };
@@ -130,10 +133,15 @@ Promise.all(images.map(i => i.decode())).then(draw);
 
 
 def main():
+    spot = "--spot" in sys.argv
+    if spot:
+        sys.argv.remove("--spot")
     if len(sys.argv) < 4:
         raise SystemExit(__doc__)
     page, record, paths = sys.argv[1], sys.argv[2], sys.argv[3:]
-    rng = np.random.default_rng(SEED)
+    rng = np.random.default_rng(SEED + spot)
+    # (measure set against ICtCp, pairs), random pairs, repeats
+    plan = ((("oklab_chroma", 14), ("cielab", 14)), 10, 4) if spot else ((("oklab", 24), ("srgb", 8), ("oklab_chroma", 8)), 20, 8)
     images = []
     for path in paths:
         image = cv2.imread(path)
@@ -145,15 +153,22 @@ def main():
     # a square's harshness is its strongest slope, away from the very border
     scores = [{n: float(np.percentile(m[y + 8:y + VIEW - 8, x + 8:x + VIEW - 8], 97)) for n, m in maps[i].items()}
               for i, x, y in windows]
-    pairs, unshuffled = choose_pairs(scores, windows, rng)
+    pairs, unshuffled = choose_pairs(scores, windows, rng, plan)
     ids = sorted({i for a, b, _ in pairs for i in (a, b)})
     squares = []
     for i in ids:
         k, x, y = windows[i]
         squares.append(base64.b64encode(cv2.imencode(".png", images[k][y:y + VIEW, x:x + VIEW])[1]).decode())
     shown = [[ids.index(a), ids.index(b)] for a, b, _ in pairs]
+    html = PAGE
+    if spot:
+        for old, new in (("Click the square with the harsher edge, the one that bothers you more.",
+                          "In the square with the harsher edge, click the spot that makes it harsher."),
+                         ("'vision-compare-1'", "'vision-spot-1'"), ("'vision_compare_'", "'vision_spot_'")):
+            assert old in html, old
+            html = html.replace(old, new)
     with open(page, "w") as f:
-        f.write(PAGE.replace("<script>\n", f"<script>\nconst SQUARES = {json.dumps(squares)}, PAIRS = {json.dumps(shown)};\n"))
+        f.write(html.replace("<script>\n", f"<script>\nconst SQUARES = {json.dumps(squares)}, PAIRS = {json.dumps(shown)};\n"))
     with open(record, "w") as f:
         json.dump({"images": paths, "view": VIEW,
                    "squares": [{"window": windows[i], "scores": scores[i]} for i in ids],

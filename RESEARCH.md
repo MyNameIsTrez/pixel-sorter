@@ -2346,3 +2346,17 @@ The owner's thresholds for "line or gradient" drift, and phantom lines happen, s
 The streaks near the right edge in the traced squares lie 27 to 62 px (at 1024) from the edge, about one radius at 4096. `box_climb11_1320e9` continued for 330e9 attempts, radius 128, seed 3, with and without `--cuda-mirror-borders` (one seed). Box128 / box512: clipped 1.890 / 23.44, mirrored 1.891 / 23.44.
 
 Column streak measure (high pass across, averaged down 101 rows, CIELAB, 1024 px), before / clipped / mirrored: traced window's streak columns 0.71 / 0.77 / 0.56; left edge strip 0.40 / 0.43 / 0.34; middle 0.265 / 0.267 / 0.267. By eye (Claude) the streaks are fainter with mirroring, not gone. Continuing a finished sort only partly undoes them; sorting with mirrored borders from the start removed such streaks on the wallpaper (above).
+
+Answered (`results/vision/2026-12-04_compare.txt`, 68 pairs in 4.6 min, median 3.5 s, 10 "about the same"). Of 8 repeats he answered 5 the same way, 1 the opposite way, 2 changed to or from "same". Agreement with the predictions recorded beforehand, on the 51 decided non-repeat pairs:
+
+| measure (slope, 97th percentile) | all | random | where it and ICtCp were set against each other |
+| --- | --- | --- | --- |
+| ICtCp | 39 | 15 of 18 | |
+| Oklab without lightness | 36 | 14 of 18 | ICtCp 3 of 8 on those pairs |
+| CIELAB, no lightness | 34 | 13 of 18 | |
+| Oklab | 31 | 14 of 18 | ICtCp 11 of 17, so Oklab 6 |
+| sRGB | 24 | 10 of 18 | ICtCp 8 of 8, so sRGB 0 |
+
+- ICtCp slope is the best of the recorded ones (76%, 83% on random pairs). sRGB, narrowly best on the traced strokes, fails: its lead there was an artifact of three regions.
+- After the fact, 360 variants reach at most 0.784 (also ICtCp), and one chosen on half the pairs scores 0.69 on the other half: with 51 pairs tuning gains nothing yet.
+- His own repeat consistency (5 of 8, few) suggests there is not much room above this (guess).
