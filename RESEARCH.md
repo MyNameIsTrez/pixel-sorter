@@ -2161,3 +2161,14 @@ Crease map on the dark red ridge image (`proto/crease_red_ridge.png`, from `box_
 Two tracers at 512 px (`pixel-sorter-bench/lines.py`, `lines2.py`, `ev2.py`). Valleys of lightness (Steger style) do not find the dark red ridge at all: it is lighter than the purple on one side. Tracing maxima of the second derivative of all of Lab, with hysteresis, then scoring each line as length x strength x straightness x darkness, traces long lines well (A's rounded edge is among the top lines at scales 4 and 8 px), but the dark red ridge was still not among the top three lines of its image at scales 4 or 8. Sum over all lines, pairs right: scale 3 0.61, 4 0.74, 6 0.77, 8 0.63; the single worst line 0.51 to 0.55. These scales and thresholds were picked while looking at the answers, so even 0.77 is optimistic, and it is below the plain wide box error (0.80 held out).
 
 Guess, not tested: the ridge is not a crease. It reads as a band of one dark hue between two different regions, so a detector for narrow bands whose color differs from both sides (in a and b as well as L), at a width matched to the band, may find it. No measure here is good enough to choose map seeds with.
+
+### Band detectors for the dark red ridge (2026-12-04)
+
+Band response: at 12 directions and several half widths, sqrt(max(0, (c - side1)·(c - side2))), averaged over a 48 px run along the band, then traced as lines (scripts `pixel-sorter-bench/band.py`, `chroma.py`; hand traced ridge from (300,292) to (488,112) at 512 px). A step or ramp scores zero by construction.
+
+- On all of Lab it covered at most 48% of the ridge with one line (third of 88).
+- Profiles across the ridge (`prof.py`) show why: lightness is nearly equal on both sides (35, 35, 35, 34 halfway), so the earlier guess of a darker band is wrong. Chroma peaks along it (69 against 44 and 53), slightly to the orange side.
+- On chroma alone (center above both sides), one line covers 88% of the ridge. It ranks third of 66; first is a line along the bottom with a spurious vertical piece at the image border margin.
+- As a ranking measure over the 33 pairs: worst line 0.48, top three 0.48, all lines 0.67, and it puts C of test 15 best. So it finds this kind of line but does not judge images.
+
+Settings (chroma, widths, thresholds) were chosen against this one ridge, so it is not validated on any other.
