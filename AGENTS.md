@@ -99,6 +99,8 @@ When the owner paints their flaws onto an image, always compare the strokes agai
 
 ## Asking the owner to compare images
 
+Once the Sander color model (RESEARCH.md, fitted to what the owner can see) says something solid, use it for these comparisons too: to choose what goes into a 2x2 grid, and to predict the owner's ranking next to the box score and the eye (their wish, 2026-12-04). Downscaled views and pixel values show an agent lines the owner may not see.
+
 - `tools/looks_score.py` is fitted to a handful of the owner's rankings of 4096x4096 results. It mostly measures how much areas stand out from their surroundings, which the owner minds more than fine grain or the number of patches. Use it alone for clear differences. Ask the owner when results are close, look different in kind from anything they have ranked, or the choice changes what happens next. They welcome being asked.
 - Do not use it to choose between sorter lightness weights (`--cuda-lightness-weight`): it was wrong there. To the owner's eye 4 clearly beats 1, and 4 to 32 are about equal.
 - Give images as clickable links, for example `[name.png](file:///full/path/name.png)`: Ctrl+click opens them from the owner's terminal.
