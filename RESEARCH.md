@@ -2488,3 +2488,7 @@ The owner wanted an A/B before judging the trade. Hide a (unsorted, 4096) agains
 Predictions (best first): looks_score: best (4.31), grain (7.53). Slope on the 1024 view: grain (16.2, smoothed 13.0), best (17.4, 17.1). Claude by eye: best, for the straight edges and muted color of the grain image.
 
 Answer: **B, the best sorted image, "much better naturally"** (`results/vision/2026-12-04_blind23.txt`; A was the grain image). looks_score and Claude were right, the slope judge was wrong: it favored the grain image, so do not trust it across images of different kinds. The owner traced four lines on the grain image and none on the other: the long edge across the middle, one down each side and one along the bottom, the same four Claude had drawn in `fiber/lines_a.png`. In enlarged crops the speckle fades out beyond the side and bottom lines, so those are borders between grainy and clean areas. The grain direction is dropped.
+
+## Screening random map seeds at 256 (2026-12-04)
+
+320 maps from one recipe (96x96 batch map, widths 12 to 1, 200 rounds, only the seed differs; `screen/screen.py`), scored by the Oklab slope judge after sorting: best 19.082, 5th percentile 19.565, median 20.462, worst 24.173. climb11 scores 18.898, better than all of them. The recipe was not tuned for the Gaussian neighborhood or this score (the owner suspected the layouts were not carefully chosen, correctly).
