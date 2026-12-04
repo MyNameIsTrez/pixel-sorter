@@ -204,7 +204,7 @@ def main():
              "Trace the edge that bothers you most, in whichever square it is (hold the left button). Releasing moves on.\n"
              "Only if you see no crease in either square, click \"Next\"."),
             ('<button id="undo">', '<button id="next">Next</button> <button id="undo">'),
-            ("'vision-compare-1'", "'vision-obnoxious-1'"), ("'vision_compare_'", "'vision_obnoxious_'")):
+            ("'vision-compare-1'", "'vision-obnoxious-2'"), ("'vision_compare_'", "'vision_obnoxious_'")):
             assert old in html, old
             html = html.replace(old, new)
         html += DRAW

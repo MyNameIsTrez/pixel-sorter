@@ -2364,3 +2364,5 @@ Answered (`results/vision/2026-12-04_compare.txt`, 68 pairs in 4.6 min, median 3
 - His own repeat consistency (5 of 8, few) suggests there is not much room above this (guess).
 
 Second version (`--draw`, 42 new pairs, predictions in `results/vision/draw_pairs.json`), at the owner's suggestions: he traces the most obnoxious edge of the two squares (that square counts as harsher), "Next" only when neither has a crease, and no "about the same" button.
+
+Rebuilt before any answers with `box_climb11_mirrored_1320e9` in place of the clipped original (new predictions in the same file).
