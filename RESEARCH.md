@@ -1906,12 +1906,7 @@ By eye (Claude): from 5% on the black pools are gone, leaving only muted dim sea
 
 Owner: the 5, 10 and 20% lattice images all look awful because of the uniformity; research blue noise.
 
-Reading (search results and summaries, not the full papers):
-- Blue noise is noise with little low frequency power; the eye is less sensitive to high frequencies. Ulichney 1988 judges patterns by the radially averaged power spectrum: almost nothing at low frequencies, a peak at the mean dot spacing, flat above.
-- Void-and-cluster (Ulichney 1993): move the dot in the tightest cluster to the largest void, by a Gaussian density (sigma 1.5), until stable. https://blog.demofox.org/2019/06/25/generating-blue-noise-textures-with-void-and-cluster/
-- Direct binary search (Analoui and Allebach 1992) and Georgiev and Fajardo 2016 reach blue noise by swapping pixels under a filtered energy, which is what our sorter does (see the 2026-12-03 literature section).
-- Color: dot sets should be blue noise both separately and together (Wei 2010, multi-class blue noise).
-- Average brightness is only right if dithering is computed in linear light (https://www.nayuki.io/page/gamma-aware-image-dithering). Our sorter averages in Oklab.
+The reading is collected in "Blue noise" below.
 
 Experiment: as the lattice runs, with positions from void-and-cluster (periodic, sigma 1.5, from random, to convergence). Box32 / box128 within 0.3% of the lattice runs. Images `proto/bluenoise_dark*.png`, zoom `proto/lattice_vs_bluenoise_zoom.png` (lattice 5%, blue noise 5%, lattice 20%, blue noise 20%).
 
@@ -1927,3 +1922,38 @@ Rearranging only dark pixels of the normal 1024x1024 sort (radius 32, seed 1), m
 - Mixing that fades out (each pixel's lightness rank gets blue-ish noise of amplitude strength x max(0, R - rank)): R 15% strength 1: 7.1 / 47; 30% strength 1: 15.4 / 54; 30% strength 2: 29.2 / 67. No outlines; the pools turn into dim grainy areas (`proto/dark_fade.png`).
 
 Claude's order before the owner answered: 15% strength 1, normal, 30% strength 1, 30% strength 2 (the first two close).
+
+## Blue noise
+
+Collected 2026-12-04. Unless marked "read", this comes from search results and summaries, not the papers: check a source before building on a number from it.
+
+### What it is
+
+- Noise with little low frequency power. The eye is less sensitive to high frequencies, so error pushed there is hard to see. The name and the analysis come from Ulichney, "Dithering with blue noise", 1988.
+- Ulichney judges a pattern by its radially averaged power spectrum: almost nothing at low frequencies, a peak at the principal frequency (one over the mean spacing of the minority dots, so it depends on the density), flat above.
+
+### Ways to make it
+
+- **Void-and-cluster** (Ulichney 1993): move the dot in the tightest cluster to the largest void, density by a Gaussian of sigma 1.5, until stable. https://blog.demofox.org/2019/06/25/generating-blue-noise-textures-with-void-and-cluster/
+- **Blue noise masks** (Mitsa and Parker): a precomputed threshold array, any gray level gives a blue noise pattern. https://www.hajim.rochester.edu/ece/sites/parker/assets/pdf/44%20-%20Digital%20halftoning%20technique%20using%20a%20blue-noise%20mask.pdf
+- **Direct binary search** (Analoui and Allebach 1992): toggle and swap pixels to lower the eye filtered error against a target. Costly per trial when done naively.
+- **Swapping in a mask** (Georgiev and Fajardo 2016): simulated annealing by random pixel swaps under a Gaussian weighted energy (sigma 2.1 as cited by follow up work).
+- **Electrostatic halftoning** (Schmaltz et al. 2010): dots as charges that repel each other and are attracted by the image. https://www.mia.uni-saarland.de/Research/Electrostatic_Halftoning/index.shtml
+- **Chizhov et al. 2022** (read, 2026-12-03, see the section above): swaps under `||g * (Q - I)||^2`, with incremental updates after accepted swaps. https://arxiv.org/abs/2012.02344
+
+### Color and brightness
+
+- With several dot colors, each set and their union should be blue noise (Wei 2010, multi-class blue noise sampling). https://www.microsoft.com/en-us/research/wp-content/uploads/2009/01/paper.pdf
+- Dithering done on gamma encoded values changes the average brightness; do it in linear light. https://www.nayuki.io/page/gamma-aware-image-dithering
+- The eye resolves color much more coarsely than lightness (S-CIELAB, see the 2026-12-03 literature section).
+
+### Where it may apply here (ideas, untested unless said)
+
+1. **Hiding dark colors.** Tested: spread over the whole image looks far worse than the normal sort (owner), also with void-and-cluster. Among dark colors only, with the mixing fading out, is waiting for the owner.
+2. **The blur sorter.** It already swaps under a filtered energy, as direct binary search does. Possible changes: blur in linear light, a narrower kernel for lightness than for color, and an eye kernel chosen from the halftoning literature.
+3. **Judging grain.** The radially averaged power spectrum of a smooth area minus its gradient could measure how visible the grain is, which the box score cannot.
+4. **Swap speed.** Incremental updates around accepted swaps (Chizhov) cost by accepted swaps instead of image size, which could win late in a run.
+5. **Camera frames.** Time varying blue noise masks exist (spatiotemporal blue noise, https://cseweb.ucsd.edu/~ravir/stbn.pdf, not read) and might reduce flicker between independently sorted frames.
+6. **Starting layouts.** Blue noise placement for any minority set of colors, instead of random or lattice positions.
+
+Not yet looked at: error diffusion, the full Ulichney and Georgiev and Fajardo texts, spatiotemporal blue noise.
