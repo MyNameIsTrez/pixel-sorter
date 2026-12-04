@@ -2530,3 +2530,17 @@ Same total swaps, `--cuda-passes 3`, stages by radius (`climb2/shrink.py`), slop
 ### Blind test 25 (set up 2026-12-04, not yet answered)
 
 8,8 against 16,8, upscaled to 1437, `~/agent-workspaces/pixel-sorter-bench/blind25/shrink_ab.html`. Predictions: slope score: 16,8. Claude by eye: 16,8.
+
+## Is the wide neighborhood's speckle from the short sort or the small size? (2026-12-04)
+
+The owner asked. climb11, `--cuda-passes 3`; grain is the RMS difference of a pixel from its Gaussian (sigma 1.5) surroundings in sRGB levels (`speckle/run.py`, `speckle.png`).
+
+| size, radius | swaps | grain |
+| --- | --- | --- |
+| 256, 4 | as screening | 7.32 |
+| 256, 8 | as screening / 4x / 16x | 8.20 / 8.14 / 8.14 |
+| 512, 16 (same relative width) | as screening | 7.74 |
+| 1024, 32 | as screening | 7.71 |
+| 512, 8 | as screening | 6.79 |
+
+Not the short sort: 16 times the swaps changes nothing. The size hardly lowers its strength per pixel (6%), but the grain stays pixel sized while the picture grows, so it gets finer relative to the picture: in equal crops enlarged to the same size it is plain at 256 and a fine dust at 1024 (Claude by eye). The wider neighborhood does add about 12% at 256. At 4096, shown on a screen, it should be finer still (not tested).
