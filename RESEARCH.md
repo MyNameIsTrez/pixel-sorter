@@ -2248,7 +2248,7 @@ Blind test 17 (`blind17/grid.png`): A = climbed seed 11 (330e9, the owner has se
 
 ### The owner's laptop screen (checked 2026-12-04)
 
-Used for the paintings and judgements of 2026-12-04. ASUS TUF A14 FA401WV, panel BOE NE140QDM-NX7 (14 inch IPS, 2560x1600), driven by amdgpu. EDID primaries (0.640, 0.330), (0.300, 0.600), (0.150, 0.060) and white (0.313, 0.329), practically sRGB (the panel's claim, not a measurement). GNOME: night light off, color mode default, saturation 1.0, profile generated from the EDID. amdgpu `panel_power_savings` 0, no light sensor, backlight 25 of 100 at the first check and 30 of 100 later that day (the owner's preferred level is six Fn+F8 presses above the lowest). Gamma: EDID and the ICC profile both say a pure 2.2 power curve (claimed, not measured), no `vcgt` table in the profile.
+Used for the paintings and judgements of 2026-12-04. ASUS TUF A14 FA401WV, panel BOE NE140QDM-NX7 (14 inch IPS, 2560x1600), driven by amdgpu. EDID primaries (0.640, 0.330), (0.300, 0.600), (0.150, 0.060) and white (0.313, 0.329), practically sRGB (the panel's claim, not a measurement). GNOME: night light off, color mode default, saturation 1.0, profile generated from the EDID. amdgpu `panel_power_savings` 0, no light sensor, preferred backlight 30 of 100 (six Fn+F8 presses above the lowest; a reading of 25 earlier that day was before the owner had set it). Gamma: EDID and the ICC profile both say a pure 2.2 power curve (claimed, not measured), no `vcgt` table in the profile.
 
 ### ICtCp sorting, blind test 18 (2026-12-04, predictions before the owner's answer)
 
