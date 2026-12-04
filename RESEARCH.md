@@ -2392,3 +2392,17 @@ Answered (`results/vision/2026-12-04_retest.txt`): **A, the Oklab run**, again, 
 
 - The ICtCp slope judge is not usable on whole images as it stands, although it won on small squares. Guess: a judge in the space an image was sorted in favors that image.
 - On A the owner traced many rows of short parallel ripples (left edge, top, upper right, the pink column below the junction, bottom). They are in this pre mirrored-border pair. The pink column ripples are absent in the start image `box_best_330e9` and present after its Oklab continuation (660e9, radius 128, seed 2), far from any border, so the continuation creates them. The left edge stripes are faint in the start and stronger after. None seen by Claude in the same two crops of the mirrored background, which does not show it is free of them elsewhere. Cause not yet known.
+
+### What makes the ripples (2026-12-04)
+
+Continuations of `box_best_330e9` in Oklab, radius 128 unless noted, 330e9 attempts, seed 2, in `~/agent-workspaces/pixel-sorter-bench/ripple/`. Ripples measured as the strongest period down the pink column crop (x 2240 to 2720, y 2800 to 3840).
+
+- Stale totals are not the cause: `--cuda-swap-schedule 1` gives the same ripples (box32 1.96788 against 1.96788, box128 3.18514 against 3.18512, crops indistinguishable), 423 s against 258 s.
+- Their period is 103 px. The cost sorted for is sum |X(f)|^2 (1 - H(f)), and the box kernel's H has its first positive side lobe (+0.128) at a period of width / 2.46 = 104 px for width 257. Stripes of that period are cheaper than neighboring periods, and the lobe lies along the axes, which fits their being exactly horizontal or vertical.
+- At radius 64 the 104 px ripples are gone (power at 90 to 120 px falls from 490 to 43), but no rows at 52 px appear (the whole image rearranges into small blobs instead). So the side lobe explanation is likely, not proven.
+- The ICtCp run from the mirrored background's start (`streaks/climb11_mirrored_itp.png`, 330e9 + 990e9, mirrored borders) has strong ripples, so mirroring does not prevent them.
+- Next (not tried): a kernel without negative or secondary lobes, for example a box applied twice.
+
+### Blind test 20: the mirrored background, Oklab against ICtCp (predictions before the owner's answer)
+
+`vision/compare_backgrounds.html`, key in `blind20/key.txt`. ICtCp slope judge (mean 18.1 Oklab run, 16.1 ICtCp run): ICtCp run. Oklab slope (17.2, 20.4): Oklab run. Claude by eye: Oklab run (far fewer ripples).
