@@ -2580,3 +2580,11 @@ The creases in 512,256: the owner saw none in the plain image. Claude located fi
 The owner's reading of the isolated creases (`blind28/ridge1.png` to `ridge5.png`, clean half): ridge4 (orange) visible; ridge1, 2 and 3 not; ridge5 only steep gradients without discernible lines. Claude had rated ridge1 surest and ridge4 faint, so Claude's confidence does not predict what they see here. The creases are therefore a real, small flaw of short runs.
 
 Answered (in chat, 2026-12-04): **B, the new one**, "significantly smoother due to having less tendrils and blobs". The slope score and Claude's eye were both right. It is now the owner's background: `~/Backgrounds/pixel_sorted_wider_neighborhood_2560x1600.png` (made by `blind29/run.py`). The previous one stays in `~/Backgrounds/pixel_sorted_som_map_mirror_2560x1600.png`.
+
+#### The teal ellipse at the upper right of that wallpaper
+
+Quarter size screens (640x400, radii 64 then 32, same swaps per pixel, 4 s each, `ellipse/run.py`, `run2.py`) reproduce it. The blurred start has no such shape. It stays with another sort seed, another jitter seed and 4 times the swaps. It is absent after the first stage (a speckled mix of the dark and teal colors there) and forms in the second, narrower one, where they separate. Second radius 48 or 40 in place of 32: a soft blue haze with no clear edge, a little more speckle. One 64 stage only: no ellipse, more speckle. First stage 128 or 96: a quite different layout. Lightness weight 4: more islands. So it is the sharpening of a mixed region by a narrow second stage (cause of why this region mixes: not established).
+
+### Blind test 30: second stage radius 192 against 128 (set up 2026-12-04, not yet answered)
+
+Full size, same start, colors (checked identical) and swaps as blind test 29; `blind30/run.py`, 267 s. `blind30/ellipse_ab.html`. The ellipse's edge is gone with 192; grain is a little stronger. Predictions: slope score: second stage 192 (20.60 for 192, 20.98 for 128). Claude by eye: 192.
