@@ -2576,3 +2576,5 @@ The creases in 512,256: the owner saw none in the plain image. Claude located fi
 ### Blind test 29: the new neighborhoods against the current wallpaper (set up 2026-12-04, not yet answered)
 
 2560x1600, the same 4,096,000 colors (checked: identical sets), climbed seed 11 map and jitter as the current background (climbed map wallpaper above: radius 80, 78,800 swaps per pixel, mirrored borders, ordinary box). New: radius 256 then 128, `--cuda-passes 3`, mirrored, 19,670 then 59,010 swaps per pixel, 256 s (`blind29/run.py`). `blind29/wallpaper_ab.html`; `tools/pair_test.py` now takes non square images. Predictions: slope score: new (20.98 against 23.53). Claude by eye: new, which is far calmer but has one distinct teal ellipse at the upper right.
+
+The owner's reading of the isolated creases (`blind28/ridge1.png` to `ridge5.png`, clean half): ridge4 (orange) visible; ridge1, 2 and 3 not; ridge5 only steep gradients without discernible lines. Claude had rated ridge1 surest and ridge4 faint, so Claude's confidence does not predict what they see here. The creases are therefore a real, small flaw of short runs.
