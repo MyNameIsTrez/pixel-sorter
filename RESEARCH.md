@@ -2227,6 +2227,7 @@ By eye (Claude, each stroke of the second painting against the clean image, in q
 - Faint but there: the short strokes and loops, mostly soft greyish blobs and weak rays. A few short strokes at the top right I can barely or not make out.
 - The straight vertical strokes at the left and right edges are thin streaks, a different flaw from the rest. Guess: the image was sorted without `--cuda-mirror-borders`, and such streaks went away on the wallpaper with it.
 - Unpainted though visible to me: the bright green line to the top right of the center and the red line near the right edge.
+- The owner on a second look no longer sees stroke 10 (a short one at the top right) either: ignore it.
 
 ### Edge colors held to the border, and blind test 17 (2026-12-04)
 
