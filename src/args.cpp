@@ -187,7 +187,7 @@ void Args::print_help(char *program_name)
 		   "  --cheat-tile-size TILE_SIZE\n"
 		   "                        CUDA only, an experiment that breaks the goal of the project: only swap pixels that are in the same TILE_SIZE x TILE_SIZE tile, to measure how much worse local optimization is than global optimization (default: 0, which is global)\n"
 		   "  --cuda-blur\n"
-		   "                        CUDA only, lower the blur score (judge --blur) instead of the one with a kernel radius, which --kernel-radius then doesn't affect; annealing temperatures are in that score's units, and alpha is ignored\n"
+		   "                        CUDA only, lower the blur score (judge --blur) instead of the one with a kernel radius, which --kernel-radius then doesn't affect; annealing temperatures are in that score's units\n"
 		   "  --cuda-blur-fraction START, --cuda-blur-fraction-end END\n"
 		   "                        With --cuda-blur, the fraction of all pairs that a step tries to swap: START for the first 500 steps, then END (default: 0.15 and 0.3)\n"
 		   "  --cuda-swap-schedule FROM:SWAPS,...\n"

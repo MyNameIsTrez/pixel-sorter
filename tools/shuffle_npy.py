@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shuffles the opaque pixels of a sorter input .npy with a seed, to make reproducible noise.
+"""Shuffles the pixels of a sorter input .npy with a seed, to make reproducible noise.
 
 Example: python tools/shuffle_npy.py 1 input_npy/1080x2340_palette.npy build/noise_1.npy
 """
@@ -18,12 +18,9 @@ def main():
     args = parser.parse_args()
 
     image = np.load(args.input_npy)
-    opaque = image[:, :, 3] != 0
-
-    shuffled = image.copy()
-    pixels = image[opaque]
+    pixels = image.reshape(-1, 4).copy()
     np.random.default_rng(args.seed).shuffle(pixels)
-    shuffled[opaque] = pixels
+    shuffled = pixels.reshape(image.shape)
 
     args.output_npy.parent.mkdir(parents=True, exist_ok=True)
     np.save(args.output_npy, shuffled)

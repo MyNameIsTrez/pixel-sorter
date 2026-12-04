@@ -1,6 +1,6 @@
 // Scores how well sorted images are, so that different sorters (CPU, CUDA) can be compared fairly.
 //
-// The score is the mean squared Oklab difference between every opaque pixel and the average color of the
+// The score is the mean squared Oklab difference between every pixel and the average color of the
 // pixels around it in a kernel of the given radius. This is the same quantity that the sorters minimize,
 // but it is calculated independently of them, with exact (non-truncated) averages.
 // With --blur it reports the blur score instead, described in score.h.
@@ -9,8 +9,9 @@
 //
 // With --reference, it first checks that every file contains exactly the same pixels as the reference, the same
 // number of times (the histogram, e.g. as many blue pixels in the output as in the input), since sorting only
-// moves pixels around. It also requires the reference's shape and the same alpha at every position, since a
-// 1 pixel high image of the same pixels would score far better than any real sort. This catches sorters with undefined behavior or a wrong algorithm, which a better score
+// moves pixels around. It also requires the reference's shape, since a
+// 1 pixel high image of the same pixels would score far better than any real sort. This catches sorters with
+// undefined behavior or a wrong algorithm, which a better score
 // alone wouldn't.
 
 #include "cnpy.h"
@@ -26,7 +27,6 @@
 struct Image
 {
 	std::vector<size_t> shape;
-	std::vector<uint16_t> alphas;
 	std::vector<uint64_t> sorted_pixels;
 };
 
@@ -34,12 +34,11 @@ static Image load_image(const std::filesystem::path &npy_path)
 {
 	const cnpy::NpyArray arr = cnpy::npy_load(npy_path);
 	const std::vector<uint16_t> pixels = arr.as_vec<uint16_t>();
-	Image image{arr.shape, std::vector<uint16_t>(pixels.size() / 4), std::vector<uint64_t>(pixels.size() / 4)};
+	Image image{arr.shape, std::vector<uint64_t>(pixels.size() / 4)};
 
 	for (size_t i = 0; i < image.sorted_pixels.size(); i++)
 	{
-		image.alphas[i] = pixels[i * 4 + 3];
-		image.sorted_pixels[i] = static_cast<uint64_t>(pixels[i * 4]) << 48 | static_cast<uint64_t>(pixels[i * 4 + 1]) << 32 | static_cast<uint64_t>(pixels[i * 4 + 2]) << 16 | pixels[i * 4 + 3];
+		image.sorted_pixels[i] = static_cast<uint64_t>(pixels[i * 4]) << 48 | static_cast<uint64_t>(pixels[i * 4 + 1]) << 32 | static_cast<uint64_t>(pixels[i * 4 + 2]) << 16;
 	}
 
 	std::sort(image.sorted_pixels.begin(), image.sorted_pixels.end());
@@ -53,10 +52,6 @@ static const char *get_difference(const Image &reference, const std::filesystem:
 	if (image.shape != reference.shape)
 	{
 		return "shape";
-	}
-	if (image.alphas != reference.alphas)
-	{
-		return "alpha positions";
 	}
 	if (image.sorted_pixels != reference.sorted_pixels)
 	{
@@ -110,7 +105,7 @@ int main(int argc, char *argv[])
 				  << "Prints one 'npy_path,score' line per file; lower scores mean a better sorted image.\n"
 				  << "Compare scores only when they were calculated with the same kernel radius (default: 128).\n"
 				  << "With --blur, it prints the blur score instead (see score.h), which has no radius.\n"
-				  << "With --reference, it fails unless every file has the reference's shape, alpha positions and pixels, the same number of times.\n";
+				  << "With --reference, it fails unless every file has the reference's shape and pixels, the same number of times.\n";
 		return EXIT_FAILURE;
 	}
 

@@ -8,7 +8,7 @@ Write lasting notes (rules, preferences, background) into this file, not into on
 
 The project started because the Cortex Command community disliked how poorly `input/palette.png` (16x16, 255 colors) is sorted: it has runs of colors, but badly done, and looks very noisy. That small palette is a real use case, so judge results on it by eye too. For the owner the sorted palette is a swatch to pick colors from when drawing art, so colors may go anywhere (nothing needs pinning, the magenta included). The game refers to colors by position, but the owner does not expect it to adopt a reordered palette.
 
-Find the fastest way to reach the lowest judge score. Huge images matter, and so do small ones: the user wants highly sorted camera frames at 60 FPS. Anything goes for a strategy, as long as `build/judge --reference input.npy output.npy` passes: it fails unless the output has the input's shape, alpha positions and pixels. The cheat sorters and `--cheat-tile-size` are baselines that support the hypothesis that global stochastic sorting wins, not real strategies.
+Find the fastest way to reach the lowest judge score. Huge images matter, and so do small ones: the user wants highly sorted camera frames at 60 FPS. Anything goes for a strategy, as long as `build/judge --reference input.npy output.npy` passes: it fails unless the output has the input's shape and pixels. The cheat sorters and `--cheat-tile-size` are baselines that support the hypothesis that global stochastic sorting wins, not real strategies.
 
 Since 2026-12-04 the owner sees the big gains in quality in what is sorted for (color model, judge, kernel) and, as before, in the starting layout, no longer mainly in speed, since runs already converge quickly. Speed still helps turnaround: work on it when it holds those back.
 
@@ -138,11 +138,11 @@ Once the Sander color model (RESEARCH.md, fitted to what the owner can see) says
 ## Invariants of the sorters
 
 - True unbiased stochastic sorting: no tiling or sectioning in the real algorithms.
-- After changing the CUDA sorter or the grain pass, check with `build/judge --reference input.npy output.npy` that the output still holds the input's pixels: CI never runs CUDA code. Run it with every option whose code path the change touches (for example `--cuda-passes 3`, mirrored borders, annealing, an image with transparent pixels).
+- After changing the CUDA sorter or the grain pass, check with `build/judge --reference input.npy output.npy` that the output still holds the input's pixels: CI never runs CUDA code. Run it with every option whose code path the change touches (for example `--cuda-passes 3`, mirrored borders, annealing).
 - CUDA pairs come from a 4-round Feistel permutation with cycle walking, so consecutive elements form disjoint pairs and no locks are needed (it is not Philox).
 - Neighbor totals are stale uint32 sums recomputed after each step. The sorter exits with a message if the radius overflows 32-bit totals.
 - The CPU switches between majority and minority mode automatically from the measured energy drop per second.
-- The judge score is the mean squared Oklab difference (lightness running from 0 to 100) between each opaque pixel and the exact average of its square neighborhood, shared with the demo through `src/score.{h,cpp}`.
+- The judge score is the mean squared Oklab difference (lightness running from 0 to 100) between each pixel and the exact average of its square neighborhood, shared with the demo through `src/score.{h,cpp}`.
 
 ## Machine constraints
 

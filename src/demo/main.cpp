@@ -307,7 +307,7 @@ int main(int argc, char *argv[])
 
 		const int pixel_count = small.cols * small.rows;
 		const int kernel_radius = std::min(options.kernel_radius, std::max(small.cols, small.rows) - 1);
-		SortProblem problem{args, encode_lab(small), small.cols, small.rows, kernel_radius, pixel_count, pixel_count / 2, false};
+		SortProblem problem{args, encode_lab(small), small.cols, small.rows, kernel_radius, pixel_count, pixel_count / 2};
 
 		// The sorters print what they are doing, which would be every frame
 		std::streambuf *cout_buffer = std::cout.rdbuf(nullptr);

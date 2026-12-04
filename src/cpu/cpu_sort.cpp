@@ -365,7 +365,7 @@ void get_neighbor_totals(std::vector<Total> &neighbor_totals, std::vector<Total>
 // loads from memory are what the swap loops would otherwise wait for. The pairs and their order are the same as
 // when drawing them one at a time.
 template <typename Total, typename Function>
-static void for_random_pairs(const std::vector<uint16_t> &pixels, const std::vector<Total> &neighbor_totals, const std::vector<float> &neighbor_counts, const std::vector<int> &normal_to_opaque_index_lut, int pair_count, std::uniform_int_distribution<std::mt19937::result_type> &get_rand, std::mt19937 &rng, bool transparent, Function function)
+static void for_random_pairs(const std::vector<uint16_t> &pixels, const std::vector<Total> &neighbor_totals, const std::vector<float> &neighbor_counts, int pair_count, std::uniform_int_distribution<std::mt19937::result_type> &get_rand, std::mt19937 &rng, Function function)
 {
 	static const int LOOKAHEAD = 16;
 	int upcoming[LOOKAHEAD][2];
@@ -378,10 +378,6 @@ static void for_random_pairs(const std::vector<uint16_t> &pixels, const std::vec
 			for (int &index : upcoming[drawn % LOOKAHEAD])
 			{
 				index = get_rand(rng);
-				if (transparent)
-				{
-					index = normal_to_opaque_index_lut[index];
-				}
 				__builtin_prefetch(&pixels[static_cast<size_t>(index) * 4], 1);
 				__builtin_prefetch(&neighbor_totals[static_cast<size_t>(index) * 4]);
 				__builtin_prefetch(&neighbor_counts[index]);
@@ -393,10 +389,10 @@ static void for_random_pairs(const std::vector<uint16_t> &pixels, const std::vec
 }
 
 template <typename Total>
-void sort_minority(std::vector<uint16_t> &pixels, std::vector<Total> &neighbor_totals, const std::vector<float> &neighbor_counts, const std::vector<int> &normal_to_opaque_index_lut, int width, int height, int pair_count, int kernel_radius, uint64_t &swaps, uint64_t &attempted_swaps, std::uniform_int_distribution<std::mt19937::result_type> &get_rand, std::mt19937 &rng, bool transparent)
+void sort_minority(std::vector<uint16_t> &pixels, std::vector<Total> &neighbor_totals, const std::vector<float> &neighbor_counts, int width, int height, int pair_count, int kernel_radius, uint64_t &swaps, uint64_t &attempted_swaps, std::uniform_int_distribution<std::mt19937::result_type> &get_rand, std::mt19937 &rng)
 {
 	// TODO: Use a C++ parallel-loop here, to get it closer to sort.cl
-	for_random_pairs(pixels, neighbor_totals, neighbor_counts, normal_to_opaque_index_lut, pair_count, get_rand, rng, transparent, [&](int rand_i1, int rand_i2)
+	for_random_pairs(pixels, neighbor_totals, neighbor_counts, pair_count, get_rand, rng, [&](int rand_i1, int rand_i2)
 	{
 		xy pos1 = get_pos(rand_i1, width);
 		xy pos2 = get_pos(rand_i2, width);
@@ -420,10 +416,10 @@ void sort_minority(std::vector<uint16_t> &pixels, std::vector<Total> &neighbor_t
 }
 
 template <typename Total>
-void sort_majority(std::vector<uint16_t> &pixels, std::vector<Total> &neighbor_totals, const std::vector<float> &neighbor_counts, const std::vector<int> &normal_to_opaque_index_lut, int width, int pair_count, uint64_t &swaps, uint64_t &attempted_swaps, std::uniform_int_distribution<std::mt19937::result_type> &get_rand, std::mt19937 &rng, bool transparent)
+void sort_majority(std::vector<uint16_t> &pixels, std::vector<Total> &neighbor_totals, const std::vector<float> &neighbor_counts, int width, int pair_count, uint64_t &swaps, uint64_t &attempted_swaps, std::uniform_int_distribution<std::mt19937::result_type> &get_rand, std::mt19937 &rng)
 {
 	// TODO: Use a C++ parallel-loop here, to get it closer to sort.cl
-	for_random_pairs(pixels, neighbor_totals, neighbor_counts, normal_to_opaque_index_lut, pair_count, get_rand, rng, transparent, [&](int rand_i1, int rand_i2)
+	for_random_pairs(pixels, neighbor_totals, neighbor_counts, pair_count, get_rand, rng, [&](int rand_i1, int rand_i2)
 	{
 		xy pos1 = get_pos(rand_i1, width);
 		xy pos2 = get_pos(rand_i2, width);
@@ -445,8 +441,8 @@ void sort_majority(std::vector<uint16_t> &pixels, std::vector<Total> &neighbor_t
 // The totals are 32 bit wherever they fit, which halves what the sorter reads and writes, and 64 bit otherwise
 #define INSTANTIATE(Total)                                                                                                                                            \
 	template void get_neighbor_totals(std::vector<Total> &, std::vector<Total> &, const std::vector<uint16_t> &, int, int, int);                                         \
-	template void sort_minority(std::vector<uint16_t> &, std::vector<Total> &, const std::vector<float> &, const std::vector<int> &, int, int, int, int, uint64_t &, uint64_t &, std::uniform_int_distribution<std::mt19937::result_type> &, std::mt19937 &, bool); \
-	template void sort_majority(std::vector<uint16_t> &, std::vector<Total> &, const std::vector<float> &, const std::vector<int> &, int, int, uint64_t &, uint64_t &, std::uniform_int_distribution<std::mt19937::result_type> &, std::mt19937 &, bool);
+	template void sort_minority(std::vector<uint16_t> &, std::vector<Total> &, const std::vector<float> &, int, int, int, int, uint64_t &, uint64_t &, std::uniform_int_distribution<std::mt19937::result_type> &, std::mt19937 &); \
+	template void sort_majority(std::vector<uint16_t> &, std::vector<Total> &, const std::vector<float> &, int, int, uint64_t &, uint64_t &, std::uniform_int_distribution<std::mt19937::result_type> &, std::mt19937 &);
 
 INSTANTIATE(uint32_t)
 INSTANTIATE(uint64_t)

@@ -19,12 +19,11 @@ public:
 		  height(problem.height),
 		  kernel_radius(problem.kernel_radius),
 		  pair_count(problem.pair_count),
-		  transparent(problem.transparent),
 		  // mersenne_twister_engine seeded with the seed
 		  // TODO: Profile whether a faster RNG function should be used
 		  rng(seed),
-		  // Range [0, opaque_pixel_count)
-		  get_rand(0, problem.opaque_pixel_count - 1)
+		  // Range [0, pixel_count)
+		  get_rand(0, problem.pixel_count - 1)
 	{
 		std::cout << "Calculating neighbor_totals" << std::endl;
 		neighbor_totals.resize(pixels.size());
@@ -38,9 +37,6 @@ public:
 		std::cout << "Calculating neighbor_counts" << std::endl;
 		neighbor_counts = get_neighbor_counts(kernel_radius, width, height);
 
-		std::cout << "Calculating normal_to_opaque_index_lut" << std::endl;
-		normal_to_opaque_index_lut = get_normal_to_opaque_index_lut(pixels, pixels.size());
-
 		std::cout << "\nRunning sort_majority()" << std::endl;
 	}
 
@@ -52,7 +48,7 @@ public:
 			const double energy_before = probing ? get_energy() : 0;
 			const auto start = std::chrono::steady_clock::now();
 
-			sort_majority(pixels, neighbor_totals, neighbor_counts, normal_to_opaque_index_lut, width, pair_count, swaps, attempted_swaps, get_rand, rng, transparent);
+			sort_majority(pixels, neighbor_totals, neighbor_counts, width, pair_count, swaps, attempted_swaps, get_rand, rng);
 
 			get_neighbor_totals(neighbor_totals, neighbor_totals_copy, pixels, width, height, kernel_radius);
 #ifndef NDEBUG
@@ -70,7 +66,7 @@ public:
 		}
 		else
 		{
-			sort_minority(pixels, neighbor_totals, neighbor_counts, normal_to_opaque_index_lut, width, height, pair_count, kernel_radius, swaps, attempted_swaps, get_rand, rng, transparent);
+			sort_minority(pixels, neighbor_totals, neighbor_counts, width, height, pair_count, kernel_radius, swaps, attempted_swaps, get_rand, rng);
 		}
 	}
 
@@ -100,7 +96,7 @@ private:
 		const double energy_before = get_energy();
 		const auto start = std::chrono::steady_clock::now();
 
-		sort_minority(pixels, neighbor_totals, neighbor_counts, normal_to_opaque_index_lut, width, height, std::min(pair_count, std::max(pair_count / 256, 4096)), kernel_radius, swaps, attempted_swaps, get_rand, rng, transparent);
+		sort_minority(pixels, neighbor_totals, neighbor_counts, width, height, std::min(pair_count, std::max(pair_count / 256, 4096)), kernel_radius, swaps, attempted_swaps, get_rand, rng);
 
 		const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
 		const double minority_energy_drop_per_second = (energy_before - get_energy()) / seconds;
@@ -112,7 +108,7 @@ private:
 		}
 	}
 
-	// The sum of the squared differences between every opaque pixel and the average of its neighbors, which is
+	// The sum of the squared differences between every pixel and the average of its neighbors, which is
 	// what the judge measures, and which sorting lowers
 	double get_energy() const
 	{
@@ -120,11 +116,6 @@ private:
 
 		for (size_t i = 0; i < neighbor_counts.size(); i++)
 		{
-			if (pixels[i * 4 + 3] == 0)
-			{
-				continue;
-			}
-
 			for (int channel = 0; channel < 3; channel++)
 			{
 				const double difference = pixels[i * 4 + channel] - neighbor_totals[i * 4 + channel] / static_cast<double>(neighbor_counts[i]);
@@ -140,7 +131,6 @@ private:
 	int height;
 	int kernel_radius;
 	int pair_count;
-	bool transparent;
 	bool majority = true;
 	uint64_t majority_steps = 0;
 	uint64_t next_probe_step = 1;
@@ -151,7 +141,6 @@ private:
 	std::vector<Total> neighbor_totals;
 	std::vector<Total> neighbor_totals_copy;
 	std::vector<float> neighbor_counts;
-	std::vector<int> normal_to_opaque_index_lut;
 };
 
 std::unique_ptr<Sorter> make_cpu_sorter(SortProblem &problem, uint32_t seed)

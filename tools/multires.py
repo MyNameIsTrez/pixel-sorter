@@ -82,9 +82,6 @@ def main():
     full = np.load(args.input)
     height, width, _ = full.shape
     flat = full.reshape(-1, 4)
-    opaque = np.flatnonzero(flat[:, 3])
-    if len(opaque) != len(flat):
-        parser.error("images with transparent pixels aren't supported yet")
     ordered_colors = flat[color_order(flat[:, :3]), :3]
 
     small_height, small_width = height // args.factor, width // args.factor

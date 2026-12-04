@@ -1,4 +1,4 @@
-// The Oklab encoding of the .npy files: [L, a, b, alpha] per pixel, as uint16 with (value + 0.5) * 30000 for L, a and b.
+// The Oklab encoding of the .npy files: [L, a, b, 255] per pixel (the fourth value is ignored), as uint16 with (value + 0.5) * 30000 for L, a and b.
 // See https://bottosson.github.io/posts/oklab/. It is lossless for all 2^24 RGB colors in double precision, which
 // `pixel-convert --self-test` checks exhaustively (a multiplier of 20000 already loses 9 colors).
 

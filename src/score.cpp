@@ -100,15 +100,10 @@ double get_score(const std::vector<uint16_t> &pixels, int width, int height, int
 	const std::vector<float> neighbor_counts = get_neighbor_counts(kernel_radius, width, height);
 
 	double total_difference = 0;
-	uint64_t opaque_pixel_count = 0;
+	uint64_t pixel_count = 0;
 
 	for (int i = 0; i < width * height; i++)
 	{
-		if (pixels[i * 4 + 3] == 0)
-		{
-			continue;
-		}
-
 		const double count = neighbor_counts[i];
 
 		for (int channel = 0; channel < 3; channel++)
@@ -118,8 +113,8 @@ double get_score(const std::vector<uint16_t> &pixels, int width, int height, int
 			total_difference += difference * difference;
 		}
 
-		opaque_pixel_count++;
+		pixel_count++;
 	}
 
-	return total_difference / opaque_pixel_count;
+	return total_difference / pixel_count;
 }

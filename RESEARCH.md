@@ -658,7 +658,7 @@ https://kerneltuner.github.io/kernel_tuner/stable tunes GPU kernels with search 
 4. Speed ideas: block pairing 2, then totals every k steps, then warp matching.
 5. Judge: several radii on saved outputs, grain measures.
 6. Feedback controlled temperature.
-7. Drop alpha at input (the owner does not care about preserving it). Treat every pixel as opaque in the sorters, converter, demo and judge, and make the judge compare shape and color histogram only, ignoring the alpha channel entirely so it cannot be used to hide pixels from the score. This removes the opaque index lookup table (4 bytes per pixel) and the validity checks. On the GPU the record likely stays 16 bytes (8 totals plus 6 color, padded), unless the two freed bytes find a use. Also remove everything in the repo about transparent images, such as the transparent test inputs (removed on 2026-12-04, CI and the README examples now use an opaque image) and the transparency handling in the tools, since it distracts from the research. Do this right after the block layout runs, before the multithreading work.
+7. Done 2026-12-04: alpha is dropped at input, see "Removing alpha support".
 
 ## Planned investigations (as of 2026-12-02)
 
@@ -2747,3 +2747,7 @@ The owner meant sorting at the smaller size, to save GPU time. The current backg
 Times were taken while climb 4 was using the GPU, so they are only rough. A result sorted small shows edges worse than the same size shrunk from a full result. So climb screens (640x400) are not enough to judge hard edges by eye: confirm a candidate at 960 or 1280.
 
 Climb 4 (one hour from climb11's map, score 0.25 slope + 0.4 grain + 60 ridge, 640x400; `climb4/` in the bench directory): 595 children, 30 kept, score 67.20 to 60.06, ridge 0.987 to 0.872, slope 21.18 to 20.23. Sorted at 1280x800 with the grain pass, the judge's pixel check and `tools/verify.py` pass. By Claude's eye the magenta streak edge, spike flanks and orange band are softer, but there is a new long dark purple crease at the bottom right, worse than any of them. Not taken to full size. The RMS ridge averages over the whole image, so it accepts one strong new line in exchange for many weaker gains: a next score should weigh the worst places (a high percentile, or the longest strong line).
+
+## Removing alpha support (2026-12-04)
+
+The owner will never want transparency. Every pixel is now opaque: the transparent pixel lookup table and its checks are gone from both sorters, the judge compares shape and colors only, and the converter drops the input's alpha. The `.npy` files keep their 4 channels, with the fourth ignored, so old files still load. Same seed, old against new binaries: byte identical for the CPU sorter, and for CUDA with default options, `--cuda-passes 3 --cuda-mirror-borders`, annealing, block pairing, lightness weight, tile cheat, `--cuda-blur` and a radius schedule; converter output and judge scores identical. No speed change, as expected from the 16 byte record staying 16 bytes: 512x512 radius 16 with 3 passes 1.19 to 1.27 s old, 1.18 to 1.24 s new; 4096x4096 radius 128 3.24 to 3.27 s old, 3.25 to 3.48 s new (three alternating runs each).

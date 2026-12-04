@@ -6,7 +6,7 @@
 //   pixel-convert --colors W H output.npy (a smaller image with evenly thinned colors, power of two sizes)
 //   pixel-convert --self-test             (checks that all 2^24 RGB colors survive the round trip)
 //
-// Pixels with an alpha of 0 get LAB values of 0, as the encoding says.
+// Alpha is not supported: the input's is dropped, and the output is opaque.
 
 #include "cnpy.h"
 #include "convert/lab_codec.h"
@@ -152,13 +152,8 @@ void png_to_npy(const std::string &input, const std::string &output)
 		{
 			const uint8_t *rgba = &image.rgba[i * 4];
 			uint16_t *out = &lab[i * 4];
-			if (rgba[3] == 0)
-			{
-				out[0] = out[1] = out[2] = out[3] = 0;
-				continue;
-			}
 			lab_codec::encode(rgba[0], rgba[1], rgba[2], out);
-			out[3] = rgba[3];
+			out[3] = 255;
 		} });
 
 	make_parent_directory(output);
@@ -185,13 +180,8 @@ void npy_to_png(const std::string &input, const std::string &output)
 		for (size_t i = begin; i < end; i++)
 		{
 			uint8_t *out = &image.rgba[i * 4];
-			if (lab[i * 4 + 3] == 0)
-			{
-				out[0] = out[1] = out[2] = out[3] = 0;
-				continue;
-			}
 			lab_codec::decode(lab[i * 4], lab[i * 4 + 1], lab[i * 4 + 2], out);
-			out[3] = static_cast<uint8_t>(lab[i * 4 + 3]);
+			out[3] = 255;
 		} });
 
 	make_parent_directory(output);

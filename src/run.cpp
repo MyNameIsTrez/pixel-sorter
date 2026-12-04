@@ -24,12 +24,10 @@ int run(int argc, char *argv[], SorterFactory make_sorter)
 	int max_kernel_radius = std::max(width, height) - 1;
 	kernel_radius = std::min(kernel_radius, max_kernel_radius);
 
-	int pixels_size = pixels.size();
-	int opaque_pixel_count = get_opaque_pixel_count(pixels, pixels_size);
-	int pair_count = opaque_pixel_count / 2;
-	bool transparent = pixels_size / 4 != opaque_pixel_count;
+	int pixel_count = get_checked_pixel_count(width, height);
+	int pair_count = pixel_count / 2;
 
-	SortProblem problem{args, std::move(pixels), width, height, kernel_radius, opaque_pixel_count, pair_count, transparent};
+	SortProblem problem{args, std::move(pixels), width, height, kernel_radius, pixel_count, pair_count};
 
 	// A seed for the random number generator
 	std::random_device rd;

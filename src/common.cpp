@@ -193,27 +193,6 @@ void try_print(std::chrono::steady_clock::time_point &last_printed_time, int sec
 	}
 }
 
-std::vector<int> get_normal_to_opaque_index_lut(const std::vector<uint16_t> &pixels, int pixels_size)
-{
-	std::vector<int> normal_to_opaque_index_lut;
-
-	int offset = 0;
-	for (int i = 3; i < pixels_size; i += 4)
-	{
-		uint16_t alpha = pixels[i];
-
-		// TODO: Check that this produces the same result as sort.py's version of this code
-		if (alpha != 0)
-		{
-			normal_to_opaque_index_lut.push_back(offset);
-		}
-
-		offset++;
-	}
-
-	return normal_to_opaque_index_lut;
-}
-
 // TODO: Profile whether it's faster to just recalculate this on the fly, rather than looking in a vector that can cause a cache miss
 // Returns a vector of floats instead of ints,
 // since these values will be used for float division
@@ -235,24 +214,17 @@ std::vector<float> get_neighbor_counts(int kernel_radius, int width, int height)
 	return neighbor_counts;
 }
 
-int get_opaque_pixel_count(const std::vector<uint16_t> &pixels, int pixels_size)
+int get_checked_pixel_count(int width, int height)
 {
-	int opaque_pixel_count = 0;
-	for (int i = 3; i < pixels_size; i += 4)
-	{
-		if (pixels[i] != 0)
-		{
-			opaque_pixel_count++;
-		}
-	}
+	const int pixel_count = width * height;
 
 	// TODO: Get rid of this limitation by introducing x and y start offsets,
 	// and alternating them
-	if (opaque_pixel_count % 2 != 0)
+	if (pixel_count % 2 != 0)
 	{
 		std::cerr << "The program currently doesn't support images with an odd number of pixels" << std::endl;
 		exit(EXIT_FAILURE);
 	}
 
-	return opaque_pixel_count;
+	return pixel_count;
 }

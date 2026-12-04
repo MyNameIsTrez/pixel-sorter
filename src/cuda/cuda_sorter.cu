@@ -104,7 +104,7 @@ struct __align__(16) Record
 	ushort4 pixel;
 };
 
-__global__ void swap_kernel(ushort4 *pixels, const Record *records, const int *normal_to_opaque_index_lut, Permutation perm, int pair_count, int width, int height, int kernel_radius, int shift, int tile_size, int block_pairing, int opaque_count, float temperature, int lightness_weight, bool mirror, Record *records_to_update, unsigned long long *swaps)
+__global__ void swap_kernel(ushort4 *pixels, const Record *records, Permutation perm, int pair_count, int width, int height, int kernel_radius, int shift, int tile_size, int block_pairing, int pixel_count, float temperature, int lightness_weight, bool mirror, Record *records_to_update, unsigned long long *swaps)
 {
 	const int thread = blockIdx.x * blockDim.x + threadIdx.x;
 	bool swapped = false;
@@ -142,23 +142,12 @@ __global__ void swap_kernel(ushort4 *pixels, const Record *records, const int *n
 		i1 = permute(perm, 2 * pair) * run + lane;
 		i2 = permute(perm, 2 * pair + 1) * run + ((lane + rotation) & (run - 1));
 		// The last run can stick out
-		valid = i1 < static_cast<uint32_t>(opaque_count) && i2 < static_cast<uint32_t>(opaque_count);
-		if (valid && normal_to_opaque_index_lut)
-		{
-			i1 = normal_to_opaque_index_lut[i1];
-			i2 = normal_to_opaque_index_lut[i2];
-		}
+		valid = i1 < static_cast<uint32_t>(pixel_count) && i2 < static_cast<uint32_t>(pixel_count);
 	}
 	else if (valid)
 	{
 		i1 = permute(perm, 2 * thread);
 		i2 = permute(perm, 2 * thread + 1);
-
-		if (normal_to_opaque_index_lut)
-		{
-			i1 = normal_to_opaque_index_lut[i1];
-			i2 = normal_to_opaque_index_lut[i2];
-		}
 	}
 
 	if (valid)
@@ -185,7 +174,7 @@ __global__ void swap_kernel(ushort4 *pixels, const Record *records, const int *n
 		}
 		if (static_cast<float>(score_difference) < threshold)
 		{
-			// Like on the CPU, the alpha stays with the position
+			// Like on the CPU, the fourth channel stays with the position
 			pixels[i1] = make_ushort4(pixel2.x, pixel2.y, pixel2.z, pixel1.w);
 			pixels[i2] = make_ushort4(pixel1.x, pixel1.y, pixel1.z, pixel2.w);
 			swapped = true;
@@ -207,7 +196,7 @@ __global__ void swap_kernel(ushort4 *pixels, const Record *records, const int *n
 	}
 }
 
-// The sum over the opaque pixels of the squared color difference with the neighbor average, which is what the swaps
+// The sum over the pixels of the squared color difference with the neighbor average, which is what the swaps
 // lower; it is only used to notice when the sorter stopped improving
 __global__ void score_kernel(const Record *records, int width, int height, int kernel_radius, int shift, int lightness_weight, bool mirror, unsigned long long *sum)
 {
@@ -217,10 +206,7 @@ __global__ void score_kernel(const Record *records, int width, int height, int k
 	for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < pixel_count; i += threads)
 	{
 		const Record record = records[i];
-		if (record.pixel.w != 0)
-		{
-			local += get_color_difference(record.pixel, get_neighbor_average(record.totals, neighbor_count(i % width, i / width, width, height, kernel_radius, mirror), shift), lightness_weight);
-		}
+		local += get_color_difference(record.pixel, get_neighbor_average(record.totals, neighbor_count(i % width, i / width, width, height, kernel_radius, mirror), shift), lightness_weight);
 	}
 	atomicAdd(sum, local);
 }
@@ -401,7 +387,7 @@ public:
 		  height(problem.height),
 		  kernel_radius(problem.kernel_radius),
 		  pair_count(problem.pair_count),
-		  opaque_pixel_count(problem.opaque_pixel_count),
+		  pixel_count(problem.pixel_count),
 		  tile_size(problem.args.cheat_tile_size),
 		  block_pairing(problem.args.cuda_block_pairing),
 		  lightness_weight(problem.args.cuda_lightness_weight),
@@ -443,14 +429,14 @@ public:
 		if (block_pairing)
 		{
 			// Whole runs of 32 pixels are paired, so an odd last run is left out of the step, which a different permutation includes the next time
-			pair_count = ((opaque_pixel_count + block_pairing - 1) / block_pairing / 2) * block_pairing;
+			pair_count = ((pixel_count + block_pairing - 1) / block_pairing / 2) * block_pairing;
 		}
 
 		if (tile_size > 0)
 		{
-			if (problem.transparent || tile_size % 2 != 0)
+			if (tile_size % 2 != 0)
 			{
-				std::cerr << "--cheat-tile-size needs an even size and an image without transparency" << std::endl;
+				std::cerr << "--cheat-tile-size needs an even size" << std::endl;
 				exit(EXIT_FAILURE);
 			}
 			const int tiles = ((width + tile_size - 1) / tile_size) * ((height + tile_size - 1) / tile_size);
@@ -466,7 +452,7 @@ public:
 
 		read_swap_schedule(problem.args.cuda_swap_schedule);
 
-		const size_t pixel_count = static_cast<size_t>(width) * height;
+		const size_t position_count = static_cast<size_t>(width) * height;
 
 		int device = 0;
 		cudaDeviceProp properties;
@@ -474,32 +460,17 @@ public:
 		CUDA_CHECK(cudaGetDeviceProperties(&properties, device));
 		std::cout << "Using " << properties.name << std::endl;
 
-		CUDA_CHECK(cudaMalloc(&d_pixels, pixel_count * sizeof(ushort4)));
-		CUDA_CHECK(cudaMalloc(&d_neighbor_totals, pixel_count * sizeof(Record)));
-		CUDA_CHECK(cudaMalloc(&d_totals_scratch, pixel_count * sizeof(uint2)));
+		CUDA_CHECK(cudaMalloc(&d_pixels, position_count * sizeof(ushort4)));
+		CUDA_CHECK(cudaMalloc(&d_neighbor_totals, position_count * sizeof(Record)));
+		CUDA_CHECK(cudaMalloc(&d_totals_scratch, position_count * sizeof(uint2)));
 		if (box_pass_count > 1)
 		{
-			CUDA_CHECK(cudaMalloc(&d_averages, pixel_count * sizeof(ushort4)));
+			CUDA_CHECK(cudaMalloc(&d_averages, position_count * sizeof(ushort4)));
 		}
 		CUDA_CHECK(cudaMalloc(&d_swaps, sizeof(unsigned long long)));
 		CUDA_CHECK(cudaMemset(d_swaps, 0, sizeof(unsigned long long)));
 		CUDA_CHECK(cudaMalloc(&d_score, sizeof(unsigned long long)));
-		CUDA_CHECK(cudaMemcpy(d_pixels, host_pixels.data(), pixel_count * sizeof(ushort4), cudaMemcpyHostToDevice));
-
-		if (problem.transparent)
-		{
-			std::cout << "Calculating normal_to_opaque_index_lut" << std::endl;
-			std::vector<int> lut;
-			for (size_t i = 0; i < pixel_count; i++)
-			{
-				if (host_pixels[i * 4 + 3] != 0)
-				{
-					lut.push_back(static_cast<int>(i));
-				}
-			}
-			CUDA_CHECK(cudaMalloc(&d_normal_to_opaque_index_lut, lut.size() * sizeof(int)));
-			CUDA_CHECK(cudaMemcpy(d_normal_to_opaque_index_lut, lut.data(), lut.size() * sizeof(int), cudaMemcpyHostToDevice));
-		}
+		CUDA_CHECK(cudaMemcpy(d_pixels, host_pixels.data(), position_count * sizeof(ushort4), cudaMemcpyHostToDevice));
 
 		std::cout << "Calculating neighbor_totals" << std::endl;
 		calculate_neighbor_totals();
@@ -516,7 +487,6 @@ public:
 		cudaFree(d_averages);
 		cudaFree(d_swaps);
 		cudaFree(d_score);
-		cudaFree(d_normal_to_opaque_index_lut);
 	}
 
 	// The temperature halves every cuda_anneal_half_life attempts, and 0 means greedy
@@ -543,7 +513,7 @@ public:
 		for (int pass = 0; pass < passes; pass++)
 		{
 			Permutation perm;
-			perm.n = tile_size > 0 ? tile_size * tile_size : block_pairing ? (opaque_pixel_count + block_pairing - 1) / block_pairing : opaque_pixel_count;
+			perm.n = tile_size > 0 ? tile_size * tile_size : block_pairing ? (pixel_count + block_pairing - 1) / block_pairing : pixel_count;
 			int bits = 1;
 			while ((1ull << bits) < perm.n)
 			{
@@ -555,7 +525,7 @@ public:
 				key = rng();
 			}
 
-			swap_kernel<<<get_block_count(pairs), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, d_normal_to_opaque_index_lut, perm, pairs, width, height, kernel_radius, sum_shift + total_shift, tile_size, block_pairing, opaque_pixel_count, current_temperature(), lightness_weight, mirror_borders, passes > 1 ? d_neighbor_totals : nullptr, d_swaps);
+			swap_kernel<<<get_block_count(pairs), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, perm, pairs, width, height, kernel_radius, sum_shift + total_shift, tile_size, block_pairing, pixel_count, current_temperature(), lightness_weight, mirror_borders, passes > 1 ? d_neighbor_totals : nullptr, d_swaps);
 			CUDA_CHECK(cudaGetLastError());
 		}
 
@@ -619,7 +589,7 @@ private:
 			const size_t colon = point.find(':');
 			std::string from = colon == std::string::npos ? "0" : point.substr(0, colon);
 			const double swaps_per_step = number(colon == std::string::npos ? point : point.substr(colon + 1));
-			double unit = opaque_pixel_count;
+			double unit = pixel_count;
 			if (!from.empty() && from.back() == 'h')
 			{
 				from.pop_back();
@@ -662,7 +632,7 @@ private:
 		CUDA_CHECK(cudaGetLastError());
 		CUDA_CHECK(cudaMemcpy(&sum, d_score, sizeof(sum), cudaMemcpyDeviceToHost));
 		// In the judge's units, see lab_codec.h
-		return static_cast<double>(sum) / (lab_codec::STORED_PER_SCORE_UNIT * lab_codec::STORED_PER_SCORE_UNIT) / opaque_pixel_count;
+		return static_cast<double>(sum) / (lab_codec::STORED_PER_SCORE_UNIT * lab_codec::STORED_PER_SCORE_UNIT) / pixel_count;
 	}
 
 	// Measures the score once a second, and moves on to the next radius when it plateaued
@@ -789,7 +759,7 @@ private:
 	int sum_shift = 2;
 	int total_shift = 0;
 	int pair_count;
-	int opaque_pixel_count;
+	int pixel_count;
 	int tile_size;
 	struct SwapPoint
 	{
@@ -809,7 +779,6 @@ private:
 	Record *d_neighbor_totals = nullptr;
 	uint2 *d_totals_scratch = nullptr;
 	ushort4 *d_averages = nullptr;
-	int *d_normal_to_opaque_index_lut = nullptr;
 	unsigned long long *d_swaps = nullptr;
 	unsigned long long *d_score = nullptr;
 	// Attempts launched since the swap counter was last read

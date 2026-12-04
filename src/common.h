@@ -32,8 +32,6 @@ void try_save(std::chrono::steady_clock::time_point &last_saved_time, const Args
 
 void try_print(std::chrono::steady_clock::time_point &last_printed_time, int seconds_between_prints, int &saved_results, std::chrono::steady_clock::time_point &prev_now, uint64_t &loops, uint64_t &swaps, uint64_t &prev_swaps, uint64_t &attempted_swaps, uint64_t &prev_attempted_swaps, double &prev_attempted_swaps_per_second, double &prev_attempted_swaps_per_swap, const std::chrono::steady_clock::time_point &start_time);
 
-std::vector<int> get_normal_to_opaque_index_lut(const std::vector<uint16_t> &pixels, int pixels_size);
-
 std::vector<float> get_neighbor_counts(int kernel_radius, int width, int height);
 
-int get_opaque_pixel_count(const std::vector<uint16_t> &pixels, int pixels_size);
+int get_checked_pixel_count(int width, int height);

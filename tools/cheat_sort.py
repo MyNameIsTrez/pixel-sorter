@@ -80,18 +80,13 @@ def main():
                 tile = image[y : y + args.tile_size, x : x + args.tile_size]
                 result[y : y + args.tile_size, x : x + args.tile_size] = sort_pixels(tile.reshape(-1, 4), [0, 1, 2]).reshape(tile.shape)
     elif args.mode in ("snake", "hilbert"):
-        if (image[:, :, 3] == 0).any():
-            parser.error(f"the {args.mode} mode doesn't support transparent images")
         layout = get_layout_order(args.mode, width, height)
         flat = result.reshape(-1, 4)
         flat[layout] = sort_pixels(image.reshape(-1, 4), [0, 1, 2])
     else:
-        # The alpha stays with its position, like in the sorters, so only the opaque pixels move
-        opaque = image[:, :, 3] != 0
         # hex orders by the last channel first, like reading a color as 0xLLAABB read backwards; lightness by L first
         key_channels = [2, 1, 0] if args.mode == "hex" else [0, 1, 2]
-        result[opaque] = sort_pixels(image[opaque], key_channels)
-        result[:, :, 3] = image[:, :, 3]
+        result = sort_pixels(image.reshape(-1, 4), key_channels).reshape(image.shape)
 
     np.save(args.output_npy, result)
 
