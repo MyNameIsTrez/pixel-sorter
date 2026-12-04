@@ -2452,3 +2452,18 @@ Tracing 256 alone (`vision/trace_256.html`, `results/vision/2026-12-04_trace_256
 ### Grain as a crease measure (2026-12-04)
 
 The owner: the grain at 256 "is the edge signal for me". Tried local roughness of the raw 256 image (Oklab high pass energy, `sizes/rough.py`) against the owner's strokes, as the chance that a spot within 8 px of a stroke scores above a spot over 40 px from all strokes. On the 256 strokes: roughness 0.65 to 0.71, Oklab slope of the same 256 image 0.75, of the 4096 image 0.77. On the 4096 strokes: roughness 0.43 to 0.48 (useless), slope 0.57 and 0.66. So roughness carries some signal but less than the slope. By eye it fills whole areas of mixed, grayish color rather than marking lines, and is lowest on saturated ridges. Not tried: the two combined, or roughness corrected for how spread the colors of an area are.
+
+### Layout ranking at small sizes (2026-12-04): 256 passes
+
+`climb11`, `seed104`, `seed138`, `seed2`, first stage only (19,670 swaps per pixel, seed 1) at every size, 4-pass Gaussian like at 4096 (`sizes/{layouts,layouts2,rank}.py`, previews `sizes/rank_both.png`). Oklab slope judge on the 1024 px view, lower is better:
+
+| size | climb11 | seed104 | seed138 | seed2 |
+|---|---|---|---|---|
+| 4096 | 17.18 | 20.77 | 21.21 | 20.12 |
+| 512 raw | 20.85 | 22.64 | 22.91 | 22.01 |
+| 256 raw | 25.52 | 28.70 | 28.48 | 28.27 |
+| 256, Gaussian 4 px | 19.38 | 20.85 | 21.13 | 20.19 |
+| 128 raw | 31.59 | 34.81 | 34.83 | 34.50 |
+| 64 raw | 32.36 | 33.15 | 34.28 | 33.52 |
+
+4096's order (climb11, seed2, seed104, seed138) holds at 512 (raw and smoothed), 256 smoothed and 128 raw. 256 raw swaps seed104 and seed138, the closest pair. 64 gets it wrong. Only four layouts, three of them close, one seed each: near ties are not to be trusted at any small size. A 256 run takes about 3 s of sorting, a 4096 run over 20 minutes (both stages, plus 6 minutes placing colors in Python).

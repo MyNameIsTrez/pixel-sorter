@@ -57,6 +57,17 @@ Since 2026-12-04 the owner sees the big gains in quality in what is sorted for (
 - Never accept an unexplained number: if a curve flattens, a frame looks off or a speedup is smaller than the arithmetic predicts, look at the frames, the profile and the counters until the cause is known. Mark guesses as guesses.
 - A negative result with a known cause is worth recording as much as a win.
 
+## Screening at 256x256
+
+Since 2026-12-04 screen layouts and look for creases on 256x256 images, not 4096x4096 (the owner's idea; measurements in RESEARCH.md, "How small an image still shows the creases").
+
+- Use 65,536 evenly spread colors, 4096's swaps per pixel, and the neighborhood scaled with the width (Gaussian like: 3 box passes of radius 4 stands for 4 passes of radius 64). Until the Gaussian is a sorter option, that is the PASSES experiment binary of commit f3484be (`~/agent-workspaces/pixel-sorter-bench/ripple/pixel-sorter-passes`).
+- The owner traces the raw 256 image, and finds that easier than 4096: where colors change fast it turns grainy, and "that noise _is_ the edge signal for me".
+- For the slope judge, smooth the 1024 px view with a Gaussian of sigma 4 first.
+- Talk about the same image the owner is looking at. A smoothed copy is only an input to measurements, never the picture to argue from.
+- If the owner sees something there that you do not, look at 512, then 1024.
+- 4096 decides about the final background, and near ties between layouts (about 2% in the slope judge) need it too.
+
 ## Keeping experiments
 
 - No long-lived experiment branches or PRs, and no extra programs in CI for experiments. Master holds only code in use.
