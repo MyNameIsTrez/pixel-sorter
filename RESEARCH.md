@@ -1857,3 +1857,41 @@ The owner finds the a then b start with the box sorter the best looking so far (
 1024x1024, radius 32, a then b start, 19,700 attempts per pixel, seed 1. Imitates a lightness weight below 1 without code: the sorter gets a copy with L compressed toward its mean by s, then the real colors are put in the same places. Box32 / box128 of the real colors: s=1 3.04 / 43; s=0.5 4.55 / 69; s=0.25 11.6 / 120; s=0.1 49.9 / 169.
 
 By eye it does not dither: the less lightness counts, the more dark and light separate into alternating stripes, so the black spreads as many dark bands instead of a few pools (preview `proto/dark_dither_preview.png`). Guess at why: colors are then arranged almost by a and b alone, and the free lightness still has to be locally smooth, which stripes satisfy. A different start alone should not keep the black scattered either, since a dark pixel among light ones raises the box error and the sorter gathers them (not tested).
+
+## Do small runs rank layouts like 4096 does, and can the dark colors be placed? (2026-12-04)
+
+Box sorter, 19,700 attempts per pixel (as 330e9 at 4096), 2 seeds, 512x512 radius 16 and 1024x1024 radius 32, judged at the sorter's radius ("box") and 4x it ("wide"). "dark W N%" puts the darkest N% in order of lightness along the left edge, a corner, the frame or the center, and the rest by a then b. Script: a one off in the session scratchpad.
+
+```
+512 shuffled                     box 3.923 [3.997, 3.85] wide 141.1
+512 a then b                     box 3.167 [3.159, 3.174] wide 45.41
+512 color wheel                  box 3.267 [3.264, 3.27] wide 41.92
+512 multires                     box 3.782 [3.884, 3.68] wide 22.83
+512 multires gradsmall           box 3.241 [3.222, 3.261] wide 34.1
+512 dark edge 5%                 box 3.815 [3.808, 3.821] wide 98.57
+512 dark edge 15%                box 3.815 [3.774, 3.855] wide 70.01
+512 dark corner 5%               box 3.278 [3.284, 3.272] wide 56.72
+512 dark corner 15%              box 3.436 [3.493, 3.378] wide 53.29
+512 dark frame 5%                box 3.127 [3.176, 3.077] wide 47.1
+512 dark frame 15%               box 3.98 [3.969, 3.991] wide 100.8
+512 dark center 5%               box 3.343 [3.317, 3.369] wide 53.69
+512 dark center 15%              box 3.551 [3.558, 3.544] wide 56.88
+512 dark left light right 10%    box 3.976 [3.988, 3.963] wide 116.2
+1024 shuffled                     box 3.67 [3.706, 3.634] wide 133.6
+1024 a then b                     box 3.05 [3.039, 3.06] wide 43.58
+1024 color wheel                  box 3.192 [3.167, 3.217] wide 41.29
+1024 multires                     box 3.718 [3.881, 3.554] wide 21.58
+1024 multires gradsmall           box 3.153 [3.147, 3.159] wide 34.21
+1024 dark edge 5%                 box 3.691 [3.719, 3.663] wide 94.32
+1024 dark edge 15%                box 3.794 [3.76, 3.828] wide 68.15
+1024 dark corner 5%               box 3.168 [3.173, 3.163] wide 54.56
+1024 dark corner 15%              box 3.343 [3.339, 3.347] wide 51.87
+1024 dark frame 5%                box 3.086 [3.087, 3.085] wide 45.1
+1024 dark frame 15%               box 3.946 [3.945, 3.946] wide 100.1
+1024 dark center 5%               box 3.269 [3.287, 3.251] wide 51.9
+1024 dark center 15%              box 3.467 [3.461, 3.473] wide 57.98
+1024 dark left light right 10%    box 3.877 [3.864, 3.89] wide 116.1
+```
+
+- **Small runs are a good proxy.** At 4096 the box order was a then b 3.00, color wheel 3.09 and gradsmall 3.09, multires 3.56, shuffled 3.87; wide: multires 23, gradsmall 34, wheel 41, a then b 42, shuffled 157. Both small sizes give the same order, except that multires and shuffled (3.56 against 3.87, with a large seed spread) can swap. 512x512 takes a few seconds, so screen there.
+- **Placing the dark colors did not help.** No dark start beats plain a then b. By eye (`proto/dark_starts_1024.png`) the placed black stays where it was put, as a region mixed with dark blue and red, and further black pools still form elsewhere. So my guess that scattered dark colors cause the pools was wrong or at least incomplete. New guess, untested: black is where many hues meet smoothly, so the sorter makes such meeting points whatever the start.
