@@ -2155,3 +2155,9 @@ Single measures: ridge or crease at sigma 4 0.77, box error radius 8 0.60. So no
 Lightness alone (owner's suggestion for the dark spots): the CIE L image of test 15 shows C's three spots plainly (`pixel-sorter-bench/blind15/lightness.png`). A dark spot measure (positive part of surround minus center, Gaussians of sigma 8 and 24 at 512 px, p4 norm) gives A 1.50, B 1.39, C 3.51, D 1.69 (lower is better). Over all 33 ranked pairs it gets 0.74 right.
 
 Crease map on the dark red ridge image (`proto/crease_red_ridge.png`, from `box_best_330e9.png`): it draws the line from the center to the top right corner, but no darker than many lines the owner did not mention. Mean 5.5, above all of test 15 (3.2 to 5.0).
+
+### Scoring lines by length (2026-12-04)
+
+Two tracers at 512 px (`pixel-sorter-bench/lines.py`, `lines2.py`, `ev2.py`). Valleys of lightness (Steger style) do not find the dark red ridge at all: it is lighter than the purple on one side. Tracing maxima of the second derivative of all of Lab, with hysteresis, then scoring each line as length x strength x straightness x darkness, traces long lines well (A's rounded edge is among the top lines at scales 4 and 8 px), but the dark red ridge was still not among the top three lines of its image at scales 4 or 8. Sum over all lines, pairs right: scale 3 0.61, 4 0.74, 6 0.77, 8 0.63; the single worst line 0.51 to 0.55. These scales and thresholds were picked while looking at the answers, so even 0.77 is optimistic, and it is below the plain wide box error (0.80 held out).
+
+Guess, not tested: the ridge is not a crease. It reads as a band of one dark hue between two different regions, so a detector for narrow bands whose color differs from both sides (in a and b as well as L), at a width matched to the band, may find it. No measure here is good enough to choose map seeds with.
