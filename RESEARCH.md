@@ -1963,3 +1963,15 @@ Not yet looked at: error diffusion, the full Ulichney and Georgiev and Fajardo t
 512x512, radius 16, 19,700 attempts per pixel, seed 1. A 32x32 batch SOM learns the colors (60 rounds, neighborhood sigma 12 to 1 from random nodes, or 6 to 1 from an a/b gradient), is enlarged, and the real colors are placed on it by recursive halving. Six SOM seeds each. Box16 / box64: random 3.61 to 3.76 / 21 to 26; a/b init 3.77 to 3.81 / about 23; for comparison a then b 3.17 / 45, color wheel 3.27 / 42. So worse small blemishes, about half the large scale error.
 
 By eye (`proto/som_starts_512.png`): the black gathers in one place at an edge or corner instead of three patches (random 5 and the a/b inits most clearly). Many small greyish blobs remain, and the a/b init maps barely differ between seeds.
+
+### Self-organizing map start at full size (2026-12-04)
+
+4096x4096, all colors, radius 128, 330e9 attempts, sorter seed 1, SOM seed 5 (32x32, random nodes): box128 3.50, box512 22.7, blur 0.155, looks_score 4.17. Against a then b (3.00, 42.2, 0.116, 7.79) and sort small then enlarge (3.56, 23.2, 0.149, 4.15). Image `proto/box_som_330e9.png`.
+
+By eye (Claude): the best yet for the owner's goal. Black appears exactly once, at the top edge, with no black patches anywhere. Flaws: grid like textures in a few places (upper left blue, middle cyan, top right), a white ridge along the bottom, red in two places, soft greyish blobs. Guess: the grids are left from the blocky recursive halving placement.
+
+### Do the tips of the color cloud go to edges by themselves? (2026-12-04, the owner's question)
+
+40 random SOM seeds, no sorting; share of seeds where the node nearest a color is within 1 node of an edge (a random node would be 23% at 32x32). Black 100, green 100, yellow 98, blue 92, magenta 60, white 42, red 38, cyan 22, mid gray 0. At 48x48 (random node: 16%) much the same: black 100, green 100, yellow 92, blue 85, magenta 62, white 30, red 35, cyan 12, gray 2.
+
+So black's place on the edge is not hardcoded and not chance. Most corners of the sRGB cube prefer the edge, the middle gray never does. Why white, red and cyan do less so is open; guess: how sharp each corner is in Oklab.
