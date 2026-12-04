@@ -2227,3 +2227,19 @@ By eye (Claude, each stroke of the second painting against the clean image, in q
 - Faint but there: the short strokes and loops, mostly soft greyish blobs and weak rays. A few short strokes at the top right I can barely or not make out.
 - The straight vertical strokes at the left and right edges are thin streaks, a different flaw from the rest. Guess: the image was sorted without `--cuda-mirror-borders`, and such streaks went away on the wallpaper with it.
 - Unpainted though visible to me: the bright green line to the top right of the center and the red line near the right edge.
+
+### Edge colors held to the border, and blind test 17 (2026-12-04)
+
+The owner agreed to steering edge colors to the image border. Self-organizing map (96x96, width 12, 200 rounds) in which colors with two sRGB channels within 16 of 0 or 255 may only pick nodes in a border ring of 0 (no rule), 2 or 6 nodes (`pixel-sorter-bench/border/border.py`, `full.py`).
+
+512x512, 6 seeds: edge colored pixels more than 48 px from the border 36% / 11% / 10%, box16 2.80 / 2.77 / 2.76, box64 23.7 / 27.0 / 28.4. At most two of the three cube edges at a corner can follow one border line, so not all can be kept there.
+
+4096x4096, radius 128, 330e9:
+
+| Run | box32 | box128 | box512 | edge colors inside | crease mean at 512 |
+|---|---|---|---|---|---|
+| no rule, seed 2 | 1.85 | 2.47 | 21.4 | 0.23 | 1.71e-4 |
+| ring 2, seed 2 | 1.81 | 2.62 | 23.1 | 0.07 | 2.07e-4 |
+| ring 6, seed 3 | 1.75 | 2.61 | 27.5 | 0.06 | 2.11e-4 |
+
+Blind test 17 (`blind17/grid.png`): A = climbed seed 11 (330e9, the owner has seen and painted this layout, so not blind for them), B = ring 2, C = no rule seed 2, D = ring 6. Predictions before the owner answered, best first: box128 A C D B; crease mean A C B D; Claude by eye A C B D.
