@@ -10,6 +10,8 @@ The project started because the Cortex Command community disliked how poorly `in
 
 Find the fastest way to reach the lowest judge score. Huge images matter, and so do small ones: the user wants highly sorted camera frames at 60 FPS. Anything goes for a strategy, as long as `build/judge --reference input.npy output.npy` passes: it fails unless the output has the input's shape, alpha positions and pixels. The cheat sorters and `--cheat-tile-size` are baselines that support the hypothesis that global stochastic sorting wins, not real strategies.
 
+Since 2026-12-04 the owner sees the big gains in quality in what is sorted for (color model, judge, kernel) and, as before, in the starting layout, no longer mainly in speed, since runs already converge quickly. Speed still helps turnaround: work on it when it holds those back.
+
 ## Workflow
 
 - Make research and design choices yourself, say what was chosen and why, and carry on. The owner: "This is your project, always do whatever you think is best". Destructive or outward facing actions are not covered.
