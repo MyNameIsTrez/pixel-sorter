@@ -2151,3 +2151,7 @@ Design: 33 strictly ranked pairs from blind tests 2, 3, 5, 6, 7, 8, 10, 11, 12, 
 | best weighted pair | 0.88 | 0.56 |
 
 Single measures: ridge or crease at sigma 4 0.77, box error radius 8 0.60. So no edge measure beat a plain wide box error, and pairs overfit badly. The box radius 32 at 512 px is radius 256 at full size. It gets all of tests 2, 11, 12, 15 right and none of test 14. Not tried: length and curvature of connected contours, which is what the saliency literature points to.
+
+Lightness alone (owner's suggestion for the dark spots): the CIE L image of test 15 shows C's three spots plainly (`pixel-sorter-bench/blind15/lightness.png`). A dark spot measure (positive part of surround minus center, Gaussians of sigma 8 and 24 at 512 px, p4 norm) gives A 1.50, B 1.39, C 3.51, D 1.69 (lower is better). Over all 33 ranked pairs it gets 0.74 right.
+
+Crease map on the dark red ridge image (`proto/crease_red_ridge.png`, from `box_best_330e9.png`): it draws the line from the center to the top right corner, but no darker than many lines the owner did not mention. Mean 5.5, above all of test 15 (3.2 to 5.0).
