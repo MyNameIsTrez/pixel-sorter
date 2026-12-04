@@ -2745,3 +2745,5 @@ The owner meant sorting at the smaller size, to save GPU time. The current backg
 | 320x200 and below | 4 s or less | 5 s or less | mostly lost in grain |
 
 Times were taken while climb 4 was using the GPU, so they are only rough. A result sorted small shows edges worse than the same size shrunk from a full result. So climb screens (640x400) are not enough to judge hard edges by eye: confirm a candidate at 960 or 1280.
+
+Climb 4 (one hour from climb11's map, score 0.25 slope + 0.4 grain + 60 ridge, 640x400; `climb4/` in the bench directory): 595 children, 30 kept, score 67.20 to 60.06, ridge 0.987 to 0.872, slope 21.18 to 20.23. Sorted at 1280x800 with the grain pass, the judge's pixel check and `tools/verify.py` pass. By Claude's eye the magenta streak edge, spike flanks and orange band are softer, but there is a new long dark purple crease at the bottom right, worse than any of them. Not taken to full size. The RMS ridge averages over the whole image, so it accepts one strong new line in exchange for many weaker gains: a next score should weigh the worst places (a high percentile, or the longest strong line).
