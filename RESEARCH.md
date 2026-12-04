@@ -1836,3 +1836,16 @@ The best box128 of any saved 2 minute run was 3.86. By eye (Claude, not blind) t
 | hilbert | 5.38 | 3.12 | 77 |
 
 At 4096x4096, radius 128, 330e9 attempts (264 s), the a then b start with the box sorter scored box128 **3.00**, box512 42, against 3.56 / 23 for sort small then enlarge and 3.87 / 157 from shuffled: the lowest box128 so far. At 5,400 per pixel it had been worse than sort small then enlarge (4.28 against 3.86, 2026-12-03), so the order depends on the length. By eye (Claude): hardly any small tendrils or repeats, but long ridges remain (dark and pale diagonals) and black pools are strong.
+
+### Full size scores (4096x4096, 330e9 attempts, seed 1)
+
+| image | box128 | box512 | blur | looks_score |
+| --- | --- | --- | --- | --- |
+| a then b start | 3.00 | 42.2 | 0.116 | 7.79 |
+| sort small from a then b, enlarge (multires with `--small-temperature 0`) | 3.09 | 33.9 | 0.130 | 6.58 |
+| color wheel start | 3.09 | 40.6 | 0.113 | 5.22 |
+| sort small then enlarge (shuffled) | 3.56 | 23.2 | 0.149 | 4.15 |
+| shuffled start | 3.87 | 157 | 0.119 | 12.7 |
+| foggy (a then b, blur sorter) | 5.05 | 51.3 | 0.108 | 8.73 |
+
+The owner finds the a then b start with the box sorter the best looking so far (before seeing the color wheel and the gradient small stage).
