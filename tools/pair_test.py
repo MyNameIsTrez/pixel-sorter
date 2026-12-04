@@ -98,7 +98,9 @@ $('save').onclick = save;
 stage();
 onresize = size;
 size();
-Promise.all(images.map(i => i.decode())).then(() => show(0));
+// load events rather than decode(), which left a page of two large images black
+const loaded = i => new Promise((ok, no) => i.complete ? ok() : (i.onload = ok, i.onerror = no));
+Promise.all(images.map(loaded)).then(() => show(0), () => { $('now').textContent = 'The images did not load'; });
 </script>
 """
 
