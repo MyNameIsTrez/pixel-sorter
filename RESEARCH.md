@@ -2261,3 +2261,14 @@ A is the ICtCp run, B the Oklab run. Crease mean (A, B): in Oklab 3.05e-4, 2.73e
 - Standards describe average observers: CIE 170-1 cone fundamentals take age and field size (Python: PySilSub). Color difference formulas are scored with the STRESS index. Asano et al.'s individual observer model (PLOS ONE 2016, 10.1371/journal.pone.0145671) adds eight physiological parameters for color matching, not discrimination thresholds. No standard for fitting a personal difference metric was found.
 - WPPM (Hong et al., eLife 108943; code github.com/BrainardLab/wppmpy_public and github.com/fh862/ellipsoids_public): smooth field of discrimination thresholds fitted per person with adaptive AEPsych trials (AEPsych is CC-BY-NC 4.0). Read in the paper (reviewed preprint v2, 10.7554/eLife.108943.2, downloaded by the owner): 3AFC oddity task on rendered blobby objects, 2D isoluminant plane through gray, eight people with normal color vision (Ishihara), calibrated display with 12 bit effective precision. Each fit uses about 6,000 adaptive trials; with 6,000 more for validation most did 12 sessions of 1.5 h. Individual differences were smallest near gray and grew away from it, so saturated colors (ours) vary most between people. Data osf.io/k27js, code github.com/fh862/ellipsoids_eLife2025.
 - ColorVideoVDP (github.com/gfxdisp/ColorVideoVDP, pip `cvvdp`): predicts visible differences between images using spatial, chromatic contrast sensitivity and masking. Untried here; a candidate measure for painted lines.
+
+## The Sander color model
+
+A color difference model fitted to what the owner sees, on their laptop screen at their brightness. The name is theirs. Data in `results/vision/`, test page from `tools/vision_test.py`.
+
+### First short test (2026-12-04)
+
+Thresholds are 3 to 6 (Oklab x1000), except green saturation 8.3 and grey blue-yellow 7.7. Each estimate is uncertain by about a factor of 1.45, and one of 11 standing out can be chance.
+
+- Unpainted line 1 is mostly a saturation change in green (profile across it, 16 px half width at 1024: saturation 7 and lightness 3 in the unseen part, 10 and 4 in the part they see; about double at 32 px). That is near the green saturation threshold, which fits them not seeing it (suggestive only: line widths and viewing differ from the test). Line 2 (lightness 4 to 11, saturation 9 to 18, hue 7 to 16) is above its thresholds and is not explained.
+- Color blindness: Machado simulation of a full deuteranomaly keeps only 0.09 of the grey red-green difference and 0.16 of the orange hue one; the measured thresholds there are ordinary (5.9, 5.5). No sign of a strong red-green deficiency; a mild one is not ruled out (no normal-vision reference). Simulation keeps about 0.57 of both green and red saturation, yet red saturation is normal (3.4), so a deficiency does not explain the green value.

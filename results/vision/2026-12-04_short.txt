@@ -1,0 +1,15 @@
+# Sander's first line test (short version, 110 trials), 2026-12-04, laptop screen, backlight 30.
+# Trials 1 to 26: lots of careful looking and head movement (about 11 s each). The rest: much quicker, head still.
+# No per-trial log yet. Test code: tools/vision_test.py.
+condition | direction | threshold (Oklab x1000) | trials
+line 1 green | saturation | 8.3 | 10
+line 1 green | hue | 3.6 | 10
+line 1 green | lightness | 4.0 | 10
+line 2 red | saturation | 3.4 | 10
+line 2 red | hue | 4.0 | 10
+line 2 red | lightness | 3.6 | 10
+orange | saturation | 3.0 | 10
+orange | hue | 5.5 | 10
+orange | lightness | 2.8 | 10
+grey | red-green | 5.9 | 10
+grey | blue-yellow | 7.7 | 10
