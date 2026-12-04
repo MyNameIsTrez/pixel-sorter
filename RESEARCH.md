@@ -2220,3 +2220,10 @@ The owner painted the sunburst image (`box_climb11_1320e9`), which has no flaw a
 - Cube edges do not explain them: 18% of painted line pixels are near an edge color against 12% elsewhere (first painting 51% and 10%). The cube edge running diagonally through the middle of this image was not painted at all.
 - So the cube edge finding holds for the loud lines of one image, not as a general account of what the owner notices.
 - The owner: the large starburst rays from the center outwards were by far the most obvious.
+
+By eye (Claude, each stroke of the second painting against the clean image, in quarters):
+
+- Clear: the dark green band and the teal ridge to the top right corner, the orange ridges running from the center down and right, the white to yellow ridge to the left, the purple grey petals at top left and bottom right, the grey blue patch at the right edge.
+- Faint but there: the short strokes and loops, mostly soft greyish blobs and weak rays. A few short strokes at the top right I can barely or not make out.
+- The straight vertical strokes at the left and right edges are thin streaks, a different flaw from the rest. Guess: the image was sorted without `--cuda-mirror-borders`, and such streaks went away on the wallpaper with it.
+- Unpainted though visible to me: the bright green line to the top right of the center and the red line near the right edge.
