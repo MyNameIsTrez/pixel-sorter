@@ -2123,7 +2123,7 @@ Test 15 letters: A = SOM 64x64, B = climbed seed 11, C = gradient start, D = cli
 - A: distracting curved shapes, above all a sharp rounded edge a little left of the middle (magenta against pink).
 - C: three dark spots, "extremely distracting and ugly", especially with the whitish color between them.
 
-So B, then D, then A and C (their order between those two was not stated). box128 order: B 2.26, D 2.28, A 2.89, C 3.00, which agrees. Claude's prediction B, D, A, C agrees. looks_score's A, B, D, C does not: it put A first. Blindness was weakened: an overnight message had named the unclimbed seed 11 image, which resembles B. The gradient start had been their favorite until now.
+So B, then D, then A and C (their order between those two was not stated). box128 order: B 2.26, D 2.28, A 2.89, C 3.00, which agrees. Claude's prediction B, D, A, C agrees. looks_score's A, B, D, C does not: it put A first. An overnight message had named the unclimbed seed 11 image, which resembles B, but the owner said they had not opened it, so the test was blind. The gradient start had been their favorite until now.
 
 Test 16 (palette): all four "look pretty good", differences hard to see at that scale. A tie.
 
