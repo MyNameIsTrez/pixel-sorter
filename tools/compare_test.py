@@ -16,6 +16,7 @@ import cv2
 import numpy as np
 
 VIEW, SEED = 190, 1
+MARGIN = 80  # keeps out the borders, where clipped neighborhoods leave lines that mirrored borders have solved
 SRGB_LMS = np.array([[0.4122214708, 0.5363325363, 0.0514459929], [0.2119034982, 0.6806995451, 0.1073969566],
                      [0.0883024619, 0.2817188376, 0.6299787005]])
 LMS_OKLAB = np.array([[0.2104542553, 0.7936177850, -0.0040720468], [1.9779984951, -2.4285922050, 0.4505937099],
@@ -186,7 +187,7 @@ def main():
             raise SystemExit(f"cannot read {path}")
         images.append(cv2.resize(image, (1024, 1024), interpolation=cv2.INTER_AREA))
     maps = [{n: slope(v) for n, v in spaces(im).items()} for im in images]
-    windows = [(int(rng.integers(len(images))), *(int(v) for v in rng.integers(0, 1024 - VIEW, 2))) for _ in range(3000)]
+    windows = [(int(rng.integers(len(images))), *(int(v) for v in rng.integers(MARGIN, 1024 - VIEW - MARGIN, 2))) for _ in range(3000)]
     # a square's harshness is its strongest slope, away from the very border
     scores = [{n: float(np.percentile(m[y + 8:y + VIEW - 8, x + 8:x + VIEW - 8], 97)) for n, m in maps[i].items()}
               for i, x, y in windows]
@@ -204,7 +205,7 @@ def main():
              "Trace the edge that bothers you most, in whichever square it is (hold the left button). Releasing moves on.\n"
              "Only if you see no crease in either square, click \"Next\"."),
             ('<button id="undo">', '<button id="next">Next</button> <button id="undo">'),
-            ("'vision-compare-1'", "'vision-obnoxious-2'"), ("'vision_compare_'", "'vision_obnoxious_'")):
+            ("'vision-compare-1'", "'vision-obnoxious-3'"), ("'vision_compare_'", "'vision_obnoxious_'")):
             assert old in html, old
             html = html.replace(old, new)
         html += DRAW
