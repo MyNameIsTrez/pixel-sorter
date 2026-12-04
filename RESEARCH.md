@@ -2628,3 +2628,7 @@ Idea: the colors that do not fit stay as speckle, but evenly spaced speckle (blu
 ### Blind test 31: the current background against 256, 192 plus the grain pass (set up 2026-12-04, not yet answered)
 
 `blind31/grain_ab.html`. Predictions: Claude by eye: the new one (no ellipse edge, far less speckle).
+
+#### Frequency bands against the owner's choices (2026-12-04, their suggestion)
+
+11 choices (blind tests 24, 26, 27, 28, 29, 30 and five pairs from grid 31), images as shown on screen at 67 pixels per degree, FFT of CIELAB with mirrored borders (`~/agent-workspaces/pixel-sorter-bench/dither/bands.py`). How often the chosen image has less energy in a band, L and a, b alike: 0 to 0.5 cycles per degree 6 and 5, 0.5 to 1: 8, 1 to 2: **9**, 2 to 4: 6 and 5, above 4: 3 or 4. The two choices the 1 to 2 band misses are both against the grainiest image. Mid band (0.5 to 2) plus 0.32 times the fine band (4 to 34) gets 10 of 11, but only at that one weight, so treat it as fitted noise; 9 of 11 is reached over wide ranges. Exploratory: 14 bands tried on 11 pairs that are not independent. The grain pass lowers the 1 to 2 band (0.371 to 0.338 on the current background) and hardly changes total fine energy (it moves it to the finest scales), so a grain measure has to weight frequencies as the eye does.
