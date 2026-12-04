@@ -2126,3 +2126,7 @@ Test 15 letters: A = SOM 64x64, B = climbed seed 11, C = gradient start, D = cli
 So B, then D, then A and C (their order between those two was not stated). box128 order: B 2.26, D 2.28, A 2.89, C 3.00, which agrees. Claude's prediction B, D, A, C agrees. looks_score's A, B, D, C does not: it put A first. Blindness was weakened: an overnight message had named the unclimbed seed 11 image, which resembles B. The gradient start had been their favorite until now.
 
 Test 16 (palette): all four "look pretty good", differences hard to see at that scale. A tie.
+
+### Lid closed against open (2026-12-04, AC, power saver)
+
+Same sort three times (4096x4096, radius 128, 60e9 attempts). Closed (02:57): 47.9, 47.9, 47.9 s at 66 C, 1562 to 1587 MHz, 42 W. Open (10:18): 47.4, 48.0, 47.9 s at 63 to 67 C, 1568 to 2032 MHz, about 42 W (49 W in the first run). No noticeable difference: the GPU sits at its power cap either way. The one faster run had a higher clock and power for unknown reasons, and the open runs shared the machine with some short CPU processes (load about 1).
