@@ -2255,3 +2255,9 @@ Used for the paintings and judgements of 2026-12-04. ASUS TUF A14 FA401WV, panel
 box_best_330e9 continued for 660e9 attempts at radius 128, seed 2, once in raw ICtCp coordinates and once in Oklab (control). Script `~/agent-workspaces/pixel-sorter-bench/ictcp/run.py`. Oklab box32 / box128 / box512: start 2.46 / 3.56 / 23.17, Oklab 1.81 / 3.08 / 22.97, ICtCp 2.76 / 4.25 / 24.37.
 
 A is the ICtCp run, B the Oklab run. Crease mean (A, B): in Oklab 3.05e-4, 2.73e-4; in ICtCp 2.37e-4, 2.79e-4, so each run has fewer creases in its own space. Claude by eye: B better (A has more dark outlined ovals and thin creases). Box128 and Oklab crease: B. ICtCp crease: A.
+
+### Tools for building color models (searched 2026-12-04, from search results unless noted)
+
+- Standards describe average observers: CIE 170-1 cone fundamentals take age and field size (Python: PySilSub). Color difference formulas are scored with the STRESS index. Asano et al.'s individual observer model (PLOS ONE 2016, 10.1371/journal.pone.0145671) adds eight physiological parameters for color matching, not discrimination thresholds. No standard for fitting a personal difference metric was found.
+- WPPM (Hong et al., eLife 108943; code github.com/BrainardLab/wppmpy_public and github.com/fh862/ellipsoids_public): smooth field of discrimination thresholds fitted per person with adaptive AEPsych trials (AEPsych is CC-BY-NC 4.0). The published results are a 2D isoluminant plane, eight people (read from the wppmpy README, not the paper).
+- ColorVideoVDP (github.com/gfxdisp/ColorVideoVDP, pip `cvvdp`): predicts visible differences between images using spatial, chromatic contrast sensitivity and masking. Untried here; a candidate measure for painted lines.
