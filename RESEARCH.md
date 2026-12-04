@@ -2292,3 +2292,7 @@ The owner (2026-12-04): all their clicks on lines registered; the wrong clicks w
 18: "A has way stronger creases than B, so B looks better and more sorted." B is the Oklab run, as box128, Oklab crease and Claude's eye predicted; the ICtCp crease measure (A) was wrong. Sorting in ICtCp made it worse.
 
 17: "B, C and D have extremely distracting creases and lines, which A has the least of, so A looks best and most sorted." A (climbed seed 11 map, no border rule) matches box128, crease mean and Claude's eye, all of which put it first. B, C and D were not ranked among themselves, so the border rule (B, D) against no rule (C) is undecided. A was a layout they had seen and painted before.
+
+### Lines in their real surroundings (2026-12-04)
+
+`python tools/vision_test.py page.html --context box_climb11_1320e9.png`: six tiles per round (190 px of the 1024 px image at 2x, randomly mirrored and turned), 2 to 5 with the ridge, the rest with the whole ridge interpolated away across 32 px each side. Strength 1 is the image as it is. A first design removed only the segment, which left an obvious gap in a continuing ridge (seen in a preview). Hit: within 30 px of the traced ridge, 16% of a tile.
