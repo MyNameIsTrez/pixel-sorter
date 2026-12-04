@@ -5,7 +5,7 @@
 #include <iostream>
 
 Args::Args(int argc, char *argv[])
-	: seconds_between_prints(1), seconds_between_saves(10), kernel_radius(128), no_overwriting_output(false), saved_image_leading_zero_count(4), has_seed(false), seed(0), cheat_tile_size(0), cuda_blur(false), cuda_blur_fraction(0.15), cuda_blur_fraction_end(0.3), cuda_swap_schedule(), cuda_block_pairing(0), cuda_lightness_weight(1), cuda_mirror_borders(false), cuda_radius_schedule(), plateau_percent(1), plateau_seconds(10), cuda_anneal_temperature(0), cuda_anneal_half_life(0), max_attempted_swaps(0), input_npy_path(), output_npy_path()
+	: seconds_between_prints(1), seconds_between_saves(10), kernel_radius(128), no_overwriting_output(false), saved_image_leading_zero_count(4), has_seed(false), seed(0), cheat_tile_size(0), cuda_blur(false), cuda_blur_fraction(0.15), cuda_blur_fraction_end(0.3), cuda_swap_schedule(), cuda_block_pairing(0), cuda_lightness_weight(1), cuda_mirror_borders(false), cuda_passes(1), cuda_radius_schedule(), plateau_percent(1), plateau_seconds(10), cuda_anneal_temperature(0), cuda_anneal_half_life(0), max_attempted_swaps(0), input_npy_path(), output_npy_path()
 {
 	int c;
 
@@ -30,6 +30,7 @@ Args::Args(int argc, char *argv[])
 			{"cuda-block-pairing", required_argument, 0, 'b'},
 			{"cuda-lightness-weight", required_argument, 0, 'L'},
 			{"cuda-mirror-borders", no_argument, 0, 'M'},
+			{"cuda-passes", required_argument, 0, 'A'},
 			{"cuda-anneal-temperature", required_argument, 0, 'T'},
 			{"cuda-anneal-half-life", required_argument, 0, 'H'},
 			{"cuda-radius-schedule", required_argument, 0, 'R'},
@@ -106,6 +107,10 @@ Args::Args(int argc, char *argv[])
 
 		case 'L':
 			cuda_lightness_weight = std::stoi(optarg);
+			break;
+
+		case 'A':
+			cuda_passes = std::stoi(optarg);
 			break;
 
 		case 'M':
@@ -196,5 +201,7 @@ void Args::print_help(char *program_name)
 		   "  --cuda-lightness-weight W\n"
 		   "                        CUDA only, count a squared lightness difference W times as much as one in the color channels, which looks calmer (default: 1, see RESEARCH.md)\n"
 		   "  --cuda-mirror-borders\n"
-		   "                        CUDA only, mirror the image at its edges instead of clipping the neighborhoods there, which avoids straight lines at a kernel radius from the edges; the radius has to be smaller than both sides (default: False, see RESEARCH.md)\n";
+		   "                        CUDA only, mirror the image at its edges instead of clipping the neighborhoods there, which avoids straight lines at a kernel radius from the edges; the radius has to be smaller than both sides (default: False, see RESEARCH.md)\n"
+		   "  --cuda-passes N\n"
+		   "                        CUDA only, average over the neighborhood N times in a row, from 1 to 16: 1 weighs a square evenly, and 4 is close to a Gaussian with a standard deviation of about 1.15 times the radius (default: 1, see RESEARCH.md)\n";
 }

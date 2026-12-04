@@ -225,6 +225,17 @@ __global__ void score_kernel(const Record *records, int width, int height, int k
 	atomicAdd(sum, local);
 }
 
+// The averages as an image, for the next pass of --cuda-passes to average again
+__global__ void average_kernel(const Record *records, ushort4 *out, int width, int height, int kernel_radius, int shift, bool mirror)
+{
+	const int pixel_count = width * height;
+	for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < pixel_count; i += gridDim.x * blockDim.x)
+	{
+		const Lab average = get_neighbor_average(records[i].totals, neighbor_count(i % width, i / width, width, height, kernel_radius, mirror), shift);
+		out[i] = make_ushort4(average.l, average.a, average.b, records[i].pixel.w);
+	}
+}
+
 // One block computes the window sums of a stretch of one row, from a prefix sum of the pixels it loads coalesced
 // into shared memory. Every thread owns 8 consecutive pixels, and the shared memory is padded by one slot per 8 so
 // that those accesses don't hit the same banks.
@@ -395,6 +406,7 @@ public:
 		  block_pairing(problem.args.cuda_block_pairing),
 		  lightness_weight(problem.args.cuda_lightness_weight),
 		  mirror_borders(problem.args.cuda_mirror_borders),
+		  box_pass_count(problem.args.cuda_passes),
 		  rng(seed)
 	{
 		// The schedule's radii replace the kernel radius
@@ -446,6 +458,12 @@ public:
 			std::cout << "CHEAT MODE: only swapping pixels within " << tile_size << "x" << tile_size << " tiles" << std::endl;
 		}
 
+		if (box_pass_count < 1 || box_pass_count > 16)
+		{
+			std::cerr << "--cuda-passes has to be from 1 to 16" << std::endl;
+			exit(EXIT_FAILURE);
+		}
+
 		read_swap_schedule(problem.args.cuda_swap_schedule);
 
 		const size_t pixel_count = static_cast<size_t>(width) * height;
@@ -459,6 +477,10 @@ public:
 		CUDA_CHECK(cudaMalloc(&d_pixels, pixel_count * sizeof(ushort4)));
 		CUDA_CHECK(cudaMalloc(&d_neighbor_totals, pixel_count * sizeof(Record)));
 		CUDA_CHECK(cudaMalloc(&d_totals_scratch, pixel_count * sizeof(uint2)));
+		if (box_pass_count > 1)
+		{
+			CUDA_CHECK(cudaMalloc(&d_averages, pixel_count * sizeof(ushort4)));
+		}
 		CUDA_CHECK(cudaMalloc(&d_swaps, sizeof(unsigned long long)));
 		CUDA_CHECK(cudaMemset(d_swaps, 0, sizeof(unsigned long long)));
 		CUDA_CHECK(cudaMalloc(&d_score, sizeof(unsigned long long)));
@@ -491,6 +513,7 @@ public:
 		cudaFree(d_pixels);
 		cudaFree(d_neighbor_totals);
 		cudaFree(d_totals_scratch);
+		cudaFree(d_averages);
 		cudaFree(d_swaps);
 		cudaFree(d_score);
 		cudaFree(d_normal_to_opaque_index_lut);
@@ -726,9 +749,21 @@ private:
 
 	void calculate_neighbor_totals()
 	{
+		box_pass(d_pixels);
+		for (int pass = 1; pass < box_pass_count; pass++)
+		{
+			average_kernel<<<4096, BLOCK_SIZE>>>(d_neighbor_totals, d_averages, width, height, kernel_radius, sum_shift + total_shift, mirror_borders);
+			CUDA_CHECK(cudaGetLastError());
+			box_pass(d_averages);
+		}
+	}
+
+	// Sets the totals to the window sums of source, next to the current pixels
+	void box_pass(const ushort4 *source)
+	{
 		const int outputs_per_block = SCAN_WINDOW - 2 * kernel_radius;
 		const dim3 horizontal_blocks((width + outputs_per_block - 1) / outputs_per_block, height);
-		horizontal_pass<<<horizontal_blocks, SCAN_THREADS>>>(d_pixels, d_totals_scratch, width, kernel_radius, sum_shift, mirror_borders);
+		horizontal_pass<<<horizontal_blocks, SCAN_THREADS>>>(source, d_totals_scratch, width, kernel_radius, sum_shift, mirror_borders);
 		CUDA_CHECK(cudaGetLastError());
 
 		const int vertical_chunk = get_chunk(height, width, kernel_radius);
@@ -767,11 +802,13 @@ private:
 	int block_pairing;
 	int lightness_weight;
 	bool mirror_borders;
+	int box_pass_count;
 	std::mt19937 rng;
 
 	ushort4 *d_pixels = nullptr;
 	Record *d_neighbor_totals = nullptr;
 	uint2 *d_totals_scratch = nullptr;
+	ushort4 *d_averages = nullptr;
 	int *d_normal_to_opaque_index_lut = nullptr;
 	unsigned long long *d_swaps = nullptr;
 	unsigned long long *d_score = nullptr;
@@ -792,6 +829,11 @@ std::unique_ptr<Sorter> make_cuda_sorter(SortProblem &problem, uint32_t seed)
 		if (problem.args.cuda_mirror_borders)
 		{
 			std::cerr << "--cuda-mirror-borders doesn't work with --cuda-blur" << std::endl;
+			exit(EXIT_FAILURE);
+		}
+		if (problem.args.cuda_passes != 1)
+		{
+			std::cerr << "--cuda-passes doesn't work with --cuda-blur" << std::endl;
 			exit(EXIT_FAILURE);
 		}
 		return make_blur_sorter(problem, seed);

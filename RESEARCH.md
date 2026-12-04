@@ -2467,3 +2467,5 @@ The owner: the grain at 256 "is the edge signal for me". Tried local roughness o
 | 64 raw | 32.36 | 33.15 | 34.28 | 33.52 |
 
 4096's order (climb11, seed2, seed104, seed138) holds at 512 (raw and smoothed), 256 smoothed and 128 raw. 256 raw swaps seed104 and seed138, the closest pair. 64 gets it wrong. Only four layouts, three of them close, one seed each: near ties are not to be trusted at any small size. A 256 run takes about 3 s of sorting, a 4096 run over 20 minutes (both stages, plus 6 minutes placing colors in Python).
+
+Since then the passes are the sorter option `--cuda-passes N` (default 1, the box). Its output is byte identical to the experiment binary (256 px with 3 passes, 1024 px with 4), and the default to the sorter before it.
