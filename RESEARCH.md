@@ -2701,3 +2701,9 @@ Climb 4 adds 10 x this RMS to climb 3's score (slope + 0.4 grain), starting from
 The owner on strokes 8, 9 and 10: "not nearly as hard of lines as the others, they're just harsh gradients". The ridge measure agrees without having been told (`ridge/per_line.py`, sigma 4 percentiles): 0.78, 0.66 and 0.58, against 0.82 to 0.98 for the other eight (control 0.68). It responds to bends, and a steady gradient has none, however steep.
 
 The owner: harsh gradients are far more acceptable than hard lines. Climb 4's first weights (slope + 0.4 grain + 10 ridge) did the opposite: over climb 3 the slope fell by about 18% (2.6 points) while the ridge RMS fell by 3% (0.3 weighted points). Changed before it started to 0.25 slope + 0.4 grain + 60 ridge, so 1% less ridge counts about as much as 12% less slope.
+
+### What makes a transition a line? (click game, set up 2026-12-04)
+
+The owner: a harsh gradient and a hard line seem to be variants of one thing, perhaps differing in width. `python tools/transition_test.py page.html pairs.json` makes 64 pairs (plus 8 swapped repeats) of straight transitions on flat squares: a ramp or a streak, change 6, 12 or 24 CIELAB units, width 8, 32 or 128 px, bend softness (Gaussian sigma) 2, 8 or 24 px; both squares of a pair share one of four colors, pairs where one side wins in every way are left out. Shapes and candidate measures: `results/vision/2026-12-04_transition_pairs.json`.
+
+Claude's prediction, before any answer: the bend measure at sigma 4 or 2 (largest second derivative) agrees with more answers than the largest slope, and bend at sigma 16 with fewer than either; at equal change and width a streak is picked over a ramp.
