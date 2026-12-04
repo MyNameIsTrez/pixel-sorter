@@ -1895,3 +1895,9 @@ Box sorter, 19,700 attempts per pixel (as 330e9 at 4096), 2 seeds, 512x512 radiu
 
 - **Small runs are a good proxy.** At 4096 the box order was a then b 3.00, color wheel 3.09 and gradsmall 3.09, multires 3.56, shuffled 3.87; wide: multires 23, gradsmall 34, wheel 41, a then b 42, shuffled 157. Both small sizes give the same order, except that multires and shuffled (3.56 against 3.87, with a large seed spread) can swap. 512x512 takes a few seconds, so screen there.
 - **Placing the dark colors did not help.** No dark start beats plain a then b. By eye (`proto/dark_starts_1024.png`) the placed black stays where it was put, as a region mixed with dark blue and red, and further black pools still form elsewhere. So my guess that scattered dark colors cause the pools was wrong or at least incomplete. New guess, untested: black is where many hues meet smoothly, so the sorter makes such meeting points whatever the start.
+
+### Hiding the darkest colors among the others (2026-12-04, what the owner meant)
+
+1024x1024, radius 32, 19,700 attempts per pixel, seed 1. Evenly spread positions (R2 sequence) are made transparent, the lighter colors are sorted around them from a then b, then each hole gets the darkest color whose a and b best match its surroundings. Scattering the darkest 0 / 5 / 10 / 20%: box32 3.07 / 84 / 136 / 211, box128 43 / 117 / 164 / 232. All pass the judge's pixel check. Images `proto/scatter_dark*.png`.
+
+By eye (Claude): from 5% on the black pools are gone, leaving only muted dim seams, and the layout gets a calmer center. At full size the dark pixels are clearly visible as a regular dot screen, denser with the percentage. The box score hates it by construction (a dark dot differs hugely from its neighborhood), so this needs the eye to judge, not the score. Owner: not asked yet.
