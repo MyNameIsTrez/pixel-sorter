@@ -79,6 +79,7 @@ My understanding from their reactions, not a specification. Correct it when they
 - They suspect the biggest remaining gains are in the starting arrangement (2026-12-04).
 - The flaw they notice most in the best box result (2026-12-04) is a long thin ridge: the dark saturated red line from the center to the top right corner ("high-level tendrils"). The ideal image has neither such lines nor repeated patches of one color. Look for large scale lines before small blemishes.
 - The gradient start (a then b) sorted with the box sorter for 330e9 attempts is the best looking one yet to them (2026-12-04), and their desktop background. They agreed to the plan: cheap trials first (check that small runs rank layouts like 4096 does), many starting layouts (black and white placement, sphere maps, self-organizing maps), measures for tendrils, ridges and repeats, then blind comparisons.
+- Keep dark colors gathered: every way of spreading or dithering black (over all colors, as blue noise, or only among dark colors) looked far worse to them than solid black patches (2026-12-04).
 - Do not start steering composition (where areas end up) unless the owner asks: there are countless ways to compose the pixels, "which is why I'm hesitant to open that wormhole". The shuffle decides the layout.
 
 ## Judging a result by eye

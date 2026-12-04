@@ -1921,7 +1921,7 @@ Rearranging only dark pixels of the normal 1024x1024 sort (radius 32, seed 1), m
 - Uniform mixing inside a region (darkest 5% by blue noise within the darkest 15%: 11.2 / 51; within 30%: 25.8 / 66; 15% within 30%: 26.2 / 67): sharp outlines around the region, clearly bad (`proto/dark_within_dark.png`).
 - Mixing that fades out (each pixel's lightness rank gets blue-ish noise of amplitude strength x max(0, R - rank)): R 15% strength 1: 7.1 / 47; 30% strength 1: 15.4 / 54; 30% strength 2: 29.2 / 67. No outlines; the pools turn into dim grainy areas (`proto/dark_fade.png`).
 
-Claude's order before the owner answered: 15% strength 1, normal, 30% strength 1, 30% strength 2 (the first two close).
+Claude's order before the owner answered: 15% strength 1, normal, 30% strength 1, 30% strength 2 (the first two close). Owner: none beats the normal sort, all still look quite awful; better not to distribute the black at all. Claude's first pick was wrong.
 
 ## Blue noise
 
@@ -1949,7 +1949,7 @@ Collected 2026-12-04. Unless marked "read", this comes from search results and s
 
 ### Where it may apply here (ideas, untested unless said)
 
-1. **Hiding dark colors.** Tested: spread over the whole image looks far worse than the normal sort (owner), also with void-and-cluster. Among dark colors only, with the mixing fading out, is waiting for the owner.
+1. **Hiding dark colors.** Tested: spread over the whole image looks far worse than the normal sort (owner), also with void-and-cluster. Among dark colors only, also with fading, also looks worse to the owner. Closed.
 2. **The blur sorter.** It already swaps under a filtered energy, as direct binary search does. Possible changes: blur in linear light, a narrower kernel for lightness than for color, and an eye kernel chosen from the halftoning literature.
 3. **Judging grain.** The radially averaged power spectrum of a smooth area minus its gradient could measure how visible the grain is, which the box score cannot.
 4. **Swap speed.** Incremental updates around accepted swaps (Chizhov) cost by accepted swaps instead of image size, which could win late in a run.
