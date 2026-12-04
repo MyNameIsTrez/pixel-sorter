@@ -2113,3 +2113,16 @@ Annealing from the climbed map (512x512, 3 seeds): T 1e5 and 3e5 change nothing 
 Longer sorting (climbed map 11 at 4096, another 990e9 attempts on its 330e9 result, sorter seed 2): box32 1.64 to 1.25, box128 2.26 to **1.92**, box512 unchanged at 23.5. 330e9 attempts are far from converged, and extra time refines without changing the layout. Image `proto/box_climb11_1320e9.png`.
 
 A second round of 120 children from the climbed seed 11 map (box16 2.345, box64 24.43) kept none. Guess: it sits just under the box64 limit of 24.5, which then rejects most improvements; the log does not record rejected children, so this is not checked.
+
+### Blind test 15 and 16: the owner's answers (2026-12-04)
+
+Test 15 letters: A = SOM 64x64, B = climbed seed 11, C = gradient start, D = climbed seed 2.
+
+- B: favorite, "my favorite you have ever produced yet". A very subtle, symmetric large X (more than 4 blobby lines from the center) that hardly distracts.
+- D: almost as good as B, but a somewhat distracting tendril from the black patch at the bottom to the center.
+- A: distracting curved shapes, above all a sharp rounded edge a little left of the middle (magenta against pink).
+- C: three dark spots, "extremely distracting and ugly", especially with the whitish color between them.
+
+So B, then D, then A and C (their order between those two was not stated). box128 order: B 2.26, D 2.28, A 2.89, C 3.00, which agrees. Claude's prediction B, D, A, C agrees. looks_score's A, B, D, C does not: it put A first. Blindness was weakened: an overnight message had named the unclimbed seed 11 image, which resembles B. The gradient start had been their favorite until now.
+
+Test 16 (palette): all four "look pretty good", differences hard to see at that scale. A tie.
