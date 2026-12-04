@@ -2134,3 +2134,20 @@ Same sort three times (4096x4096, radius 128, 60e9 attempts). Closed (02:57): 47
 The owner confirmed that red circled copies of test 15 (`pixel-sorter-bench/blind15/marked.png`) show exactly what they meant, including both the blue-violet tendril in D and the dark green one just left of it, and that B's shape is more a sunburst than an X. These are labelled examples for testing flaw measures.
 
 First crease map (image at 512 px, CIE Lab, Gaussian blur sigma 3, norm of the second derivatives with 5x5 Sobel, 8 px border dropped): by eye it draws A's sharp rounded edge and D's two tendrils (a V at the bottom). It also marks many lines the owner did not mention, and does not single out C's dark spots. Mean value: A 4.2, B 3.2, C 5.0, D 3.2, which fits the owner's order (B, D, then A, C), but four images are far too few to trust it. Image `pixel-sorter-bench/blind15/crease.png`.
+
+### Wallpaper from the climbed seed 11 map (2026-12-04)
+
+2560x1600, every 4th or so color of all 16.7 million (evenly spaced in `multires.color_order`, no repeats), map `maps/climb11.npy` stretched to 16:10, jitter 0.1, radius 80, 4 x 19,700 attempts per pixel, seed 1. The layout of blind test 15 B carried over. Box80 / box320: clipped borders 2.626 / 52.6, `--cuda-mirror-borders` 2.626 / 52.6. Clipped borders left faint vertical streaks near the left and right edges (`proto/wallpaper_streaks.png`, top clipped, bottom mirrored); mirrored borders removed them, leaving very faint ripples at the top right. The mirrored one is set as the owner's background.
+
+### Flaw measures against all blind rankings (2026-12-04)
+
+The owner suggested that research on edge detection could find a measure that orders the images as they did. Read from search results, not the papers: the visibility of Mach edges follows the ratio of second to first derivative (Wallis and Georgeson 2012), banding metrics treat it as contrast detection (CAMBI, arXiv 2102.00079), and structural saliency favors long smooth contours (Shashua and Ullman).
+
+Design: 33 strictly ranked pairs from blind tests 2, 3, 5, 6, 7, 8, 10, 11, 12, 14, 15 (panels cut from the saved montages), each test weighted equally. 112 measures at 512 px in CIE Lab (gradient, crease, anisotropic ridge, Mach ratio at four scales, difference of Gaussians standout and dark or light spots, box error; lightness weight 1 or 2) and all weighted pairs of them (31,192 candidates). Scripts `pixel-sorter-bench/eval.py` and `flaws.py`. Held out: choose on all tests but one, score that one.
+
+| | fit on all pairs | held out |
+| --- | --- | --- |
+| best single (box error, radius 32 at 512 px, p4 norm) | 0.85 | 0.80 |
+| best weighted pair | 0.88 | 0.56 |
+
+Single measures: ridge or crease at sigma 4 0.77, box error radius 8 0.60. So no edge measure beat a plain wide box error, and pairs overfit badly. The box radius 32 at 512 px is radius 256 at full size. It gets all of tests 2, 11, 12, 15 right and none of test 14. Not tried: length and curvature of connected contours, which is what the saliency literature points to.
