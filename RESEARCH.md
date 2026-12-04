@@ -2680,9 +2680,11 @@ Correction, same evening: up close the owner does tell them apart. B (1.2) has a
 
 Answer: **no preference** (`results/vision/2026-12-04_blind32.txt`; A = 1.2 was clicked). No difference from normal distance. Up close a hatching pattern shows in the circled area of the dark upper right, in both, and it is slightly visible from normal distance too; ideally neither would have it. So the prediction (0.7) did not show. The circled area (Claude): lightness is nearly uniform (CIELAB std 2.1) while a and b vary widely (std 11.6 and 10, a from -10 to 30), so it is a fine alternation of dark reds and dark teals, which an ordered arrangement turns into hatching.
 
-### Blind test 33: grain pass 0.7 against a 3x3 binomial filter (set up 2026-12-04, not yet answered)
+### Blind test 33: grain pass 0.7 against a 3x3 binomial filter (set up and answered 2026-12-04)
 
 The FAST paper's idea, tried at the owner's wish: `dither_prototype.py` with `kernel=[.25,.5,.25]`, `blind33/binomial_ab.html`. Prediction (Claude, crops of the circled area): the binomial has more regular rows and checks, since it prices the checkerboard at zero, so 0.7 or no preference.
+
+Answer: **no preference**, neither from normal distance nor up close; the hatching in the red and green area looks about the same in both. So narrowing the filter further is not the way to remove it.
 
 ### The owner's most prominent lines on the current background (2026-12-04)
 
