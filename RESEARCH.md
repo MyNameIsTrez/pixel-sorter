@@ -2109,3 +2109,5 @@ Control: annealing (512x512 from shuffled, one pass per step, half life N/12, 3 
 The same control at full size (4096x4096 from shuffled, radius 128, 330e9 attempts, half life N/12, default swap schedule, seed 1; box128 / box512): T 3e6 2.70 / 52, 1e7 2.99 / 28, 3e7 4.07 / 23; two radii greedy 2.79 / 34. They lie on much the same trade between the two scores, so two radii is no clear gain over annealing at either size.
 
 Annealing from the climbed map (512x512, 3 seeds): T 1e5 and 3e5 change nothing measurable, 1e6 and 3e6 trade box16 up (2.35 to 2.51, 2.94) for box64 down (24.4 to 23.5, 21.4). No gain over greedy from a good start.
+
+Longer sorting (climbed map 11 at 4096, another 990e9 attempts on its 330e9 result, sorter seed 2): box32 1.64 to 1.25, box128 2.26 to **1.92**, box512 unchanged at 23.5. 330e9 attempts are far from converged, and extra time refines without changing the layout. Image `proto/box_climb11_1320e9.png`.
