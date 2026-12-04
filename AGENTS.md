@@ -69,6 +69,13 @@ Since 2026-12-04 screen layouts and look for creases on 256x256 images, not 4096
 - Keep an experiment at 256 to about 5 minutes, then look at the result before running more (the owner, 2026-12-04): chain short runs rather than starting a 50 minute one.
 - 4096 decides about the final background, and near ties between layouts (about 2% in the slope judge) need it too.
 
+## Wallpaper layouts
+
+- The starting arrangement comes from a layout map: a 96x96 color plan, not pixels. Changing or blending maps keeps the histogram, since every input color is still placed exactly once.
+- `python tools/layout.py combine BASE.npy OTHER.npy OUT.npy --region LEFT TOP RIGHT BOTTOM` takes OTHER inside the region (fractions from the top left) and BASE outside, with a soft edge. Use it when the owner likes different parts of two results. Look for a new line along the seam.
+- `python tools/layout.py render MAP.npy DIR [--width 2560]` places the colors, sorts with the wallpaper's recipe, runs the grain pass and the judge's pixel check, and writes `DIR/final.png`. Screen at 1280 wide (about 1 minute).
+- Maps are in `~/agent-workspaces/pixel-sorter-bench/`: `maps/climb11.npy` is the current background's, `climb4/best.npy` the one it was compared with in blind 34, `combine/map.npy` those two combined (bottom left from climb 4).
+
 ## Keeping experiments
 
 - No long-lived experiment branches or PRs, and no extra programs in CI for experiments. Master holds only code in use.
