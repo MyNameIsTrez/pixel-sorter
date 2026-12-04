@@ -2472,3 +2472,7 @@ Since then the passes are the sorter option `--cuda-passes N` (default 1, the bo
 
 Memory checks of `--cuda-passes` (2026-12-04): memcheck clean (64 px, 4 passes, mirrored). Racecheck: 0 hazards on 32 px with 2 passes and swap schedule 1; at 64 px the checker grew past 8.6 GB and `earlyoom` stopped it.
 With `--kernel-name regex=NAME --launch-count 6`, each of swap, average, horizontal, vertical and score kernels passed racecheck on 64 px with 4 passes, 0 hazards, peak under 600 MB.
+
+## Hiding one color dimension in the grain (2026-12-04)
+
+Idea: three color dimensions on a two dimensional image force folds, which show as creases, if all three vary smoothly. Instead map two by rank (rows by equal counts of one channel, columns by rank of a second within the row) and leave the third as pixel scale grain. All 16.7 million colors, 4096x4096, Oklab codes, no sorter run, a few seconds of CPU (`~/agent-workspaces/pixel-sorter-bench/fiber/make.py`, `fiber.png`). Claude by eye: hiding a or b gives, downscaled, large smooth fields with no star, bands or blobs; edges remain where the gamut's shape bends the mapping, and hiding b adds stripes near the bottom left. At 100% a fine speckle shows. Hiding L is much grainier. The colors look more muted. Not yet judged by the owner or measured.
