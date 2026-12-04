@@ -2733,3 +2733,15 @@ First pass strokes repeated as hard (6) against dropped (15), mean best value pe
 The owner on that seventh place: they almost drew it, held back only by being unsure whether it was too small to deserve a line, and with hindsight would have drawn it. So Claude's seven clear places and the owner's hard edges agree. A short edge counts too.
 
 How small can that background be shrunk (INTER_AREA) while Claude still sees the seven hard edges? Claude knew where they were, so this is optimistic. 640x400: all seven clear. 320x200: six clear, the short teal patch edge marginal. 160x100: only the spike, the pale band and the orange to red band hold up, the rest faint or gone. 80x50: nothing reliable. A 640x400 screen sorted at that size (`climb4/parent.png`, no grain pass) is not the same thing: its grain hides the weaker edges, so shrinking a full result is not evidence about quarter size screens.
+
+The owner meant sorting at the smaller size, to save GPU time. The current background's layout and radii (W/10 then 3W/40, 19,670 and 59,010 swaps per pixel, then the grain pass) sorted at each size (`small/gen.py` in the bench directory), seven hard edges looked for by Claude, who knows where they are:
+
+| Size | Sort | With grain pass | Claude sees |
+|---|---|---|---|
+| 1280x800 | 26 s | 43 s | all seven clearly |
+| 960x600 | 22 s | 31 s | five clearly, the top right arc and teal patch edge weakly |
+| 640x400 | 9 s | 13 s | spike flanks, orange to red, magenta; band, arc and patch marginal |
+| 448x280 | 8 s | 10 s | orange to red, magenta, spike weakly |
+| 320x200 and below | 4 s or less | 5 s or less | mostly lost in grain |
+
+Times were taken while climb 4 was using the GPU, so they are only rough. A result sorted small shows edges worse than the same size shrunk from a full result. So climb screens (640x400) are not enough to judge hard edges by eye: confirm a candidate at 960 or 1280.
