@@ -2625,9 +2625,11 @@ Follow up on grid 31: the owner, "following the general rule that tendrils are b
 
 Idea: the colors that do not fit stay as speckle, but evenly spaced speckle (blue noise) is far less visible than random, and a pass that cannot move low frequencies cannot make tendrils. The target is the input smoothed by a Gaussian of sigma 4, frozen; nearby pixels (up to 3 apart) swap when that lowers |G(image - target)|^2 in CIELAB, G of sigma 1.2 (as direct binary search does in halftoning). CPU prototype `dither/dither.py`: 4 s at 640x400, 65 s at 2560x1600, same colors. Grain RMS at quarter size, unsmoothed / blurred sigma 1 / sigma 2: base 6.73, 1.71, 0.76 before and 7.09, 0.70, 0.41 after; then48 7.79, 1.96, 0.82 and 8.09, 0.74, 0.39. So the unsmoothed grain measure used above ranks it backwards; grain should be measured after a blur like the eye's. By Claude's eye the speckle becomes a fine even texture, with shapes unchanged.
 
-### Blind test 31: the current background against 256, 192 plus the grain pass (set up 2026-12-04, not yet answered)
+### Blind test 31: the current background against 256, 192 plus the grain pass (set up and answered 2026-12-04)
 
 `blind31/grain_ab.html`. Predictions: Claude by eye: the new one (no ellipse edge, far less speckle).
+
+Answer: **B (192 plus the grain pass)**, as predicted (`results/vision/2026-12-04_blind31.txt`; only partly blind, the owner had been told what the new one should look like). It lacks the red tendril at the upper right that they circled on A, and unlike blind test 30 removing it did not bring red specks into the blue. Claude, comparing crops: a reddish brown band runs along the circle on A and is gone on B. So the grain pass removes what made the wider second radius lose before.
 
 #### Frequency bands against the owner's choices (2026-12-04, their suggestion)
 
