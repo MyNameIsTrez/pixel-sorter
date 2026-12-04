@@ -2055,3 +2055,20 @@ Full size results of the climbed maps (4096x4096, radius 128, 330e9 attempts, pl
 `~/agent-workspaces/pixel-sorter-bench/blind15/`. A = SOM 64x64 (`box_som64_330e9`), B = climbed seed 11, C = gradient start (`box_gradstart_330e9`, the owner's current favorite), D = climbed seed 2.
 
 Predicted by looks_score (best first): A, B, D, C. Predicted by Claude by eye: B, D, A, C.
+
+## Annealing the Cortex palette on several radii at once (2026-12-04)
+
+256 pixels allow far more search than any large image. A small C++ simulated annealer (random start, swaps of opaque pixels, geometric temperature 3 to 0.0003, 2e8 moves, about 100 s a run) minimizes a weighted sum of the judge's box scores at several radii, each weighted by one over the reference recipe's score there. Code: commit 4196ae1 (tools/anneal_palette.{cpp,py}). 8 seeds per objective, medians:
+
+| | r1 | r2 | r4 | r8 | r12 |
+| --- | --- | --- | --- | --- | --- |
+| reference recipe | 11.23 | 20.73 | 51.44 | 224.4 | 506.1 |
+| radii 1, 2, 4 | 9.90 | 18.70 | 50.66 | 238.9 | 518.6 |
+| radii 1 to 8 | 10.58 | 19.29 | 51.49 | 231.8 | 512.2 |
+| radii 1 to 12 | 10.26 | 19.10 | 51.84 | 232.9 | 512.1 |
+
+At radius 1 alone, 3e6 annealing moves already give 13.85, against a median of 20 for greedy runs from shuffled. By eye (Claude) all are very clean: one dark corner, magenta in a corner, even ramps. The best layouts of the 1 to 8 and 1 to 12 objectives (different seeds) are almost the same arrangement, a hint that it is near the optimum (guess).
+
+### Blind test 16 (set up 2026-12-04, not yet answered)
+
+`~/agent-workspaces/pixel-sorter-bench/blind16/`. A = radii 1 to 8 seed 2, B = reference recipe, C = radii 1, 2, 4 seed 3, D = radii 1 to 12 seed 7. Predicted by the sum of normalized scores at radii 1 to 12 (best first): A, C, D, B. Predicted by Claude by eye: D, A, B, C.
