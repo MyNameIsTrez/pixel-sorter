@@ -2412,3 +2412,21 @@ Answered (`results/vision/2026-12-04_backgrounds.txt`): **A, the Oklab run**: "i
 #### A tent shaped neighborhood removes the ripples
 
 Averaging the box averages once more (two box passes, radius 90 to match the variance of one of radius 128; its transfer function sinc squared is never negative) in the same continuation: no rows of ripples visible, power at 90 to 120 px in the pink column 33 against 490 with the box. This supports the box kernel's side lobes as their cause. Radius and kernel changed together (a box of radius 90 was not run); code in commit 38f5e21 (`TENT=1`, `-k 90`).
+
+### Gaussian like neighborhood (2026-12-04)
+
+Repeated box averages, code in commit f3484be (`PASSES=N`), radius chosen so the variance matches one box of radius 128: 1 pass r128, 2 r90, 4 r64. Against a true Gaussian, the share of misplaced weight is 8.3% for 2 passes, 3.8% for 3, 2.7% for 4. The exact Gaussian is timed in `~/agent-workspaces/pixel-sorter-bench/gauss/exact.cu` (4096x4096, 3 channels, floats, outside the sorter; the FFT wraps around, mirrored borders would need padding on top).
+
+| neighborhood | one refresh | 330e9 attempts from `start_map`, mirrored |
+| --- | --- | --- |
+| box | 4.4 ms | about 261 s |
+| 2 passes | 10.7 ms | about 283 s |
+| 4 passes | 22.6 ms | about 323 s |
+| exact, FFT | 14.3 ms | not run |
+| exact, direct separable | 61.8 ms | not run |
+
+Full run times are from file times, good to a few seconds (the script lacked `bc`). The owner will not use the 2 pass kernel: the Gaussian has the rigorous background.
+
+#### Blind test 21: box against 4 passes (predictions before the owner's answer)
+
+Both Oklab, `start_map`, mirrored, 330e9 + 990e9. `vision/compare_gauss.html`, key in `blind21/key.txt`. Whole image slope judge: square, ictcp slope 18.14, oklab slope 17.22; Gaussian, ictcp slope 18.37, oklab slope 17.42; Claude by eye: nearly the same image; the Gaussian one very slightly smoother.
