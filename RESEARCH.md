@@ -2612,3 +2612,9 @@ Quarter size images at their own pixels (`grid31/grid.png`): base (64 then 32), 
 #### A gradually shrinking radius (2026-12-04)
 
 The owner suggested shrinking the radius over time. Quarter size, geometric steps as separate runs, same total swaps (`ellipse/run5.py`, `grid5.png`): 64 to 32 in 12 steps, grain 6.95; 64 to 16 in 16 steps, 5.66; 64 to 8 in 24 steps, 4.66; 64 to 16 with 4 times the swaps, 5.40. The two step 64, 32 run has 6.73, and 64, 32 then a sudden 16 has 5.52. By Claude's eye a gradual shrink makes the same rings and tendrils as a sudden narrow pass at a similar grain. So what matters is how narrow the radius ends, not how it gets there (one layout, quarter size). Guess, not tested: the grain is colors that do not fit anywhere on a flat smooth arrangement, and a narrow neighborhood finds it cheaper to gather them into shapes.
+
+Grid 31 answered (2026-12-04): worst grain **B (only64)**, "the noise in the bottom-left and top-right": the grain measure was right. Best: not B for grain, not A (polish16) for its blobs and tendrils; C (base) and D (then48) "look very similar", the main difference being a red tendril from the center to the top right corner in C that D lacks. So no clear winner; at this size then48's extra grain did not count against it, unlike the full size blind test 30. One weight does not obviously fit both.
+
+### Climb 3: from climb11 on slope + 0.4 grain (started 2026-12-04, 1 hour, approved by the owner)
+
+Quarter size, radius 64 then 32, the map moves of the second hill climb, kept if the score drops by 0.02 (`climb3/climb.py`). 0.4 is near the lower end of what blind test 30 allows. Expectation low: the second hill climb gained 0.8%.
