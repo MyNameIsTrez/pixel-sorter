@@ -2508,3 +2508,7 @@ One change at a time, seeds 2000 to 2005 for every variant, 256, slope score of 
 | last width 4 | 23.91 | +3.0 |
 
 Gains from tuning are small, about 3% at best, near the seed spread. A stiffer map (wider last width) is clearly worse, against Claude's expectation, and weighting lightness 1 is best. All still stay about 1 above climb11 (18.90), which by eye is also clearly the cleanest: the hill climb matters far more than the recipe.
+
+## A second hill climb, on the Gaussian sort's slope score (2026-12-04)
+
+From climb11, mutating one region of the map (smooth, warp, swirl, or retrain, radius 6 to 40 of 96 nodes), one sort per try at 256, about 80 tries per 5 minutes (`climb2/climb.py`). Sorter seeds barely move the score (18.900 on seeds 1 and 11, 18.907 on 101 and 201), so one seed per try is enough. After about three 5 minute rounds (the first ran only a little before it was stopped): 18.755, and 18.769 on the unseen seeds against 18.907 for climb11, so the gain is real but only 0.8%. By Claude's eye the two look nearly identical, spokes included. Of the logged round, every kind of change had a positive median (made things worse); swirls and warps of radius 24 and more did the most harm, and the kept ones were a smoothing of radius 24 and a retraining of radius 24. Guess: small local changes cannot remove a spoke, and the score averages over the whole image, so climb11 is near a local optimum for these moves.

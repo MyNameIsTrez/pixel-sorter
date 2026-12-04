@@ -66,6 +66,7 @@ Since 2026-12-04 screen layouts and look for creases on 256x256 images, not 4096
 - For the slope judge, smooth the 1024 px view with a Gaussian of sigma 4 first.
 - Talk about the same image the owner is looking at. A smoothed copy is only an input to measurements, never the picture to argue from.
 - If the owner sees something there that you do not, look at 512, then 1024.
+- Keep an experiment at 256 to about 5 minutes, then look at the result before running more (the owner, 2026-12-04): chain short runs rather than starting a 50 minute one.
 - 4096 decides about the final background, and near ties between layouts (about 2% in the slope judge) need it too.
 
 ## Keeping experiments
