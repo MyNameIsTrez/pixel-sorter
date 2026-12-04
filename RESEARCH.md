@@ -2072,3 +2072,21 @@ At radius 1 alone, 3e6 annealing moves already give 13.85, against a median of 2
 ### Blind test 16 (set up 2026-12-04, not yet answered)
 
 `~/agent-workspaces/pixel-sorter-bench/blind16/`. A = radii 1 to 8 seed 2, B = reference recipe, C = radii 1, 2, 4 seed 3, D = radii 1 to 12 seed 7. Predicted by the sum of normalized scores at radii 1 to 12 (best first): A, C, D, B. Predicted by Claude by eye: D, A, B, C.
+
+## Sorting two radii at once (2026-12-04, prototype)
+
+For fixed pixel positions, a swap's change of a weighted sum of box errors depends only on the same weighted mix of the two box means (the squared terms cancel). So the CUDA sorter can optimize several scales by running the box passes once per radius and mixing the means before the swap kernel. Prototype: `MULTISCALE=r,w` mixes radius r with weight w into the kernel radius (commit to follow). 512x512, 19,700 attempts per pixel, one pass per step, mean of 2 seeds:
+
+| start | objective | box4 | box16 | box64 |
+| --- | --- | --- | --- | --- |
+| shuffled | 16 | 1.72 | 4.34 | 154 |
+| shuffled | 0.9 of 16, 0.1 of 64 | 1.87 | 3.63 | 85 |
+| shuffled | 0.7 of 16, 0.3 of 64 | 2.00 | **3.14** | 44 |
+| shuffled | 0.5 of 16, 0.5 of 64 | 2.48 | 3.42 | 33 |
+| shuffled | 64 | 4.70 | 6.79 | 24 |
+| climbed map | 16 | 1.67 | 2.34 | 24.4 |
+| climbed map | 0.7 of 16, 0.3 of 64 | 1.83 | 2.46 | 23.7 |
+| climbed map | 0.3 of 4, 0.7 of 16 | 1.52 | 2.36 | 24.6 |
+| climbed map | 0.6 of 4, 0.4 of 16 | **1.41** | 2.44 | 24.7 |
+
+From shuffled, adding the wider radius improves even the narrower radius's own score by 28%: it steers the swaps toward a better large scale layout, which a single radius cannot see. With a good starting layout there is little left for it to fix.
