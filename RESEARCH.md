@@ -1972,7 +1972,7 @@ By eye (Claude): the best yet for the owner's goal. Black appears exactly once, 
 
 ### Do the tips of the color cloud go to edges by themselves? (2026-12-04, the owner's question)
 
-40 random SOM seeds, no sorting; share of seeds where the node nearest a color is within 1 node of an edge (a random node would be 23% at 32x32). Black 100, green 100, yellow 98, blue 92, magenta 60, white 42, red 38, cyan 22, mid gray 0. At 48x48 (random node: 16%) much the same: black 100, green 100, yellow 92, blue 85, magenta 62, white 30, red 35, cyan 12, gray 2.
+40 random SOM seeds, no sorting; share of seeds where the node nearest a color is within 1 node of an edge (a random node would be 23% at 32x32). Black 100, green 100, yellow 98, blue 92, magenta 60, white 42, red 38, cyan 22, mid gray 0. At 48x48 (random node: 16%) much the same: black 100, green 100, yellow 92, blue 85, magenta 62, white 30, red 35, cyan 12, gray 2. With 200 rounds instead of 60: black 100, green 100, blue 100, yellow 100, magenta 92, red 42, white 25, cyan 18, gray 0.
 
 So black's place on the edge is not hardcoded and not chance. Most corners of the sRGB cube prefer the edge, the middle gray never does. Why white, red and cyan do less so is open; guess: how sharp each corner is in Oklab.
 
