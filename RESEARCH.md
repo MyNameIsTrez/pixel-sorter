@@ -2130,3 +2130,5 @@ Test 16 (palette): all four "look pretty good", differences hard to see at that 
 ### Lid closed against open (2026-12-04, AC, power saver)
 
 Same sort three times (4096x4096, radius 128, 60e9 attempts). Closed (02:57): 47.9, 47.9, 47.9 s at 66 C, 1562 to 1587 MHz, 42 W. Open (10:18): 47.4, 48.0, 47.9 s at 63 to 67 C, 1568 to 2032 MHz, about 42 W (49 W in the first run). No noticeable difference: the GPU sits at its power cap either way. The one faster run had a higher clock and power for unknown reasons, and the open runs shared the machine with some short CPU processes (load about 1).
+
+The owner confirmed that red circled copies of test 15 (`pixel-sorter-bench/blind15/marked.png`) show exactly what they meant, including both the blue-violet tendril in D and the dark green one just left of it, and that B's shape is more a sunburst than an X. These are labelled examples for testing flaw measures.
