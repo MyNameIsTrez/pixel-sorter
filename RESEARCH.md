@@ -2512,3 +2512,11 @@ Gains from tuning are small, about 3% at best, near the seed spread. A stiffer m
 ## A second hill climb, on the Gaussian sort's slope score (2026-12-04)
 
 From climb11, mutating one region of the map (smooth, warp, swirl, or retrain, radius 6 to 40 of 96 nodes), one sort per try at 256, about 80 tries per 5 minutes (`climb2/climb.py`). Sorter seeds barely move the score (18.900 on seeds 1 and 11, 18.907 on 101 and 201), so one seed per try is enough. After about three 5 minute rounds (the first ran only a little before it was stopped): 18.755, and 18.769 on the unseen seeds against 18.907 for climb11, so the gain is real but only 0.8%. By Claude's eye the two look nearly identical, spokes included. Of the logged round, every kind of change had a positive median (made things worse); swirls and warps of radius 24 and more did the most harm, and the kept ones were a smoothing of radius 24 and a retraining of radius 24. Guess: small local changes cannot remove a spoke, and the score averages over the whole image, so climb11 is near a local optimum for these moves.
+
+## Neighborhood width on climb11 at 256 (2026-12-04)
+
+Same start and swaps, `--cuda-passes 3`, radius 2, 4, 6, 8, 12, 16: slope score 20.40, 18.90, 18.36, 18.10, 18.07, 18.05 (`climb2/radius.py`, 15 s). Radius 8 gains 4.2% over 4, more than the hill climb's 0.8%. Claude by eye: wider is calmer with fewer thin spokes, and from 12 on grain shows. One seed. Note that the slope score smooths away grain, so it cannot be trusted about that cost.
+
+### Blind test 24 (set up 2026-12-04, not yet answered)
+
+Radius 4 against radius 8, the 256 results upscaled to 1437, `~/agent-workspaces/pixel-sorter-bench/blind24/radius_ab.html`. Predictions: slope score: radius 8. Claude by eye: radius 8.
