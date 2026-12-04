@@ -2588,3 +2588,9 @@ Quarter size screens (640x400, radii 64 then 32, same swaps per pixel, 4 s each,
 ### Blind test 30: second stage radius 192 against 128 (set up 2026-12-04, not yet answered)
 
 Full size, same start, colors (checked identical) and swaps as blind test 29; `blind30/run.py`, 267 s. `blind30/ellipse_ab.html`. The ellipse's edge is gone with 192; grain is a little stronger. Predictions: slope score: second stage 192 (20.60 for 192, 20.98 for 128). Claude by eye: 192.
+
+#### Grain: the cost of the wider neighborhood
+
+After answering blind test 29 the owner circled the lower right of the new background (the purple and mauve area, `results/vision/2026-12-04_blind29.txt`): B has significantly fewer tendrils but way more noise. Grain (RMS of CIELAB minus its Gaussian of sigma 4): inside the circle 5.88 against 3.82 for the old wallpaper, whole image 6.64 against 3.98. Blind test 30's second stage of 192 has still more: 7.82 and 7.69.
+
+A final narrow pass does not fix it (quarter size, `ellipse/run3.py`, after 64 and 32: radius 16 or 8, 2,000 or 19,670 swaps per pixel). Grain falls from 6.73 to between 6.32 and 4.51, and the more it falls the more blobs, rings and worm like tendrils appear, already faintly in the shortest pass. The narrow neighborhood gathers the mixed colors into shapes.
