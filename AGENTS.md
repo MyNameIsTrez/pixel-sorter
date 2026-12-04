@@ -113,4 +113,5 @@ You can see distracting shapes yourself: on blind test 11 the circles Claude dre
 ## Machine constraints
 
 - About 15 GB of RAM. Run big jobs serially. Since 2026-12-03 `earlyoom` kills a large process when memory and zram swap run low (before that the whole desktop session died). If a run dies, check `journalctl -u earlyoom`, and never hide a sorter's exit status behind a pipe: a killed run leaves its last periodic save, which looks like a result.
+- `gnome-session-inhibit <command>` exits 0 even when the command is killed (seen when `earlyoom` stopped a script, 2026-12-04): check that the expected output is all there.
 - Put task directories under `~/agent-workspaces/`, scratch files in the session scratchpad.
