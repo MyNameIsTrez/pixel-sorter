@@ -2765,3 +2765,5 @@ Combined layout (`combine/` in the bench directory): the two 96x96 color maps bl
 The owner on the combined layout: the orange spike at the bottom left (edges 3 and 4) is less prominent, but they would still draw both, "since the color transition from orange to magenta there is still quite harsh". So softer is not fixed: those two still count.
 
 Blind 35: the current background against the combined layout at 2560x1600, both from the same recipe, grain pass sigma 1.2, pixel checks pass (`blind35/` in the bench directory). A is the combined layout, B the current background. Predictions before showing: `tools/looks_score.py` A (10.09 against 10.36), Claude by eye A (slightly: softer spike, no new line seen). Rendered with `tools/layout.py render` in the background.
+
+Blind 35 answer: A, the combined layout, "because the two lines I drew around the orange previously in the bottom-left are less harsh". Both predictions held. Combining the parts the owner likes from two layouts gave a better wallpaper layout, where an hour of climbing on a score had not.
