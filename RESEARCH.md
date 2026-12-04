@@ -2296,3 +2296,15 @@ The owner (2026-12-04): all their clicks on lines registered; the wrong clicks w
 ### Lines in their real surroundings (2026-12-04)
 
 `python tools/vision_test.py page.html --context box_climb11_1320e9.png`: six tiles per round (190 px of the 1024 px image at 2x, randomly mirrored and turned), 2 to 5 with the ridge, the rest with the whole ridge interpolated away across 32 px each side. Strength 1 is the image as it is. A first design removed only the segment, which left an obvious gap in a continuing ridge (seen in a preview). Hit: within 30 px of the traced ridge, 16% of a tile.
+
+### ColorVideoVDP on the three lines (2026-12-04, first try)
+
+cvvdp 0.5.7 (CPU torch, `~/agent-workspaces/pixel-sorter-bench/cvvdp/lines_jod.py`), loss in JOD (10 minus score) between a 380 px tile with and without the line. Assumed 55 cm viewing distance, 120 cd/m2.
+
+| line | plain, at their threshold | plain, 1x | in context, 1x | seen in the image |
+|---|---|---|---|---|
+| 1 unseen part | 0.013 | 0.036 | 0.034 | no |
+| 1 seen part | 0.000 | 0.106 | 0.197 | yes |
+| 2 | 0.017 | 1.141 | 0.593 | no |
+
+It ranks line 1's unseen part weakest, as they did, but rates line 2 the most visible in context, which they did not notice. At their thresholds the losses are near zero and unequal. Plain and context columns are not comparable (short segment against a full ridge). One window each; not calibrated to them.
