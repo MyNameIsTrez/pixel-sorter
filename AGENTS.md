@@ -138,7 +138,7 @@ Once the Sander color model (RESEARCH.md, fitted to what the owner can see) says
 ## Invariants of the sorters
 
 - True unbiased stochastic sorting: no tiling or sectioning in the real algorithms.
-- Before any new image is shown to the owner as a wallpaper candidate, run `build/judge --reference start.npy final.npy` on it, with the final file after every step (sort, grain pass). Scratch scripts call the sorter without the judge, and CI never runs the CUDA sorter.
+- After changing the CUDA sorter or the grain pass, check with `build/judge --reference input.npy output.npy` that the output still holds the input's pixels: CI never runs CUDA code. Run it with every option whose code path the change touches (for example `--cuda-passes 3`, mirrored borders, annealing, an image with transparent pixels).
 - CUDA pairs come from a 4-round Feistel permutation with cycle walking, so consecutive elements form disjoint pairs and no locks are needed (it is not Philox).
 - Neighbor totals are stale uint32 sums recomputed after each step. The sorter exits with a message if the radius overflows 32-bit totals.
 - The CPU switches between majority and minority mode automatically from the measured energy drop per second.
