@@ -16,6 +16,7 @@ It only decides the starting arrangement: every one of the evenly spread input c
       writes OUT_DIR/final.png at 16:10: places the colors, sorts, runs the grain pass and checks the pixels
 """
 import argparse
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -119,14 +120,28 @@ def run(*command):
     subprocess.run([str(c) for c in command], check=True, stdout=subprocess.DEVNULL)
 
 
-def render(map_path, directory, width, sigma, effort=0.1):
-    height = width * 5 // 8
-    directory.mkdir(parents=True, exist_ok=True)
+def sorted_colors(directory):
+    """All 16.7 million colors along a Hilbert curve. Ordering them takes about 15 s, so the result is kept in build/."""
+    cache = BUILD / "colors_hilbert.npy"
+    order_code = Path(__file__).with_name("multires.py")
+    if cache.exists() and cache.stat().st_mtime > order_code.stat().st_mtime:
+        return np.load(cache)
     all_colors = directory / "all.npy"
     run(BUILD / "pixel-convert", "--all-colors", all_colors)
     colors = np.load(all_colors).reshape(-1, 4)
     all_colors.unlink()
     colors = colors[color_order(colors[:, :3])]
+    # Renamed into place, so that a stopped run leaves no partial cache
+    partial = directory / "colors_hilbert.npy"
+    np.save(partial, colors)
+    shutil.move(partial, cache)
+    return colors
+
+
+def render(map_path, directory, width, sigma, effort=0.1):
+    height = width * 5 // 8
+    directory.mkdir(parents=True, exist_ok=True)
+    colors = sorted_colors(directory)
     pixels = np.ascontiguousarray(colors[np.linspace(0, len(colors) - 1, width * height).astype(int)])
     del colors
     np.random.default_rng(1).shuffle(pixels)
