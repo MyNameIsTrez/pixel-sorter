@@ -2869,3 +2869,5 @@ Question (the owner): with clumping wanted, would local swaps be much faster? Ex
 Blind 45 (`blind45/`, 1280x800 with the grain pass, pixel checks passed): the black wheel chain 3 map, A = a tenth of the swaps, B = the full recipe. Predictions before showing: judge at radius 96 (14.0 full, 14.6 tenth) B; stray (0.022 against 0.021) a tie within noise; Claude by eye A, slightly (the three dark rays from the center are softer). Answer: pending.
 
 The pages of the click game (`tools/transition_test.py`) and of the tile tracing (`tools/trace_tiles.py`) were removed on 2026-12-05, with their results recorded above; commit 654201e still holds them.
+
+A further 20 minutes from chain 4 (chain 6, seed 106) kept 1 of 556 tries (stray 0.0208 to 0.0197). All three wheel searches level off near 0.019 to 0.020, so more random moves of this kind are not worth running (2026-12-05).
