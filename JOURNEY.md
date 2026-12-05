@@ -4,7 +4,7 @@ A light retelling. The measurements and dead ends are in [RESEARCH.md](RESEARCH.
 
 ## Slow beginnings
 
-The repo started in May 2023 as a few Python and OpenCL experiments, and was picked up on and off until early 2025. The itch behind it was a 16x16 palette from Cortex Command whose sorting its community disliked: it had runs of colors, but looked very noisy.
+The repo started in May 2023 as a few Python and OpenCL experiments. In late November 2023 it moved to C++, since its author preferred optimizing C++ code, and it was picked up on and off until early 2025. The itch behind it was a 16x16 palette from Cortex Command whose sorting its community disliked: it had runs of colors, but looked very noisy.
 
 Then, in December 2026, came a few days with about 550 commits.
 
