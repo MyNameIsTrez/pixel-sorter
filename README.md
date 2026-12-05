@@ -63,7 +63,7 @@ The result is `wallpaper/final.png`. It is made in these steps:
 
 1. The map, a 96x96 color plan, decides roughly where each color starts. Every color is still placed exactly once.
 2. The GPU sorter sorts with a wide, nearly Gaussian neighborhood (`--cuda-passes 3`) that is mirrored at the edges (`--cuda-mirror-borders`), first at radius 256 and then 192.
-3. A grain pass (`tools/dither_prototype.py`) makes short swaps that even out the fine grain.
+3. A grain pass (`tools/dither_prototype.py`) makes short swaps that even out the fine grain. Its loop runs on the GPU in `build/pixel-grain`, or on the CPU if that is not built.
 4. The judge checks that the pixels are still the ones that went in.
 
 The map is what decides the composition, since the sorter hardly moves large areas afterwards. A map can be made from any sorted or hand-drawn picture with `layout.py board`, and changed with `layout.py move` (swap board squares) or `layout.py combine` (take a region from another map). RESEARCH.md records which layouts looked better.

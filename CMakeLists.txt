@@ -67,6 +67,8 @@ if(CMAKE_CUDA_COMPILER)
 	target_link_libraries(cuda_sorter PUBLIC core CUDA::cufft)
 
 	add_executable(pixel-sorter-cuda src/cuda/main.cpp)
+	add_executable(pixel-grain src/cuda/grain.cu)
+	target_link_libraries(pixel-grain PRIVATE core CUDA::cudart)
 	target_link_libraries(pixel-sorter-cuda PRIVATE cuda_sorter)
 else()
 	message(STATUS "No CUDA compiler found, so pixel-sorter-cuda won't be built")
