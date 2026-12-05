@@ -8,7 +8,7 @@ Older queues further down are partly done or overtaken. Checked against later se
 
 - Multithreaded CPU sorter, so that the CUDA speedup claim is fair (asked for in "Planned investigations"; the sorter is still single threaded). The options of the CUDA sorter were ported on 2026-12-05.
 - 8 byte records (average plus palette index) for at most 65,536 colors, checked by byte identical output. Speed only.
-- Whole color exchanges and exact relabeling of colors, for repeated palettes such as the Cortex Command one. Untried.
+- Whole color exchanges, only for images where colors repeat many times (such as the tiled palette input). Untried. They cannot help the Cortex palette itself: each of its 255 colors occurs once, except one twice, so there they are plain pixel swaps, and that palette was already annealed at length (2026-12-04, below).
 - A distance weighted kernel, and feedback controlled temperature (both the owner's ideas): check the later kernel and annealing sections before starting.
 - Wallpaper: measures that see snakes and edges; layout steering inside the CUDA sorter; softening the green ridge of the current background. Paused: the owner is happy with it.
 - Unexplained: the swirls and brownish patch with local swaps; why slow cooling hurts long runs.
