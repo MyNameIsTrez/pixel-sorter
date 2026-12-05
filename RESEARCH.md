@@ -2978,3 +2978,5 @@ The rule predicts 4.6e7 and 2.3e7. It holds for the longer run; for the shorter 
 | 30 FPS | 50 / 5.6, 5.1 | 62 / 5.0 | 104 / 4.5 | 176 / **4.0** | 140 / 4.2 |
 
 The CUDA sorter at 60 FPS: 235 steps, 2.3. The demo's default is now 8 threads.
+
+Later runs of 8 threads at 60 FPS were bimodal: about 41 steps per frame (score 5.5) in two runs and 65 to 71 (4.9) in three, with and without `--threads 8` given. The cause is not known; guesses: which cores the threads land on, or the other process that kept one core busy.
