@@ -2813,3 +2813,5 @@ Second push batch (`flow2/`, from the rot180 map as before): rightwards 0.38 and
 Blind 39, 1280x800 (the owner cancelled the full size render): right30 against swap38. Key A=right30 B=swap38. Predictions before showing: `tools/looks_score.py` A.npy,20.779 B.npy,21.939 ; Claude by eye swap38, unsure (the black band along the top may count against it). Not fully blind: the owner had just opened swap38 alone.
 
 Blind 39 answer (key A=right30 B=swap38): the owner says "The new one, B, looks better", though ideally the dark color now at the top middle gets pushed into a corner, top left or bottom right.
+
+A letter board and moves on it (`tools/ascii_map.py`, `tools/layout.py board` and `move`; the owner's chess idea). The board of the flow2 swap38 map itself looks very unlike its sorted result (bottom half especially), as does a quick placement without sorting, so moves on that map would not do what the board shows. Using the sorted picture shrunk to 96x96 as the map (`board/` in the bench directory) and rendering it at 1280 gives the same board in all but a handful of squares. So moves start from the shrunk sorted picture.

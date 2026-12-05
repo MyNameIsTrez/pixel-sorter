@@ -6,6 +6,9 @@ It only decides the starting arrangement: every one of the evenly spread input c
 
   python tools/layout.py combine BASE.npy OTHER.npy OUT.npy --region LEFT TOP RIGHT BOTTOM [--softness 0.05]
       takes OTHER inside the region (fractions of the image, from the top left) and BASE outside it
+  python tools/layout.py board SORTED.png OUT.npy
+      makes a map from a sorted picture. Rendering it gives nearly the same board again, so start moves from this: a
+      hand made map's board can look very unlike what the sorter turns it into.
   python tools/layout.py move MAP.npy OUT.npy J10 K10 L10 [--softness 2]
       moves chess-like squares (the board of tools/ascii_map.py): each square's contents go to the next square named,
       the last one's to the first. Prints the planned board; the sorter's result needs a render and may differ.
@@ -64,6 +67,15 @@ def move(color_map, squares, softness, columns=16, rows=10):
                           borderMode=cv2.BORDER_REFLECT)
         result += moved * (mask / total)[..., None]
     return result
+
+
+def board(image_path):
+    """Shrinks a sorted picture to a 96x96 map."""
+    with tempfile.TemporaryDirectory() as directory:
+        converted = Path(directory) / "image.npy"
+        run(BUILD / "pixel-convert", image_path, converted)
+        pixels = np.load(converted)[..., :3].astype(np.float32)
+    return cv2.resize(pixels, (96, 96), interpolation=cv2.INTER_AREA)
 
 
 def show(color_map):
@@ -143,6 +155,9 @@ def main():
         c.add_argument(name, type=Path)
     c.add_argument("--region", type=float, nargs=4, required=True, metavar=("LEFT", "TOP", "RIGHT", "BOTTOM"))
     c.add_argument("--softness", type=float, default=0.05)
+    b = commands.add_parser("board")
+    b.add_argument("image", type=Path)
+    b.add_argument("out", type=Path)
     m = commands.add_parser("move")
     m.add_argument("map", type=Path)
     m.add_argument("out", type=Path)
@@ -157,6 +172,10 @@ def main():
 
     if args.command == "combine":
         np.save(args.out, combine(np.load(args.base), np.load(args.other), args.region, args.softness))
+    elif args.command == "board":
+        result = board(args.image)
+        np.save(args.out, result)
+        show(result)
     elif args.command == "move":
         result = move(np.load(args.map), args.squares, args.softness)
         np.save(args.out, result)

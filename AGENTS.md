@@ -73,6 +73,7 @@ Since 2026-12-04 screen layouts and look for creases on 256x256 images, not 4096
 
 - The starting arrangement comes from a layout map: a 96x96 color plan, not pixels. Changing or blending maps keeps the histogram, since every input color is still placed exactly once.
 - `python tools/layout.py combine BASE.npy OTHER.npy OUT.npy --region LEFT TOP RIGHT BOTTOM` takes OTHER inside the region (fractions from the top left) and BASE outside, with a soft edge. Use it when the owner likes different parts of two results. Look for a new line along the seam.
+- Start moves from `python tools/layout.py board SORTED.png OUT.npy`: rendering that map gives nearly the same board (2026-12-05). A pushed or hand made map's own board can look very unlike its sorted result.
 - `python tools/layout.py move MAP.npy OUT.npy J10 K10 L10` cycles board squares (each goes to the next named, the last to the first) and prints the planned board, for chess-like strategy with the owner.
 - `python tools/layout.py render MAP.npy DIR [--width 2560]` places the colors, sorts with the wallpaper's recipe, runs the grain pass and the judge's pixel check, and writes `DIR/final.png`. Screen at 1280 wide (about 1 minute).
 - To talk strategy about where colors are, print the image with `python tools/ascii_map.py IMAGE` (the owner's idea, 2026-12-05: "this is very much like chess") and use its coordinates (columns A to P from the left, rows 1 to 10 from the bottom). Paste the grid into your reply.
