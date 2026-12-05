@@ -10,7 +10,7 @@ Older queues further down are partly done or overtaken. Checked against later se
 - Whole color exchanges, only for images where colors repeat many times (such as the tiled palette input). Untried. They cannot help the Cortex palette itself: each of its 255 colors occurs once, except one twice, so there they are plain pixel swaps, and that palette was already annealed at length (2026-12-04, below).
 - Feedback controlled temperature (the owner's idea): check the later annealing sections before starting.
 - Wallpaper: measures that see snakes and edges; layout steering inside the CUDA sorter; softening the green ridge of the current background. Paused: the owner is happy with it.
-- Unexplained: the swirls and brownish patch with local swaps; why slow cooling hurts long runs.
+- Unexplained: the swirls and brownish patch with local swaps.
 - Not attempted and optional: proofs in Lean, NP-hardness.
 
 Done since it was queued: comparison with a published method ("Blur, reassign, shrink").
@@ -797,7 +797,7 @@ where `a` is the autocorrelation of p and `c = a * I`. The swap kernel's rule is
 
 Design: Oklab, 512x512, radius 16, T0 3e6. Attempts per pixel and half life per pixel, mean of seeds 1 and 2: 80k/4k 2.18, 160k/8k 2.26, 320k/16k 2.25, 480k/24k 2.32, and 480k/4k **2.01**. Records in `results/runs.jsonl`.
 
-Longer runs help only if the half life stays short, so the extra time is a near greedy tail. The 60 s annealed line in the README (2.4) used a stretched schedule. Why slow cooling hurts is not known; untested guess: it spends long at temperatures that coarsen the large layout badly.
+Longer runs help only if the half life stays short, so the extra time is a near greedy tail. The 60 s annealed line in the README (2.4) used a stretched schedule. Explained on 2026-12-05, see "Why slow cooling hurt: the starting temperature".
 
 ## Prototype: dithering and target pictures by swapping (2026-12-03)
 
@@ -2949,3 +2949,18 @@ Quality per attempt is the same (judge, seeds 1 / 2, default options):
 Long runs on small images gain little, since they spend their time in minority mode. Also found: the mirrored totals allocated and zeroed their padded buffers every step. Keeping them took the single threaded mirrored run above from 34.3 s to 17.8 s with identical output.
 
 The README comparison (512x512, radius 16, 60 s, 2026-12-05): 1 thread ends at 4.73, 8 threads at 4.78, with the same time to each level, and the CUDA runs at 3.26 greedy and 2.40 annealed. Both CPU runs switch to minority mode early, so the graph was left as it is, with a note in the README. To gain there, minority mode would need threads.
+
+## Why slow cooling hurt: the starting temperature (2026-12-05)
+
+512x512, radius 16, current default schedule. Mean judge score of seeds 1 to 4 for each starting temperature T0; both lengths are 20 half lives.
+
+| T0 | 6e5 | 1e6 | 1.7e6 | 3e6 | 5e6 | 1e7 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 80,000 per pixel, half life 4,000 | 2.94 | 2.54 | 2.28 | **2.21** | 2.41 | 2.80 |
+| 320,000 per pixel, half life 16,000 | 2.26 | **2.05** | 2.07 | 2.28 | | 2.77 |
+
+Also 3e5 with the long half life: 2.75; 8e5: 2.11. With 8 seeds at T0 3e6 the long slow run scored 3.1% worse than the short one (2.296 against 2.226, worse in 7 of 8), so the old observation is real, and 320,000 with half life 4,000 scored 2.077.
+
+The best starting temperature falls as the half life grows. At T0 3e6 the long half life spends four times as many attempts above the temperatures where the short one does its work, and starting colder removes the loss. So time spent too hot damages the result, as guessed (what it damages in the image was not looked at). A start that is too cold is also bad: it quenches.
+
+Consequence: retune T0 whenever the half life changes. Tuned, four times the time with four times the half life (2.05) ties four times the time with a longer greedy tail (2.06 to 2.08), both about 7% below the short run. Not tested at 4096x4096.
