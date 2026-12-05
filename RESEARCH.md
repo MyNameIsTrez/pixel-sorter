@@ -2809,3 +2809,5 @@ The owner had the right30 push set as their background: `~/Backgrounds/pixel_sor
 The owner finds Claude's rating of their traced lines in blind 38 matches their own.
 
 Second push batch (`flow2/`, from the rot180 map as before): rightwards 0.38 and 0.45, and 0.30 and 0.38 with the dark blue cells left in the corner traded for the reddest cells at the top of the blue area (the owner's idea; 19 cells at 0.30, 85 at 0.38). Claude by eye: 0.38 and up leave no blue in the top right. The swap at 0.30 changes little. With the swap, 0.38 has a redder, less mauve corner than without. The price at 0.38: the black moves to a band along the middle of the top edge, and the bottom right corner darkens. 0.45 gains nothing over 0.38. Rendering swap38 at full size.
+
+Blind 39, 1280x800 (the owner cancelled the full size render): right30 against swap38. Key A=right30 B=swap38. Predictions before showing: `tools/looks_score.py` A.npy,20.779 B.npy,21.939 ; Claude by eye swap38, unsure (the black band along the top may count against it). Not fully blind: the owner had just opened swap38 alone.
