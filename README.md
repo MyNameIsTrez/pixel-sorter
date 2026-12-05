@@ -49,6 +49,23 @@ build/judge --blur --reference c512.npy sorted.npy
 
 For images of millions of pixels that you let run until they stop improving, also pass `--cuda-blur-fraction 0.3`: it starts slower, but ends lower.
 
+## A wallpaper
+
+`tools/layout.py` renders an image of 4,096,000 colors, evenly spread over all 16.7 million, at 2560x1600. It needs the GPU sorter.
+
+```bash
+python tools/layout.py render MAP.npy wallpaper
+```
+
+The result is `wallpaper/final.png`. It is made in these steps:
+
+1. The map, a 96x96 color plan, decides roughly where each color starts. Every color is still placed exactly once.
+2. The GPU sorter sorts with a wide, nearly Gaussian neighborhood (`--cuda-passes 3`) that is mirrored at the edges (`--cuda-mirror-borders`), first at radius 256 and then 192.
+3. A grain pass (`tools/dither_prototype.py`) makes short swaps that even out the fine grain.
+4. The judge checks that the pixels are still the ones that went in.
+
+The map is what decides the composition, since the sorter hardly moves large areas afterwards. A map can be made from any sorted or hand-drawn picture with `layout.py board`, and changed with `layout.py move` (swap board squares) or `layout.py combine` (take a region from another map). RESEARCH.md records which layouts looked better.
+
 ## Performance
 
 <p align="center"><img src="media/progress.svg" alt="Judge score over time for the CPU sorter, the greedy CUDA sorter and the annealed CUDA sorter" width="640"></p>
@@ -112,6 +129,10 @@ The sorters and the judge use Oklab.
 | `tools/bench.py`, `tools/plot_progress.py` | Run a sorter and plot its score over time. |
 | `tools/experiment.py`, `tools/results_table.py` | Run one configuration, record it in `results/runs.jsonl`, and tabulate the records. |
 | `tools/cheat_sort.py` | Baselines that skip the stochastic search, such as sorting by hex code or along a Hilbert curve. The judge accepts them and scores them far worse. |
+| `tools/layout.py` | Makes, edits and renders wallpaper layout maps. |
+| `tools/ascii_map.py` | Prints an image as a coarse grid of colored letters with chess-like coordinates. |
+| `tools/grouping.py` | Measures how much each color is split into separate patches. |
+| `tools/pair_test.py`, `tools/compare_test.py`, `tools/vision_test.py` | Write web pages for comparing images blind and testing which edges can be seen. |
 | `tools/verify.py` | Checks that two PNGs contain exactly the same colors. |
 | `tools/pgo.sh` | Rebuilds with profile-guided optimization. |
 

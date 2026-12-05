@@ -93,6 +93,11 @@ int main(int argc, char *argv[])
 		{
 			reference_path = argv[++i];
 		}
+		else if (arg == "-h" || arg == "--help")
+		{
+			paths.clear();
+			break;
+		}
 		else
 		{
 			paths.push_back(argv[i]);
