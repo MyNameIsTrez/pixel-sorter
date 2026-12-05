@@ -2881,3 +2881,7 @@ The flag also reaches `pixel-convert` and `judge`: with and without it, the conv
 The scripts of this night (`night.py` searches, `wheel.py` to `wheel3.py`, the local swap runs and `validate.py`, which `night.py` reads) are in commit 254a6dc under `tools/night_2026-12-05/`. They expect to be run from the repository with their files in the bench directory.
 
 Checked at full size (`local/moire_check.png`, native pixels): the swirls of the 128 tile image are in the file, fingerprint-like rings near the left edge, and it also has a brownish patch in the teal that the global run with a tenth of the swaps does not show. The cause of either is still unknown.
+
+### Lightness steepness as part of a layout score (2026-12-05)
+
+The owner: score the lightness distribution too. In blind 43 and 44 the black center of A also made very harsh edges, giving the red, blue and green tendrils; the harsh part is the areas between tendrils lying far too close to the black, circled at the magenta between blue and red (`results/vision/2026-12-05_blind43_circle.txt`, coordinates are on a 1024 wide canvas). A lightness-only view shows a sharp dark star there. On L alone (320x200, Gaussian 3): 99th percentile slope 1.04 for the black center wheel, 0.63 for the blind 42 winner, 0.82 for the white center wheel; bend 0.64, 0.57, 0.51. Both rank the rejected one worst. Three images, chosen after the answers, so this only shows the measures are not contradicted.
