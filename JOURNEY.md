@@ -27,7 +27,7 @@ Some things we learned that way:
 
 ## The wallpaper
 
-What mattered most turned out to be the starting layout, since the sorter hardly moves large areas afterwards. So layouts got their own tools: climbing, combining the good half of one with the good half of another, rotating a spike, and finally pushing the whole picture rightwards to get rid of some blue. A short grain pass cleans up the speckle.
+What mattered most turned out to be the starting layout, since the sorter hardly moves large areas afterwards. So layouts got their own tools: climbing, combining the good half of one with the good half of another, rotating a spike, and finally warping the map like a flowing liquid, held still at the left edge and pushed hardest on the right, which stretched the top left and swept a patch of blue out of the top right corner. A short grain pass cleans up the speckle.
 
 Overnight searches then found layouts with better numbers. None of them looked better to me. My current background has its blue, magenta and yellow in several patches, against the goal I had set, and I find it prettier anyway.
 
