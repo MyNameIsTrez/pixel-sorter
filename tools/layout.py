@@ -12,7 +12,7 @@ It only decides the starting arrangement: every one of the evenly spread input c
   python tools/layout.py move MAP.npy OUT.npy J10 K10 L10 [--softness 2]
       moves chess-like squares (the board of tools/ascii_map.py): each square's contents go to the next square named,
       the last one's to the first. Prints the planned board; the sorter's result needs a render and may differ.
-  python tools/layout.py render MAP.npy OUT_DIR [--width 2560] [--sigma 1.2] [--effort 1]
+  python tools/layout.py render MAP.npy OUT_DIR [--width 2560] [--sigma 1.2] [--effort 0.1]
       writes OUT_DIR/final.png at 16:10: places the colors, sorts, runs the grain pass and checks the pixels
 """
 import argparse
@@ -119,7 +119,7 @@ def run(*command):
     subprocess.run([str(c) for c in command], check=True, stdout=subprocess.DEVNULL)
 
 
-def render(map_path, directory, width, sigma, effort=1.0):
+def render(map_path, directory, width, sigma, effort=0.1):
     height = width * 5 // 8
     directory.mkdir(parents=True, exist_ok=True)
     all_colors = directory / "all.npy"
@@ -168,7 +168,7 @@ def main():
     r.add_argument("directory", type=Path)
     r.add_argument("--width", type=int, default=2560)
     r.add_argument("--sigma", type=float, default=1.2)
-    r.add_argument("--effort", type=float, default=1, help="scales the swaps tried per pixel")
+    r.add_argument("--effort", type=float, default=0.1, help="scales the swaps tried per pixel; 1 is what backgrounds up to 2026-12-05 used")
     args = parser.parse_args()
 
     if args.command == "combine":
