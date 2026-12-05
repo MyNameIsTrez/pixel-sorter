@@ -2899,3 +2899,5 @@ That guess is wrong: the same plan sorted without mirrored borders (`radial/nomi
 The plan explains the dark corners: 98% of the darkest tenth of `wheel/white_mid.npy` lies in the four corner ninths, so the sorter only kept what it was given.
 
 Search with the lightness steepness term (`night_light.py`, from the center search's result, seed 301, 20 min): 1 of 512 kept (stray 0.0211 to 0.019, steepness 0.791 to 0.769). Its render (`radial/light1/final.png`) has black in one corner only. By Claude's eye its flaws are the white streak from the bottom to the upper right, a dark red smudge at the upper left, and a dark green strip down the left edge. This layout descends from blind 44 B, which already had one black corner, so the term is not what produced that.
+
+Redrawn plan (white middle, darkness fading in from the top left corner, reach 90 and 160 px at 320x200; `radial/one90`, `one160`): the dark is mostly in that corner, but there is a dark red smudge near it and green appears on both sides. By eye neither comes close to the current background.
