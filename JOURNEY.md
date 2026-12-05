@@ -18,7 +18,7 @@ At some point speed stopped being the problem. Runs converged quickly; they just
 
 It turns out a number and a pair of eyes disagree a lot. We tried other color spaces, blurred scores, patch counts and published perceptual measures, but none of them could be trusted on its own.
 
-So I became the judge. Claude generated a page with [`tools/pair_test.py`](tools/pair_test.py) that flips in place between two whole images labeled A and B. I picked the one that looked better, and then I could draw with my mouse over the lines and flaws that bothered me. Before each test Claude wrote down a prediction, from a score and from its own eye. The predictions were wrong often enough to keep us humble. For talking about where colors should go, we also used a grid of letters as if it were chess ("J10 to K10").
+So we let my eyes decide. Claude generated a page with [`tools/pair_test.py`](tools/pair_test.py) that flips in place between two whole images labeled A and B. I picked the one that looked better, and then I could draw with my mouse over the lines and flaws that bothered me. Before each test Claude wrote down a prediction, from a score and from its own eye. The predictions were wrong often enough to keep us humble. For talking about where colors should go, we also used a grid of letters as if it were chess ("J10 to K10").
 
 Some things we learned that way:
 
