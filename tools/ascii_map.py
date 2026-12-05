@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Prints an image as a small grid of letters, one per square cell's average color, with chess-like coordinates.
+Each letter is printed in that average color (24 bit ANSI), on a mid grey so that near black stays readable.
 
 Columns are lettered from the left, rows numbered from the bottom, as on a chess board.
 
@@ -42,7 +43,11 @@ def main():
     names = "   " + " ".join(string.ascii_uppercase[: args.columns])
     print(names)
     for number, row in zip(range(rows, 0, -1), cells):
-        print("%2d %s %d" % (number, " ".join(letter(*pixel[::-1]) for pixel in row), number))
+        colored = ""
+        for blue, green, red in row:
+            r, g, b = (round(255 * float(v)) for v in (red, green, blue))
+            colored += "\033[48;2;128;128;128;38;2;%d;%d;%d;1m%s " % (r, g, b, letter(red, green, blue))
+        print("%2d %s\033[0m %d" % (number, colored, number))
     print(names)
     print(LEGEND)
 
