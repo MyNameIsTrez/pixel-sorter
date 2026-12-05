@@ -2779,3 +2779,5 @@ Drastic changes to one area (`spike/` in the bench directory, `make.py`): the 48
 Blind 36, 1280x800 flipped in place: the combined map (current background's) against rot180. Key A=rot180 B=base. Predictions before showing: `tools/looks_score.py` A.npy,18.766 B.npy,20.404 ; Claude by eye rot180.
 
 Blind 36 answer: the owner prefers A, rot180: the bottom left "for sure", and the large pink and blue area from the bottom middle to the bottom right got less blue, which looks better. Both predictions held. They also see "a little bit distracting swirlies of red and blue" at the top right of both images.
+
+The owner circled the "bacteria on a dish" look at the top right, around x 1060 to 1196, y 89 to 200 of the 1280 wide image A (trace in `blind36/`): dark red against dark blue, which "contrast very heavily". At pixel level (6x nearest neighbor) the red dots there are evenly spaced, with no clumps seen by Claude. The trace file says the page showed the 1280 wide image 2299 CSS px wide at pixel ratio 1, a 1.8 times stretch. Guess: that uneven stretch turns the even dots into blotches. To check at 1:1.
