@@ -2875,3 +2875,5 @@ A further 20 minutes from chain 4 (chain 6, seed 106) kept 1 of 556 tries (stray
 GPU safety check (2026-12-05, after the option renames): `compute-sanitizer` memcheck on whole runs and racecheck on the first 6 launches matching `swap`, 64x64, radius 8, with the default, with mirrored borders, 3 passes, lightness weight 4 and annealing together, and with `--cuda-blur`: no errors or hazards, and the judge pixel check passed each time.
 
 The flag also reaches `pixel-convert` and `judge`: with and without it, the converted test images (`--colors 512 512`, `--all-colors`, the elephant) and PNGs written back are byte identical and the box score of an unsorted 512x512 image matches in all printed digits; the blur score differs in the seventh digit (32.0518361 against 32.0518343). Earlier records stay comparable.
+
+The scripts of this night (`night.py` searches, `wheel.py` to `wheel3.py`, the local swap runs and `validate.py`, which `night.py` reads) are in commit 254a6dc under `tools/night_2026-12-05/`. They expect to be run from the repository with their files in the bench directory.
