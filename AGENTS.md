@@ -32,6 +32,7 @@ Since 2026-12-04 the owner sees the big gains in quality in what is sorted for (
 
 ## Experiments
 
+- Never start a long unattended run before seeing output from a short one, even when the owner is asleep and long experiments are allowed. Chain runs of about 20 minutes and look at each result before starting the next (the owner, 2026-12-05, about a 4.5 hour search loop: a bug or a needed improvement would only show at the end). The first such check found that a run had reused an earlier run's random seed.
 - A run takes about 10 s (user's rule, 2026-12-03): normally the 512x512 image from `build/pixel-convert --colors 512 512 c512.npy`, radius 16, 80,000 attempted swaps per pixel. Longer runs are acceptable only while checking how well short results map to large images; announce them and why.
 - Image size is part of the configuration. Confirm winners on the 4096x4096 image of all 16.7 million colors (`--all-colors`) at radius 128.
 - Test images hold evenly spread colors, each once, shuffled: repeated colors make an easier problem. Their sides are powers of two.
