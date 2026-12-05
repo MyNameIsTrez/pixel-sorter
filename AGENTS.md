@@ -114,6 +114,8 @@ My understanding from their reactions, not a specification. Correct it when they
 - The background's colors stay evenly spread over all 16.7 million: choosing which colors to leave out, to make a smoother image, feels like cheating to the owner (2026-12-04). Only the arrangement may change.
 - Do not start steering composition (where areas end up) unless the owner asks: there are countless ways to compose the pixels, "which is why I'm hesitant to open that wormhole". The shuffle decides the layout.
 
+Later on 2026-12-05 the owner doubted the weight of this goal: their current background (`flow/right30.npy`) has blue, magenta and yellow in several patches and still looks prettier than every layout from the night's patch count searches, so "maybe the patch count doesn't matter as much as I thought". White in the middle is not by itself a way to a prettier image either. Judge candidates against the current background by eye, not by stray.
+
 ## Judging a result by eye
 
 When the owner reports what they see, answer every observation separately: look at that spot in the image, then say whether you agree, partly agree or cannot see it, with a red circled copy. Recording their ranking alone is not an answer.
