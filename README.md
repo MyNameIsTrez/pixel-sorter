@@ -6,7 +6,7 @@
 
 The sorter repeatedly picks two random pixels and swaps them if that puts both next to more similar colors. This project served to generate a desktop background.
 
-<p align="center"><img src="media/background.jpg" alt="The sorted desktop background" width="640"></p>
+<p align="center"><a href="media/background_2560x1600.png"><img src="media/background.jpg" alt="The sorted desktop background" width="640"></a></p>
 
 ## Quick start
 
