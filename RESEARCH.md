@@ -6,7 +6,9 @@ Running notes on what was tried, measured and read, so that the next attempt doe
 
 Older queues further down are partly done or overtaken. Checked against later sections by searching, not by rereading everything.
 
-- 8 byte records (average plus palette index) for at most 65,536 colors, checked by byte identical output. Speed only.
+- 8 byte records (average plus palette index) for at most 65,536 colors, checked by byte identical output. Speed only. Left on 2026-12-05: a large change for speed, which is no longer where the gains are.
+- Threads for the CPU sorter's minority mode, without which small images gain nothing from `--threads`.
+- The live demo's `--cpu` sorter still uses one thread. Needs the camera to test, so it waits for the owner.
 - Whole color exchanges, only for images where colors repeat many times (such as the tiled palette input). Untried. They cannot help the Cortex palette itself: each of its 255 colors occurs once, except one twice, so there they are plain pixel swaps, and that palette was already annealed at length (2026-12-04, below).
 - Feedback controlled temperature (the owner's idea): untried. At 512x512 a rule for the starting temperature now covers much of what it was for (see the end). Its check at 4096x4096 (see the end) fits only the longer run.
 - Wallpaper: measures that see snakes and edges; layout steering inside the CUDA sorter; softening the green ridge of the current background. Paused: the owner is happy with it.
