@@ -33,4 +33,4 @@ build/pixel-convert sorted.npy sorted.png
 
 ## More
 
-[RESEARCH.md](RESEARCH.md) holds the experiments and measurements, including the negative results. The scripts in `tools/` describe themselves at the top of each file and need `pip install -r tools/requirements.txt`.
+[JOURNEY.md](JOURNEY.md) tells how the project went, as a light read. [RESEARCH.md](RESEARCH.md) holds the experiments and measurements, including the negative results. The scripts in `tools/` describe themselves at the top of each file and need `pip install -r tools/requirements.txt`.
