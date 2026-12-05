@@ -12,7 +12,7 @@ It only decides the starting arrangement: every one of the evenly spread input c
   python tools/layout.py move MAP.npy OUT.npy J10 K10 L10 [--softness 2]
       moves chess-like squares (the board of tools/ascii_map.py): each square's contents go to the next square named,
       the last one's to the first. Prints the planned board; the sorter's result needs a render and may differ.
-  python tools/layout.py render MAP.npy OUT_DIR [--width 2560] [--sigma 1.2]
+  python tools/layout.py render MAP.npy OUT_DIR [--width 2560] [--sigma 1.2] [--effort 1]
       writes OUT_DIR/final.png at 16:10: places the colors, sorts, runs the grain pass and checks the pixels
 """
 import argparse
@@ -119,7 +119,7 @@ def run(*command):
     subprocess.run([str(c) for c in command], check=True, stdout=subprocess.DEVNULL)
 
 
-def render(map_path, directory, width, sigma):
+def render(map_path, directory, width, sigma, effort=1.0):
     height = width * 5 // 8
     directory.mkdir(parents=True, exist_ok=True)
     all_colors = directory / "all.npy"
@@ -137,7 +137,7 @@ def render(map_path, directory, width, sigma):
     sorted_path = directory / "sorted.npy"
     for seed, (source, radius, per_pixel) in enumerate(((start, width // 10, 19670), (sorted_path, width * 3 // 40, 59010)), 1):
         run(BUILD / "pixel-sorter-cuda", source, sorted_path, "-k", radius, "--cuda-passes", 3, "--cuda-mirror-borders",
-            "--seed", seed, "-s", 100000, "--max-attempted-swaps", per_pixel * width * height)
+            "--seed", seed, "-s", 100000, "--max-attempted-swaps", int(effort * per_pixel * width * height))
     run(BUILD / "pixel-convert", sorted_path, directory / "sorted.png")
     dither_prototype.run(str(directory / "sorted.png"), str(directory / "final.png"), sigma=sigma)
 
@@ -168,6 +168,7 @@ def main():
     r.add_argument("directory", type=Path)
     r.add_argument("--width", type=int, default=2560)
     r.add_argument("--sigma", type=float, default=1.2)
+    r.add_argument("--effort", type=float, default=1, help="scales the swaps tried per pixel")
     args = parser.parse_args()
 
     if args.command == "combine":
@@ -181,7 +182,7 @@ def main():
         np.save(args.out, result)
         show(result)
     else:
-        render(args.map, args.directory, args.width, args.sigma)
+        render(args.map, args.directory, args.width, args.sigma, args.effort)
 
 
 if __name__ == "__main__":

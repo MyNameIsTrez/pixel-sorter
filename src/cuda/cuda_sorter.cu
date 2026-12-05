@@ -104,7 +104,7 @@ struct __align__(16) Record
 	ushort4 pixel;
 };
 
-__global__ void swap_kernel(ushort4 *pixels, const Record *records, Permutation perm, int pair_count, int width, int height, int kernel_radius, int shift, int tile_size, int block_pairing, int pixel_count, float temperature, int lightness_weight, bool mirror, Record *records_to_update, unsigned long long *swaps, int getenv_shift)
+__global__ void swap_kernel(ushort4 *pixels, const Record *records, Permutation perm, int pair_count, int width, int height, int kernel_radius, int shift, int tile_size, int block_pairing, int pixel_count, float temperature, int lightness_weight, bool mirror, Record *records_to_update, unsigned long long *swaps)
 {
 	const int thread = blockIdx.x * blockDim.x + threadIdx.x;
 	bool swapped = false;
@@ -118,18 +118,15 @@ __global__ void swap_kernel(ushort4 *pixels, const Record *records, Permutation 
 		// The cheat mode: the pairs are the consecutive elements of a permutation of the tile they are in
 		const int pairs_per_tile = tile_size * tile_size / 2;
 		const int tile = thread / pairs_per_tile;
-		const bool shifted = getenv_shift != 0;
-		const int tiles_x = (width + tile_size - 1) / tile_size + (shifted ? 1 : 0);
-		const int offset_x = shifted ? static_cast<int>(mix(perm.keys[1]) % tile_size) : 0;
-		const int offset_y = shifted ? static_cast<int>(mix(perm.keys[2]) % tile_size) : 0;
+		const int tiles_x = (width + tile_size - 1) / tile_size;
 		const uint32_t local1 = permute(perm, 2 * (thread % pairs_per_tile), tile);
 		const uint32_t local2 = permute(perm, 2 * (thread % pairs_per_tile) + 1, tile);
-		const int x1 = (tile % tiles_x) * tile_size + local1 % tile_size - offset_x;
-		const int y1 = (tile / tiles_x) * tile_size + local1 / tile_size - offset_y;
-		const int x2 = (tile % tiles_x) * tile_size + local2 % tile_size - offset_x;
-		const int y2 = (tile / tiles_x) * tile_size + local2 / tile_size - offset_y;
+		const int x1 = (tile % tiles_x) * tile_size + local1 % tile_size;
+		const int y1 = (tile / tiles_x) * tile_size + local1 / tile_size;
+		const int x2 = (tile % tiles_x) * tile_size + local2 % tile_size;
+		const int y2 = (tile / tiles_x) * tile_size + local2 / tile_size;
 		// The tiles on the right and bottom edges can stick out of the image
-		valid = x1 >= 0 && y1 >= 0 && x2 >= 0 && y2 >= 0 && x1 < width && y1 < height && x2 < width && y2 < height;
+		valid = x1 < width && y1 < height && x2 < width && y2 < height;
 		i1 = y1 * width + x1;
 		i2 = y2 * width + x2;
 	}
@@ -442,8 +439,7 @@ public:
 				std::cerr << "--cheat-tile-size needs an even size" << std::endl;
 				exit(EXIT_FAILURE);
 			}
-			const int extra = getenv("SHIFT_TILES") ? 1 : 0;
-			const int tiles = ((width + tile_size - 1) / tile_size + extra) * ((height + tile_size - 1) / tile_size + extra);
+			const int tiles = ((width + tile_size - 1) / tile_size) * ((height + tile_size - 1) / tile_size);
 			pair_count = tiles * (tile_size * tile_size / 2);
 			std::cout << "CHEAT MODE: only swapping pixels within " << tile_size << "x" << tile_size << " tiles" << std::endl;
 		}
@@ -529,7 +525,7 @@ public:
 				key = rng();
 			}
 
-			swap_kernel<<<get_block_count(pairs), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, perm, pairs, width, height, kernel_radius, sum_shift + total_shift, tile_size, block_pairing, pixel_count, current_temperature(), lightness_weight, mirror_borders, passes > 1 ? d_neighbor_totals : nullptr, d_swaps, getenv("SHIFT_TILES") != nullptr);
+			swap_kernel<<<get_block_count(pairs), BLOCK_SIZE>>>(d_pixels, d_neighbor_totals, perm, pairs, width, height, kernel_radius, sum_shift + total_shift, tile_size, block_pairing, pixel_count, current_temperature(), lightness_weight, mirror_borders, passes > 1 ? d_neighbor_totals : nullptr, d_swaps);
 			CUDA_CHECK(cudaGetLastError());
 		}
 

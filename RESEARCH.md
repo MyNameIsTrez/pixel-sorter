@@ -2857,3 +2857,13 @@ The CPU sorter now has the CUDA sorter's `--lightness-weight`, `--mirror-borders
 Adding them changed the default output. Cause: `-Ofast` let GCC divide the neighbor totals by their count through a reciprocal, estimated (`vrcpps`) or exact (`1/c`, then a multiply), depending on how the code happened to vectorize, so the truncated average could be off by one. `-mrecip=none` and `-fno-reciprocal-math` did not stop the estimate (GCC 16.2.1); `-fno-unsafe-math-optimizations` did. With that flag in both builds and mode switching off, old and new code give byte identical outputs (512x512, radius 8 and 64, 19 and 76 attempts per pixel), at the same speed (2.3 s for 1e8 attempts).
 
 Found on the way: a CPU run that leaves majority mode is not reproducible in general, because the switch is decided by timing. The unchanged old build gave different outputs on 128x128 when the switch landed on step 64 instead of 128.
+
+## Local swaps and fewer swaps from a layout start (2026-12-05)
+
+Question (the owner): with clumping wanted, would local swaps be much faster? Experiment code in commit 886b0ea, then removed: `--cheat-tile-size` with the tile grid moved by a random offset every step (`SHIFT_TILES=1`), so pairs are local without fixed borders. Scripts in `local/` in the bench directory.
+
+- From a shuffled start (512x512, radius 16) local swaps are far worse: at 2e10 attempts, global 3.5, tiles of 256 6.2, 64 40, 16 143 (two seeds agree).
+- From the black wheel layout (1280x800, the wallpaper recipe without grain pass, one seed, judge radius 96): global 13.99; tiles 64 to 512 scored 14.4 to 14.6 with slightly more stray (0.023 to 0.025 against 0.022). Their shorter times came from pairs falling outside the image, which are skipped but counted. Global swaps with 0.4, 0.2, 0.1 of the attempts: 14.11, 14.27, 14.56 in 45, 23, 12 s (full: 112 s), stray unchanged. So local swaps give no speedup, and tiles of 128 also showed moire-like swirls (Claude, by eye). Why they form is not known.
+- The recipe spends most of its time on the last 4% of the score. By Claude's eye the tenth run also has softer rays around the dark center. `layout.py render --effort 0.1` does this. Blind 45 asks the owner.
+
+Blind 45 (`blind45/`, 1280x800 with the grain pass, pixel checks passed): the black wheel chain 3 map, A = a tenth of the swaps, B = the full recipe. Predictions before showing: judge at radius 96 (14.0 full, 14.6 tenth) B; stray (0.022 against 0.021) a tie within noise; Claude by eye A, slightly (the three dark rays from the center are softer). Answer: pending.
