@@ -74,6 +74,7 @@ Since 2026-12-04 screen layouts and look for creases on 256x256 images, not 4096
 - The starting arrangement comes from a layout map: a 96x96 color plan, not pixels. Changing or blending maps keeps the histogram, since every input color is still placed exactly once.
 - `python tools/layout.py combine BASE.npy OTHER.npy OUT.npy --region LEFT TOP RIGHT BOTTOM` takes OTHER inside the region (fractions from the top left) and BASE outside, with a soft edge. Use it when the owner likes different parts of two results. Look for a new line along the seam.
 - `python tools/layout.py render MAP.npy DIR [--width 2560]` places the colors, sorts with the wallpaper's recipe, runs the grain pass and the judge's pixel check, and writes `DIR/final.png`. Screen at 1280 wide (about 1 minute).
+- To talk strategy about where colors are, print the image with `python tools/ascii_map.py IMAGE` (the owner's idea, 2026-12-05: "this is very much like chess") and use its coordinates (columns A to P from the left, rows 1 to 10 from the bottom). Paste the grid into your reply.
 - Maps are in `~/agent-workspaces/pixel-sorter-bench/`: `maps/climb11.npy` was the grain pass background's, `climb4/best.npy` the one it was compared with in blind 34, `combine/map.npy` those two combined (bottom left from climb 4, blind 35), `spike/rot180.npy` that with the area around the bottom left spike rotated (blind 37), `flow/right30.npy` that pushed rightwards to remove the blue at the top right, the current background (blind 38).
 
 ## Keeping experiments
