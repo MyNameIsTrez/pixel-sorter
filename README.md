@@ -22,7 +22,7 @@ build/pixel-convert sorted.npy sorted.png
 `build/pixel-sorter-cuda` takes the same arguments and is far faster. See `--help` for the options.
 
 - **Score:** `build/judge --kernel-radius 5 --reference elephant.npy sorted.npy` (lower is better, and it fails if any pixel was lost or added).
-- **Wallpaper:** `python tools/layout.py render MAP.npy OUT_DIR` renders a 2560x1600 image on the GPU. A map is a rough color plan, made from any picture with `layout.py board`.
+- **Wallpaper:** `python tools/layout.py render maps/background.npy OUT_DIR --effort 1` renders the background above at 2560x1600 on the GPU. A map is a rough color plan, made from any picture with `layout.py board`.
 - **Camera:** `build/pixel-sorter-demo` sorts your camera image live.
 
 ## Performance

@@ -2994,3 +2994,7 @@ python tools/bench.py annealed $bench --bin build/pixel-sorter-cuda -- --anneal-
 python tools/plot_progress.py --input c512.npy --kernel-radius 16 --log --output media/progress.svg \
 	"CPU=build/bench/cpu/run_frames.csv" "CUDA greedy=build/bench/greedy/run_frames.csv" "CUDA annealed=build/bench/annealed/run_frames.csv"
 ```
+
+## Scratch data deleted (2026-12-06)
+
+`~/agent-workspaces/pixel-sorter-bench/` and `build/bench/` were deleted at the owner's request, so paths into them above no longer exist. The layout maps of the later backgrounds are in `maps/` (`flow/right30.npy` is `maps/background.npy`).
