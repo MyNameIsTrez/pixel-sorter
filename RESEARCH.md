@@ -8,7 +8,7 @@ Older queues further down are partly done or overtaken. Checked against later se
 
 - 8 byte records (average plus palette index) for at most 65,536 colors, checked by byte identical output. Speed only.
 - Whole color exchanges, only for images where colors repeat many times (such as the tiled palette input). Untried. They cannot help the Cortex palette itself: each of its 255 colors occurs once, except one twice, so there they are plain pixel swaps, and that palette was already annealed at length (2026-12-04, below).
-- A distance weighted kernel, and feedback controlled temperature (both the owner's ideas): check the later kernel and annealing sections before starting.
+- Feedback controlled temperature (the owner's idea): check the later annealing sections before starting.
 - Wallpaper: measures that see snakes and edges; layout steering inside the CUDA sorter; softening the green ridge of the current background. Paused: the owner is happy with it.
 - Unexplained: the swirls and brownish patch with local swaps; why slow cooling hurts long runs.
 - Not attempted and optional: proofs in Lean, NP-hardness.
@@ -566,7 +566,7 @@ Large differences carry over (greedy, the hottest setting). The settings within 
 
 Image size is part of the configuration (user, 2026-12-02): a different ranking at a small size is a result about that size. Tune at 1024, 2048 and 4096, see whether the best settings move smoothly with size, and fit that trend. Radius relative to image size and the cache fit both change with size.
 
-## Idea: distance weighted kernel (user, 2026-12-02, not tried)
+## Idea: distance weighted kernel (user, 2026-12-02; later done as repeated box passes, `--passes`)
 
 The 2023 OpenCL code (commit 86033e6) weighted neighbors by 1 / (distance squared + 1); today's sorters and judge use a flat square box. Weights keep the score meaningful when the radius covers the image. Options: cuFFT convolution (any weights, cost nearly independent of size; unmeasured), sum or repetition of box blurs (cheap, approximate), NPP nppiFilterBorder (direct, too slow at radius 128). Thrust and CUB have no convolution. The judge must change with it, so all baselines would need redoing. cuFFT may well be slower than our own implementation (user): it is general purpose, and we know things it cannot use, such as a fixed symmetric real kernel, uint16 input, that only a truncated average is needed, that stale or approximate results are acceptable, and that few pixels change per step late in a run. Measure cuFFT as the baseline to beat.
 
@@ -2063,7 +2063,7 @@ Full size results of the climbed maps (4096x4096, radius 128, 330e9 attempts, pl
 | climbed seed 2 | **2.28** | 23.5 | 0.100 | 4.36 |
 | a then b (gradient start) | 3.00 | 42.2 | 0.116 | 7.79 |
 
-### Blind test 15 (set up 2026-12-04, not yet answered)
+### Blind test 15 (set up 2026-12-04, answered below)
 
 `~/agent-workspaces/pixel-sorter-bench/blind15/`. A = SOM 64x64 (`box_som64_330e9`), B = climbed seed 11, C = gradient start (`box_gradstart_330e9`, the owner's current favorite), D = climbed seed 2.
 
@@ -2082,7 +2082,7 @@ Predicted by looks_score (best first): A, B, D, C. Predicted by Claude by eye: B
 
 At radius 1 alone, 3e6 annealing moves already give 13.85, against a median of 20 for greedy runs from shuffled. By eye (Claude) all are very clean: one dark corner, magenta in a corner, even ramps. The best layouts of the 1 to 8 and 1 to 12 objectives (different seeds) are almost the same arrangement, a hint that it is near the optimum (guess).
 
-### Blind test 16 (set up 2026-12-04, not yet answered)
+### Blind test 16 (set up 2026-12-04, answered below)
 
 `~/agent-workspaces/pixel-sorter-bench/blind16/`. A = radii 1 to 8 seed 2, B = reference recipe, C = radii 1, 2, 4 seed 3, D = radii 1 to 12 seed 7. Predicted by the sum of normalized scores at radii 1 to 12 (best first): A, C, D, B. Predicted by Claude by eye: D, A, B, C.
 
@@ -2350,7 +2350,7 @@ Code in commit ccc0856 (`tools/stroke_edges.py`, removed after). Per traced squa
 - Subtracting the surrounding slope made every space worse (best 0.73).
 - Only three regions, and many variants tried, so the order among the top measures is not established. This is about where he sees edges in these squares, not about thresholds or ranking whole images.
 
-### Which of two squares is harsher (designed, not yet answered)
+### Which of two squares is harsher (designed, answered below)
 
 The owner's thresholds for "line or gradient" drift, and phantom lines happen, so the next test only asks which of two squares has the harsher edge. `tools/compare_test.py`, 68 pairs of 190 px squares from 13 box results at 1024 shown at 2x: 24 pairs where slope in ICtCp and Oklab disagree most, 8 ICtCp against sRGB, 8 against Oklab without lightness, 20 random, 8 repeats with sides swapped (his consistency). A square's score is the 97th percentile of its slope. Every measure's prediction is in `results/vision/compare_pairs.json`, committed before the answers; ICtCp disagrees with Oklab on 60% of the non-repeat pairs, sRGB 52%, Oklab chroma 32%, CIELAB 15%. No eye prediction by the agent. Judge measures on all non-repeat pairs, and on the random ones for an unbiased rate.
 
@@ -2494,7 +2494,7 @@ Sorted like the screening (256, `--cuda-passes 3 -k 4`, mirrored, two stages; `f
 
 Correction: the owner sees curves and edges in both hidden a and hidden b, and looking again so does Claude (`fiber/lines_a.png`, `lines_b.png` draw them). Hidden a: a long edge across the middle, and one along each side and the bottom. Hidden b: a blue to teal boundary, the lower edge of the blue area, a red ridge, a rounded magenta area and stripes at the bottom left. The earlier "no bands or blobs" overlooked them.
 
-### Blind test 23: grain against our best (set up 2026-12-04, not yet answered)
+### Blind test 23: grain against our best (set up 2026-12-04, answered below)
 
 The owner wanted an A/B before judging the trade. Hide a (unsorted, 4096) against the best sorted image (4096 Gaussian Oklab, blind test 22's A), `~/agent-workspaces/pixel-sorter-bench/blind23/grain_ab.html`, `tools/pair_test.py --size 1437` so that the page's 1437 px are the screen's. Even so the 4096 images are shrunk 2.85 times, which softens the grain.
 
@@ -2530,7 +2530,7 @@ From climb11, mutating one region of the map (smooth, warp, swirl, or retrain, r
 
 Same start and swaps, `--cuda-passes 3`, radius 2, 4, 6, 8, 12, 16: slope score 20.40, 18.90, 18.36, 18.10, 18.07, 18.05 (`climb2/radius.py`, 15 s). Radius 8 gains 4.2% over 4, more than the hill climb's 0.8%. Claude by eye: wider is calmer with fewer thin spokes, and from 12 on grain shows. One seed. Note that the slope score smooths away grain, so it cannot be trusted about that cost.
 
-### Blind test 24 (set up 2026-12-04, not yet answered)
+### Blind test 24 (set up 2026-12-04, answered below)
 
 Radius 4 against radius 8, the 256 results upscaled to 1437, `~/agent-workspaces/pixel-sorter-bench/blind24/radius_ab.html`. Predictions: slope score: radius 8. Claude by eye: radius 8.
 
@@ -2540,7 +2540,7 @@ Answer: **B (radius 8), slightly better** (`results/vision/2026-12-04_blind24.tx
 
 Same total swaps, `--cuda-passes 3`, stages by radius (`climb2/shrink.py`), slope score: 8,8 18.10; **16,8 17.70**; 16,4 18.26; 16,8,4 18.01; 16,8,2 19.58; 8,4 18.39. The last stage's radius matters most (smaller brings back thin blobs), and a wider first stage helps a little. Claude by eye: 16,8 is the calmest, with a bit more speckle at the left and top.
 
-### Blind test 25 (set up 2026-12-04, not yet answered)
+### Blind test 25 (set up 2026-12-04, answered below)
 
 8,8 against 16,8, upscaled to 1437, `~/agent-workspaces/pixel-sorter-bench/blind25/shrink_ab.html`. Predictions: slope score: 16,8. Claude by eye: 16,8.
 
@@ -2560,7 +2560,7 @@ Not the short sort: 16 times the swaps changes nothing. The size hardly lowers i
 
 Answer to blind test 25: no real preference (`results/vision/2026-12-04_blind25.txt`): the owner found both too noisy to choose and clicked B (16,8) arbitrarily, to save traces. They pointed out that the difference is very large, which Claude had called small after judging from a small montage and the score: in the upper left, 8,8 has a large solid purple to gray blob that 16,8 mostly breaks up into speckle. They also see the speckle of `speckle.png` as plain at 256 and a fine dust at 1024, as Claude did.
 
-### Blind test 26 (set up 2026-12-04, not yet answered)
+### Blind test 26 (set up 2026-12-04, answered below)
 
 Test 25 again at 1024 with radii scaled by 4 (32,32 against 64,32), `~/agent-workspaces/pixel-sorter-bench/blind26/bigger_ab.html` (`make.py`, 50 s). Predictions: slope score: 16,8 (16.15 against 17.10). Claude by eye: 16,8.
 
@@ -2570,7 +2570,7 @@ Answer to blind test 26: A, which is 16,8 scaled (64 then 32), as the slope scor
 
 At 256 (first radius, second radius; slope score): 8,8 18.10; 16,8 17.70; 32,8 17.93; 64,8 20.35 (the layout breaks up); 32,16 18.40; 16,16 18.05 (`wider/run.py`). By eye 32,16 had the fewest blobs there but much speckle, so the wider ones were rendered at 1024 (`blind27/run.py`): 64,32 16.15; 128,32 16.10; 128,64 15.31. By Claude's eye 128,64 is clearly the calmest: the lone patches are nearly all gone.
 
-### Blind test 27 (set up 2026-12-04, not yet answered)
+### Blind test 27 (set up 2026-12-04, answered below)
 
 64,32 against 128,64 at 1024, `blind27/wider_ab.html`. Predictions: slope score: 128,64. Claude by eye: 128,64.
 
@@ -2578,7 +2578,7 @@ Answer to blind test 27: A, which is 128,64, "significantly smoother, with even 
 
 The owner also traced the ripple arcs of 128,64 as 13 parallel curves (`results/vision/2026-12-04_blind27_arcs.txt`), in the area and direction Claude saw them: structure that faint is visible to them.
 
-### 4096 check and blind test 28 (set up 2026-12-04, not yet answered)
+### 4096 check and blind test 28 (set up 2026-12-04, answered below)
 
 All 16.7M colors, climb11 placed by `lib.place`, `--cuda-passes 3`, mirrored borders, 2,250 then 6,750 swaps per pixel (a ninth of the usual; about 2.5 minutes an image), radius 256 then 128 against 512 then 256 (`blind28/run.py`). Slope score at 1024: 16.53 against 14.84. By Claude's eye 512,256 is much smoother and the grain no longer shows at screen size; the ripple spot of test 27 shows no arcs in either. A new flaw: a ridged, rock-like texture in the cyan at full size, strong in 256,128 and faint in 512,256. It is already in the unsorted start (the placement's blocks and bands), so the short sort has not yet removed it (that longer runs would is a guess). Predictions: slope score: 512,256. Claude by eye: 512,256.
 
@@ -2586,7 +2586,7 @@ Answer to blind test 28, said in chat: B, which is 512,256, "significantly bette
 
 The creases in 512,256: the owner saw none in the plain image. Claude located five patches with a boosted detail view (cyan left of center, dark teal and olive at the upper right, orange at the right, yellow left of center; `blind28/ridge1.png` to `ridge5.png`). Continuing that image for 13,500 more swaps per pixel at radius 256 (206 s, `long29/run.py`) faded them: detail RMS (Gaussian 3 minus 24, grain included) 2.44 to 1.77 in the strongest patch, 17 to 22% lower in the other four. So they are the start's structure that a short sort leaves, and more swaps remove it, though not all of it yet.
 
-### Blind test 29: the new neighborhoods against the current wallpaper (set up 2026-12-04, not yet answered)
+### Blind test 29: the new neighborhoods against the current wallpaper (set up 2026-12-04, answered below)
 
 2560x1600, the same 4,096,000 colors (checked: identical sets), climbed seed 11 map and jitter as the current background (climbed map wallpaper above: radius 80, 78,800 swaps per pixel, mirrored borders, ordinary box). New: radius 256 then 128, `--cuda-passes 3`, mirrored, 19,670 then 59,010 swaps per pixel, 256 s (`blind29/run.py`). `blind29/wallpaper_ab.html`; `tools/pair_test.py` now takes non square images. Predictions: slope score: new (20.98 against 23.53). Claude by eye: new, which is far calmer but has one distinct teal ellipse at the upper right.
 
@@ -2598,7 +2598,7 @@ Answered (in chat, 2026-12-04): **B, the new one**, "significantly smoother due 
 
 Quarter size screens (640x400, radii 64 then 32, same swaps per pixel, 4 s each, `ellipse/run.py`, `run2.py`) reproduce it. The blurred start has no such shape. It stays with another sort seed, another jitter seed and 4 times the swaps. It is absent after the first stage (a speckled mix of the dark and teal colors there) and forms in the second, narrower one, where they separate. Second radius 48 or 40 in place of 32: a soft blue haze with no clear edge, a little more speckle. One 64 stage only: no ellipse, more speckle. First stage 128 or 96: a quite different layout. Lightness weight 4: more islands. So it is the sharpening of a mixed region by a narrow second stage (cause of why this region mixes: not established).
 
-### Blind test 30: second stage radius 192 against 128 (set up 2026-12-04, not yet answered)
+### Blind test 30: second stage radius 192 against 128 (set up 2026-12-04, answered below)
 
 Full size, same start, colors (checked identical) and swaps as blind test 29; `blind30/run.py`, 267 s. `blind30/ellipse_ab.html`. The ellipse's edge is gone with 192; grain is a little stronger. Predictions: slope score: second stage 192 (20.60 for 192, 20.98 for 128). Claude by eye: 192.
 
@@ -2618,7 +2618,7 @@ Quarter size, radius 64 then 32, the 18 `maps/seed*.npy`, climb2 and climb11 (`l
 
 Quarter size, radius 64 then 32 against 64 then 48, 1, 4 and 16 times the swaps (`ellipse/run4.py`, 5 to 76 s). Grain: 6.73, 6.59, 6.51 and 7.79, 7.76, 7.78. The grain is set by the radii, not by stopping early.
 
-### Grid 31: grain against shapes, to set the weight of grain (set up 2026-12-04, not yet answered)
+### Grid 31: grain against shapes, to set the weight of grain (set up 2026-12-04, answered below)
 
 Quarter size images at their own pixels (`grid31/grid.png`): base (64 then 32), then48, only64, polish16 (all from `ellipse/`). Grain and slope: polish16 5.52 and 22.30; only64 9.25 and 20.72; base 6.73 and 21.18; then48 7.79 and 21.02. Questions: which has the worst grain, which looks best. Predictions: grain measure, from most to least grain: only64, then48, base, polish16. Slope + 0.6 grain, best first: base, polish16, then48, only64. Slope alone: only64, then48, base, polish16. Claude by eye, best: base; worst grain: only64.
 
