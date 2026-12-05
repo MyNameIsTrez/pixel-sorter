@@ -60,4 +60,7 @@ jobs:
           build-sanitize/pixel-sorter input_npy/elephant.npy /tmp/sanitized.npy --kernel-radius 5 --seed 1 --max-attempted-swaps 2000000
           build-sanitize/judge --kernel-radius 5 --reference input_npy/elephant.npy /tmp/sanitized.npy
           build-sanitize/judge --blur --reference input_npy/elephant.npy /tmp/sanitized.npy
+          # The other ways of judging a swap. The debug build checks the mirrored totals against a slow reference
+          build-sanitize/pixel-sorter input_npy/elephant.npy /tmp/sanitized.npy --kernel-radius 3 --seed 1 --max-attempted-swaps 200000 --mirror-borders --passes 3 --lightness-weight 4 --anneal-temperature 1e7 --anneal-half-life 20000
+          build-sanitize/judge --kernel-radius 5 --reference input_npy/elephant.npy /tmp/sanitized.npy
           build-sanitize/pixel-convert --self-test

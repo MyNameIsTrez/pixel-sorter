@@ -9,7 +9,7 @@ if(NOT CMAKE_BUILD_TYPE)
 	set(CMAKE_BUILD_TYPE Release)
 endif()
 set(CMAKE_CXX_FLAGS "-Wall -Wextra -Werror -Wpedantic -Wfatal-errors")
-set(CMAKE_CXX_FLAGS_RELEASE "-g -DNDEBUG -Ofast -march=native")
+set(CMAKE_CXX_FLAGS_RELEASE "-g -DNDEBUG -Ofast -march=native -fno-unsafe-math-optimizations") # Dividing by multiplying with a reciprocal made the output depend on how the code happened to compile
 
 # Profile-guided optimization: "generate" builds an instrumented binary that records a profile
 # in PIXEL_SORTER_PGO_DIR when run, and "use" builds with that profile; see tools/pgo.sh

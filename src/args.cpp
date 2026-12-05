@@ -5,7 +5,7 @@
 #include <iostream>
 
 Args::Args(int argc, char *argv[])
-	: seconds_between_prints(1), seconds_between_saves(10), kernel_radius(128), no_overwriting_output(false), saved_image_leading_zero_count(4), has_seed(false), seed(0), cheat_tile_size(0), cuda_blur(false), cuda_blur_fraction(0.15), cuda_blur_fraction_end(0.3), cuda_swap_schedule(), cuda_block_pairing(0), cuda_lightness_weight(1), cuda_mirror_borders(false), cuda_passes(1), cuda_radius_schedule(), plateau_percent(1), plateau_seconds(10), cuda_anneal_temperature(0), cuda_anneal_half_life(0), max_attempted_swaps(0), input_npy_path(), output_npy_path()
+	: seconds_between_prints(1), seconds_between_saves(10), kernel_radius(128), no_overwriting_output(false), saved_image_leading_zero_count(4), has_seed(false), seed(0), cheat_tile_size(0), cuda_blur(false), cuda_blur_fraction(0.15), cuda_blur_fraction_end(0.3), cuda_swap_schedule(), cuda_block_pairing(0), lightness_weight(1), mirror_borders(false), passes(1), cuda_radius_schedule(), plateau_percent(1), plateau_seconds(10), anneal_temperature(0), anneal_half_life(0), max_attempted_swaps(0), input_npy_path(), output_npy_path()
 {
 	int c;
 
@@ -28,11 +28,16 @@ Args::Args(int argc, char *argv[])
 			{"cuda-blur-fraction-end", required_argument, 0, 'E'},
 			{"cuda-swap-schedule", required_argument, 0, 'u'},
 			{"cuda-block-pairing", required_argument, 0, 'b'},
-			{"cuda-lightness-weight", required_argument, 0, 'L'},
-			{"cuda-mirror-borders", no_argument, 0, 'M'},
-			{"cuda-passes", required_argument, 0, 'A'},
-			{"cuda-anneal-temperature", required_argument, 0, 'T'},
-			{"cuda-anneal-half-life", required_argument, 0, 'H'},
+			{"lightness-weight", required_argument, 0, 'L'},
+			{"cuda-lightness-weight", required_argument, 0, 'L'}, // The old name
+			{"mirror-borders", no_argument, 0, 'M'},
+			{"cuda-mirror-borders", no_argument, 0, 'M'}, // The old name
+			{"passes", required_argument, 0, 'A'},
+			{"cuda-passes", required_argument, 0, 'A'}, // The old name
+			{"anneal-temperature", required_argument, 0, 'T'},
+			{"cuda-anneal-temperature", required_argument, 0, 'T'}, // The old name
+			{"anneal-half-life", required_argument, 0, 'H'},
+			{"cuda-anneal-half-life", required_argument, 0, 'H'}, // The old name
 			{"cuda-radius-schedule", required_argument, 0, 'R'},
 			{"plateau-percent", required_argument, 0, 'P'},
 			{"plateau-seconds", required_argument, 0, 'S'},
@@ -94,11 +99,11 @@ Args::Args(int argc, char *argv[])
 			break;
 
 		case 'T':
-			cuda_anneal_temperature = std::stod(optarg);
+			anneal_temperature = std::stod(optarg);
 			break;
 
 		case 'H':
-			cuda_anneal_half_life = std::stod(optarg);
+			anneal_half_life = std::stod(optarg);
 			break;
 
 		case 'b':
@@ -106,15 +111,15 @@ Args::Args(int argc, char *argv[])
 			break;
 
 		case 'L':
-			cuda_lightness_weight = std::stoi(optarg);
+			lightness_weight = std::stoi(optarg);
 			break;
 
 		case 'A':
-			cuda_passes = std::stoi(optarg);
+			passes = std::stoi(optarg);
 			break;
 
 		case 'M':
-			cuda_mirror_borders = true;
+			mirror_borders = true;
 			break;
 
 		case 't':
@@ -192,16 +197,16 @@ void Args::print_help(char *program_name)
 		   "                        With --cuda-blur, the fraction of all pairs that a step tries to swap: START for the first 500 steps, then END (default: 0.15 and 0.3)\n"
 		   "  --cuda-swap-schedule FROM:SWAPS,...\n"
 		   "                        CUDA only, how many swaps are tried between recalculating the neighbor totals, as a function of the progress. SWAPS below 1 is the fraction of all pairs that a step tries, and a whole number is how many times a step goes through them, which is faster but staler the higher it is. FROM is where that starts, in attempted swaps per pixel, or in half lives of the annealing if it ends in h; a point only starts once the ones before it have. A lone SWAPS holds for the whole run, so 1 turns this off (default: 0:0.0625,1:0.25,3:1,30:16 for a greedy sort, 0:1,30:1,6h:16 when annealing, and 1 with --cheat-tile-size or --cuda-block-pairing, see RESEARCH.md)\n"
-		   "  --cuda-anneal-temperature T, --cuda-anneal-half-life ATTEMPTS\n"
-		   "                        CUDA only, accept a worsening swap with probability exp(-worsening / T), where T starts at the given value (in stored units squared, try 1e7) and halves every ATTEMPTS attempted swaps (try about a tenth of the total attempts); the sorter is greedy when T is 0 (default: 0, see RESEARCH.md)\n"
+		   "  --anneal-temperature T, --anneal-half-life ATTEMPTS\n"
+		   "                        Accept a worsening swap with probability exp(-worsening / T), where T starts at the given value (in stored units squared, try 1e7) and halves every ATTEMPTS attempted swaps (try about a tenth of the total attempts); the sorter is greedy when T is 0 (default: 0, see RESEARCH.md)\n"
 		   "  --cuda-radius-schedule R1,R2,...\n"
 		   "                        CUDA only, sort with kernel radius R1, then R2 and so on, overriding --kernel-radius; the next radius starts once the score at the current one improved by less than --plateau-percent (default: 1) over the last --plateau-seconds (default: 10), though not before the stage lowered it by a tenth (or ran for ten of those windows), and the sorter exits after the last one\n"
 		   "  --cuda-block-pairing RUN\n"
 		   "                        CUDA only, pair runs of RUN (0, or a power of two up to 32) consecutive pixels with a random other run, rotated by a random amount, instead of pairing single random pixels, which fills whole memory sectors (default: 0, off, see RESEARCH.md)\n"
-		   "  --cuda-lightness-weight W\n"
-		   "                        CUDA only, count a squared lightness difference W times as much as one in the color channels, which looks calmer (default: 1, see RESEARCH.md)\n"
-		   "  --cuda-mirror-borders\n"
-		   "                        CUDA only, mirror the image at its edges instead of clipping the neighborhoods there, which avoids straight lines at a kernel radius from the edges; the radius has to be smaller than both sides (default: False, see RESEARCH.md)\n"
-		   "  --cuda-passes N\n"
-		   "                        CUDA only, average over the neighborhood N times in a row, from 1 to 16: 1 weighs a square evenly, and 4 is close to a Gaussian with a standard deviation of about 1.15 times the radius (default: 1, see RESEARCH.md)\n";
+		   "  --lightness-weight W\n"
+		   "                        Count a squared lightness difference W times as much as one in the color channels, which looks calmer (default: 1, see RESEARCH.md)\n"
+		   "  --mirror-borders\n"
+		   "                        Mirror the image at its edges instead of clipping the neighborhoods there, which avoids straight lines at a kernel radius from the edges; the radius has to be smaller than both sides (default: False, see RESEARCH.md)\n"
+		   "  --passes N\n"
+		   "                        Average over the neighborhood N times in a row, from 1 to 16: 1 weighs a square evenly, and 4 is close to a Gaussian with a standard deviation of about 1.15 times the radius (default: 1, see RESEARCH.md)\n";
 }

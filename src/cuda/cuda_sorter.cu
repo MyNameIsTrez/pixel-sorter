@@ -211,7 +211,7 @@ __global__ void score_kernel(const Record *records, int width, int height, int k
 	atomicAdd(sum, local);
 }
 
-// The averages as an image, for the next pass of --cuda-passes to average again
+// The averages as an image, for the next pass of --passes to average again
 __global__ void average_kernel(const Record *records, ushort4 *out, int width, int height, int kernel_radius, int shift, bool mirror)
 {
 	const int pixel_count = width * height;
@@ -380,8 +380,8 @@ class CudaSorter : public Sorter
 {
 public:
 	CudaSorter(SortProblem &problem, uint32_t seed)
-		: anneal_temperature(problem.args.cuda_anneal_temperature),
-		  anneal_half_life(problem.args.cuda_anneal_half_life),
+		: anneal_temperature(problem.args.anneal_temperature),
+		  anneal_half_life(problem.args.anneal_half_life),
 		  host_pixels(std::move(problem.pixels)),
 		  width(problem.width),
 		  height(problem.height),
@@ -390,9 +390,9 @@ public:
 		  pixel_count(problem.pixel_count),
 		  tile_size(problem.args.cheat_tile_size),
 		  block_pairing(problem.args.cuda_block_pairing),
-		  lightness_weight(problem.args.cuda_lightness_weight),
-		  mirror_borders(problem.args.cuda_mirror_borders),
-		  box_pass_count(problem.args.cuda_passes),
+		  lightness_weight(problem.args.lightness_weight),
+		  mirror_borders(problem.args.mirror_borders),
+		  box_pass_count(problem.args.passes),
 		  rng(seed)
 	{
 		// The schedule's radii replace the kernel radius
@@ -416,7 +416,7 @@ public:
 
 		if (lightness_weight < 1 || lightness_weight > 1024)
 		{
-			std::cerr << "--cuda-lightness-weight needs a whole number from 1 to 1024" << std::endl;
+			std::cerr << "--lightness-weight needs a whole number from 1 to 1024" << std::endl;
 			exit(EXIT_FAILURE);
 		}
 
@@ -446,7 +446,7 @@ public:
 
 		if (box_pass_count < 1 || box_pass_count > 16)
 		{
-			std::cerr << "--cuda-passes has to be from 1 to 16" << std::endl;
+			std::cerr << "--passes has to be from 1 to 16" << std::endl;
 			exit(EXIT_FAILURE);
 		}
 
@@ -706,7 +706,7 @@ private:
 
 		if (mirror_borders && kernel_radius >= std::min(width, height))
 		{
-			std::cerr << "--cuda-mirror-borders needs a kernel radius smaller than both sides of the image" << std::endl;
+			std::cerr << "--mirror-borders needs a kernel radius smaller than both sides of the image" << std::endl;
 			exit(EXIT_FAILURE);
 		}
 
@@ -790,19 +790,19 @@ std::unique_ptr<Sorter> make_cuda_sorter(SortProblem &problem, uint32_t seed)
 {
 	if (problem.args.cuda_blur)
 	{
-		if (problem.args.cuda_lightness_weight != 1)
+		if (problem.args.lightness_weight != 1)
 		{
-			std::cerr << "--cuda-lightness-weight doesn't work with --cuda-blur" << std::endl;
+			std::cerr << "--lightness-weight doesn't work with --cuda-blur" << std::endl;
 			exit(EXIT_FAILURE);
 		}
-		if (problem.args.cuda_mirror_borders)
+		if (problem.args.mirror_borders)
 		{
-			std::cerr << "--cuda-mirror-borders doesn't work with --cuda-blur" << std::endl;
+			std::cerr << "--mirror-borders doesn't work with --cuda-blur" << std::endl;
 			exit(EXIT_FAILURE);
 		}
-		if (problem.args.cuda_passes != 1)
+		if (problem.args.passes != 1)
 		{
-			std::cerr << "--cuda-passes doesn't work with --cuda-blur" << std::endl;
+			std::cerr << "--passes doesn't work with --cuda-blur" << std::endl;
 			exit(EXIT_FAILURE);
 		}
 		return make_blur_sorter(problem, seed);

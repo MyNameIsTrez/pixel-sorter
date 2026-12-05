@@ -263,8 +263,8 @@ class BlurSorter : public Sorter
 {
 public:
 	BlurSorter(SortProblem &problem, uint32_t seed)
-		: anneal_temperature(problem.args.cuda_anneal_temperature),
-		  anneal_half_life(problem.args.cuda_anneal_half_life),
+		: anneal_temperature(problem.args.anneal_temperature),
+		  anneal_half_life(problem.args.anneal_half_life),
 		  fraction_start(problem.args.cuda_blur_fraction),
 		  fraction_end(problem.args.cuda_blur_fraction_end),
 		  host_pixels(std::move(problem.pixels)),

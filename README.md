@@ -25,6 +25,8 @@ build/pixel-convert sorted.npy sorted.png
 
 The sorter runs until you press Ctrl+C, saving its result periodically and on exit. `build/pixel-sorter-cuda` takes the same arguments and sorts on an NVIDIA GPU, which is far faster.
 
+Both sorters take `--lightness-weight`, `--mirror-borders`, `--passes` and annealing (`--anneal-temperature` with `--anneal-half-life`); see `--help`.
+
 The option that matters most is `--kernel-radius`: how far away the neighbors that a pixel is compared against can be. It should be much smaller than the image, and the default of 128 is meant for images thousands of pixels wide. `--help` lists the other options.
 
 ## How sorted is it?

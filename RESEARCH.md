@@ -2849,3 +2849,11 @@ Night results so far (2026-12-05):
 
 Blind 43 and 44, 1280x800 with the grain pass, pixel checks passed (`blind43/`, `blind44/`). Blind 43: A = chain 3 (black centre wheel), B = the blind 42 winner. Blind 44: A = chain 3, B = chain 4 (white centre wheel). Predictions before showing: stray (grouping.py, 12 classes: chain 3 0.021, chain 4 0.022, blind 42 winner 0.042) A in both, the second barely; Claude by eye A in both, clearly (one dark patch, a slice per hue, soft edges only; its flaws: white split over the four corners and three soft rays from the centre). Answers: pending.
 - Moving the black centre of the wheel off the middle (`wheel/wheel3.py`, six positions) was worse every time before any search: stray 0.065 to 0.174 against 0.041 centred.
+
+## CPU sorter parity and an inexact division (2026-12-05)
+
+The CPU sorter now has the CUDA sorter's `--lightness-weight`, `--mirror-borders`, `--passes` and annealing (the names lost their `cuda-` prefix; the old ones still work). Mirrored borders pad the image and reuse the clipped sums, and the debug build checks them against a slow reference. Mirroring, passes and annealing stay in majority mode, since minority mode keeps only a single clipped box current. 128x128, radius 8, 2,441 attempts per pixel, majority mode against CUDA with `--cuda-swap-schedule 1`, seeds 5 and 6: the two overlap within the seed spread for the default and each of the three options.
+
+Adding them changed the default output. Cause: `-Ofast` let GCC divide the neighbor totals by their count through a reciprocal, estimated (`vrcpps`) or exact (`1/c`, then a multiply), depending on how the code happened to vectorize, so the truncated average could be off by one. `-mrecip=none` and `-fno-reciprocal-math` did not stop the estimate (GCC 16.2.1); `-fno-unsafe-math-optimizations` did. With that flag in both builds and mode switching off, old and new code give byte identical outputs (512x512, radius 8 and 64, 19 and 76 attempts per pixel), at the same speed (2.3 s for 1e8 attempts).
+
+Found on the way: a CPU run long enough to leave majority mode is not reproducible in general, because the switch is decided by timing. The unchanged old build gave different outputs on 128x128 when the switch landed on step 64 instead of 128.

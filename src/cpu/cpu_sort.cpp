@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cmath>
 
 struct xy
 {
@@ -84,13 +85,13 @@ static void update_neighbors(std::vector<Total> &neighbor_totals, xy center, lab
 	}
 }
 
-static double get_color_difference(lab pixel, lab neighbor_pixel)
+static double get_color_difference(lab pixel, lab neighbor_pixel, int lightness_weight)
 {
 	double l_diff = pixel.l - neighbor_pixel.l;
 	double a_diff = pixel.a - neighbor_pixel.a;
 	double b_diff = pixel.b - neighbor_pixel.b;
 
-	return (l_diff * l_diff +
+	return (lightness_weight * l_diff * l_diff +
 			a_diff * a_diff +
 			b_diff * b_diff);
 }
@@ -112,22 +113,33 @@ static lab get_neighbor_average(const std::vector<Total> &neighbor_totals, const
 			static_cast<uint16_t>(b / c)};
 }
 
+// Annealing also takes some worsening swaps. It has its own generator, so that a greedy sort draws the same pairs.
+// Kept out of line, since inlined it slowed down the greedy swap loop
+[[gnu::noinline]] static bool anneal(double score_difference, Acceptance &acceptance)
+{
+	return std::uniform_real_distribution<double>(0, 1)(acceptance.rng) < std::exp(-score_difference / acceptance.temperature);
+}
+
 template <typename Total>
-static bool should_swap(const std::vector<Total> &neighbor_totals, const std::vector<float> &neighbor_counts, lab pixel1, lab pixel2, xy pos1, xy pos2, int width)
+static bool should_swap(const std::vector<Total> &neighbor_totals, const std::vector<float> &neighbor_counts, lab pixel1, lab pixel2, xy pos1, xy pos2, int width, Acceptance &acceptance)
 {
 	lab i1_neighbor_average = get_neighbor_average(neighbor_totals, neighbor_counts, pos1, width);
-	double i1_old_score = get_color_difference(pixel1, i1_neighbor_average);
-	double i1_new_score = get_color_difference(pixel2, i1_neighbor_average);
+	double i1_old_score = get_color_difference(pixel1, i1_neighbor_average, acceptance.lightness_weight);
+	double i1_new_score = get_color_difference(pixel2, i1_neighbor_average, acceptance.lightness_weight);
 	double i1_score_difference = -i1_old_score + i1_new_score;
 
 	lab i2_neighbor_average = get_neighbor_average(neighbor_totals, neighbor_counts, pos2, width);
-	double i2_old_score = get_color_difference(pixel2, i2_neighbor_average);
-	double i2_new_score = get_color_difference(pixel1, i2_neighbor_average);
+	double i2_old_score = get_color_difference(pixel2, i2_neighbor_average, acceptance.lightness_weight);
+	double i2_new_score = get_color_difference(pixel1, i2_neighbor_average, acceptance.lightness_weight);
 	double i2_score_difference = -i2_old_score + i2_new_score;
 
 	double score_difference = i1_score_difference + i2_score_difference;
 
-	return score_difference < 0;
+	if (score_difference < 0)
+	{
+		return true;
+	}
+	return acceptance.temperature > 0 && anneal(score_difference, acceptance);
 }
 
 static xy get_pos(int i, int width)
@@ -136,7 +148,7 @@ static xy get_pos(int i, int width)
 }
 
 #ifndef NDEBUG
-std::vector<uint64_t> get_neighbor_totals_slow_reference(const std::vector<uint16_t> &pixels, int width, int height, int kernel_radius)
+std::vector<uint64_t> get_neighbor_totals_slow_reference(const std::vector<uint16_t> &pixels, int width, int height, int kernel_radius, bool mirror)
 {
 	std::vector<uint64_t> neighbor_totals(pixels.size(), 0);
 
@@ -146,11 +158,11 @@ std::vector<uint64_t> get_neighbor_totals_slow_reference(const std::vector<uint1
 		for (int px = 0; px < width; px++)
 		{
 			// TODO: By padding the input image it should be possible to get rid of these bounds variables
-			int kdy_min = -std::min(py, kernel_radius);
-			int kdy_max = std::min(height - 1 - py, kernel_radius);
+			int kdy_min = mirror ? -kernel_radius : -std::min(py, kernel_radius);
+			int kdy_max = mirror ? kernel_radius : std::min(height - 1 - py, kernel_radius);
 
-			int kdx_min = -std::min(px, kernel_radius);
-			int kdx_max = std::min(width - 1 - px, kernel_radius);
+			int kdx_min = mirror ? -kernel_radius : -std::min(px, kernel_radius);
+			int kdx_max = mirror ? kernel_radius : std::min(width - 1 - px, kernel_radius);
 
 			// TODO:: Replace this with a little one-line calculus
 			// Apply the kernel
@@ -160,6 +172,8 @@ std::vector<uint64_t> get_neighbor_totals_slow_reference(const std::vector<uint1
 				{
 					int x = px + kdx;
 					int y = py + kdy;
+					x = x < 0 ? -1 - x : x >= width ? 2 * width - 1 - x : x;
+					y = y < 0 ? -1 - y : y >= height ? 2 * height - 1 - y : y;
 
 					uint16_t l = pixels[(x + y * width) * 4 + 0];
 					uint16_t a = pixels[(x + y * width) * 4 + 1];
@@ -389,7 +403,7 @@ static void for_random_pairs(const std::vector<uint16_t> &pixels, const std::vec
 }
 
 template <typename Total>
-void sort_minority(std::vector<uint16_t> &pixels, std::vector<Total> &neighbor_totals, const std::vector<float> &neighbor_counts, int width, int height, int pair_count, int kernel_radius, uint64_t &swaps, uint64_t &attempted_swaps, std::uniform_int_distribution<std::mt19937::result_type> &get_rand, std::mt19937 &rng)
+void sort_minority(std::vector<uint16_t> &pixels, std::vector<Total> &neighbor_totals, const std::vector<float> &neighbor_counts, int width, int height, int pair_count, int kernel_radius, uint64_t &swaps, uint64_t &attempted_swaps, std::uniform_int_distribution<std::mt19937::result_type> &get_rand, std::mt19937 &rng, Acceptance &acceptance)
 {
 	// TODO: Use a C++ parallel-loop here, to get it closer to sort.cl
 	for_random_pairs(pixels, neighbor_totals, neighbor_counts, pair_count, get_rand, rng, [&](int rand_i1, int rand_i2)
@@ -400,7 +414,7 @@ void sort_minority(std::vector<uint16_t> &pixels, std::vector<Total> &neighbor_t
 		lab pixel1 = get_pixel(pixels, pos1, width);
 		lab pixel2 = get_pixel(pixels, pos2, width);
 
-		if (should_swap(neighbor_totals, neighbor_counts, pixel1, pixel2, pos1, pos2, width))
+		if (should_swap(neighbor_totals, neighbor_counts, pixel1, pixel2, pos1, pos2, width, acceptance))
 		{
 			set_pixel(pixels, pos1, width, pixel2);
 			update_neighbors(neighbor_totals, pos1, pixel1, pixel2, width, height, kernel_radius);
@@ -416,7 +430,7 @@ void sort_minority(std::vector<uint16_t> &pixels, std::vector<Total> &neighbor_t
 }
 
 template <typename Total>
-void sort_majority(std::vector<uint16_t> &pixels, std::vector<Total> &neighbor_totals, const std::vector<float> &neighbor_counts, int width, int pair_count, uint64_t &swaps, uint64_t &attempted_swaps, std::uniform_int_distribution<std::mt19937::result_type> &get_rand, std::mt19937 &rng)
+void sort_majority(std::vector<uint16_t> &pixels, std::vector<Total> &neighbor_totals, const std::vector<float> &neighbor_counts, int width, int pair_count, uint64_t &swaps, uint64_t &attempted_swaps, std::uniform_int_distribution<std::mt19937::result_type> &get_rand, std::mt19937 &rng, Acceptance &acceptance)
 {
 	// TODO: Use a C++ parallel-loop here, to get it closer to sort.cl
 	for_random_pairs(pixels, neighbor_totals, neighbor_counts, pair_count, get_rand, rng, [&](int rand_i1, int rand_i2)
@@ -427,7 +441,7 @@ void sort_majority(std::vector<uint16_t> &pixels, std::vector<Total> &neighbor_t
 		lab pixel1 = get_pixel(pixels, pos1, width);
 		lab pixel2 = get_pixel(pixels, pos2, width);
 
-		if (should_swap(neighbor_totals, neighbor_counts, pixel1, pixel2, pos1, pos2, width))
+		if (should_swap(neighbor_totals, neighbor_counts, pixel1, pixel2, pos1, pos2, width, acceptance))
 		{
 			set_pixel(pixels, pos1, width, pixel2);
 			set_pixel(pixels, pos2, width, pixel1);
@@ -438,11 +452,41 @@ void sort_majority(std::vector<uint16_t> &pixels, std::vector<Total> &neighbor_t
 	});
 }
 
+// Like get_neighbor_totals(), but every window is full, since the image is mirrored at its edges
+template <typename Total>
+void get_mirrored_neighbor_totals(std::vector<Total> &neighbor_totals, const std::vector<uint16_t> &pixels, int width, int height, int kernel_radius)
+{
+	const int padded_width = width + 2 * kernel_radius;
+	const int padded_height = height + 2 * kernel_radius;
+	const auto mirrored = [](int i, int size) { return i < 0 ? -1 - i : i >= size ? 2 * size - 1 - i : i; };
+
+	std::vector<uint16_t> padded(static_cast<size_t>(padded_width) * padded_height * 4);
+	for (int y = 0; y < padded_height; y++)
+	{
+		for (int x = 0; x < padded_width; x++)
+		{
+			const size_t from = static_cast<size_t>(mirrored(y - kernel_radius, height)) * width + mirrored(x - kernel_radius, width);
+			std::copy_n(&pixels[from * 4], 4, &padded[(static_cast<size_t>(y) * padded_width + x) * 4]);
+		}
+	}
+
+	std::vector<Total> totals(padded.size());
+	std::vector<Total> scratch(padded.size());
+	get_neighbor_totals(totals, scratch, padded, padded_width, padded_height, kernel_radius);
+
+	for (int y = 0; y < height; y++)
+	{
+		const size_t from = static_cast<size_t>(y + kernel_radius) * padded_width + kernel_radius;
+		std::copy_n(&totals[from * 4], static_cast<size_t>(width) * 4, &neighbor_totals[static_cast<size_t>(y) * width * 4]);
+	}
+}
+
 // The totals are 32 bit wherever they fit, which halves what the sorter reads and writes, and 64 bit otherwise
 #define INSTANTIATE(Total)                                                                                                                                            \
 	template void get_neighbor_totals(std::vector<Total> &, std::vector<Total> &, const std::vector<uint16_t> &, int, int, int);                                         \
-	template void sort_minority(std::vector<uint16_t> &, std::vector<Total> &, const std::vector<float> &, int, int, int, int, uint64_t &, uint64_t &, std::uniform_int_distribution<std::mt19937::result_type> &, std::mt19937 &); \
-	template void sort_majority(std::vector<uint16_t> &, std::vector<Total> &, const std::vector<float> &, int, int, uint64_t &, uint64_t &, std::uniform_int_distribution<std::mt19937::result_type> &, std::mt19937 &);
+	template void get_mirrored_neighbor_totals(std::vector<Total> &, const std::vector<uint16_t> &, int, int, int);                                                    \
+	template void sort_minority(std::vector<uint16_t> &, std::vector<Total> &, const std::vector<float> &, int, int, int, int, uint64_t &, uint64_t &, std::uniform_int_distribution<std::mt19937::result_type> &, std::mt19937 &, Acceptance &); \
+	template void sort_majority(std::vector<uint16_t> &, std::vector<Total> &, const std::vector<float> &, int, int, uint64_t &, uint64_t &, std::uniform_int_distribution<std::mt19937::result_type> &, std::mt19937 &, Acceptance &);
 
 INSTANTIATE(uint32_t)
 INSTANTIATE(uint64_t)
