@@ -16,9 +16,9 @@ At some point speed stopped being the problem. Runs converged quickly; they just
 
 ## Teaching a computer what looks good
 
-It turns out a number and a pair of eyes disagree a lot. We tried other color spaces, blurred scores, patch counts and published perceptual measures. Then came blind tests: Claude showed me two images labeled A and B, wrote down a prediction, and waited for my verdict. The predictions were wrong often enough to keep us humble.
+It turns out a number and a pair of eyes disagree a lot. We tried other color spaces, blurred scores, patch counts and published perceptual measures. Then came blind tests: Claude generated a page with [`tools/pair_test.py`](tools/pair_test.py) that flipped between two images labeled A and B, wrote down a prediction, and waited for my verdict. The predictions were wrong often enough to keep us humble.
 
-I also played a click game to find which lines I can see, painted over flaws with my mouse, and discussed moves on a grid of letters as if it were chess ("J10 to K10").
+I also played a click game ([`tools/vision_test.py`](tools/vision_test.py)) to find which lines I can see, painted over flaws with my mouse, and discussed moves on a grid of letters as if it were chess ("J10 to K10").
 
 Some things we learned that way:
 
