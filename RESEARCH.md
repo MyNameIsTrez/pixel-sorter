@@ -8,7 +8,7 @@ Older queues further down are partly done or overtaken. Checked against later se
 
 - 8 byte records (average plus palette index) for at most 65,536 colors, checked by byte identical output. Speed only.
 - Whole color exchanges, only for images where colors repeat many times (such as the tiled palette input). Untried. They cannot help the Cortex palette itself: each of its 255 colors occurs once, except one twice, so there they are plain pixel swaps, and that palette was already annealed at length (2026-12-04, below).
-- Feedback controlled temperature (the owner's idea): check the later annealing sections before starting.
+- Feedback controlled temperature (the owner's idea): untried. At 512x512 a rule for the starting temperature now covers much of what it was for (see the end). Check that rule at 4096x4096.
 - Wallpaper: measures that see snakes and edges; layout steering inside the CUDA sorter; softening the green ridge of the current background. Paused: the owner is happy with it.
 - Unexplained: the swirls and brownish patch with local swaps.
 - Not attempted and optional: proofs in Lean, NP-hardness.
@@ -1765,7 +1765,7 @@ A minimum of 8 would be 7 to 20% faster still on the smallest cases but slower a
 
 After the change a traced step is 8.2 us vertical, 6.5 us horizontal and 4.1 us swaps. `nsys` also shows a 7 to 9 ms GPU idle gap in every frame, while the new sorting thread sits in `cuKernelGetName`. The demo does not call that, and the untraced demo does 632 steps, about 14 ms of GPU work in 15.2 ms of stepping, so the gap is taken to be the tracer's own cost per new thread (inferred, not proven). The 1.5 ms margin at the end of the frame is the other regular gap.
 
-`compute-sanitizer --tool memcheck` is clean at radius 4, 15 and 128 on 320x180, and `racecheck` on 64x64 and 320x180 for short runs. A `racecheck` run of 200,000 attempted swaps on 64x64 ends with "process didn't terminate successfully" and no further message, with and without this change, while 80,000 passes. Its cause is not known.
+`compute-sanitizer --tool memcheck` is clean at radius 4, 15 and 128 on 320x180, and `racecheck` on 64x64 and 320x180 for short runs. A `racecheck` run of 200,000 attempted swaps on 64x64 ends with "process didn't terminate successfully" and no further message, with and without this change, while 80,000 passes. Its cause is not known (guess, from a later measurement: racecheck can need over 9 GB, so it was probably killed for lack of memory).
 
 ## Swap schedule of the greedy CUDA sort (2026-12-03)
 
@@ -2964,3 +2964,5 @@ Also 3e5 with the long half life: 2.75; 8e5: 2.11. With 8 seeds at T0 3e6 the lo
 The best starting temperature falls as the half life grows. At T0 3e6 the long half life spends four times as many attempts above the temperatures where the short one does its work, and starting colder removes the loss. So time spent too hot damages the result, as guessed (what it damages in the image was not looked at). A start that is too cold is also bad: it quenches.
 
 Consequence: retune T0 whenever the half life changes. Tuned, four times the time with four times the half life (2.05) ties four times the time with a longer greedy tail (2.06 to 2.08), both about 7% below the short run. Not tested at 4096x4096.
+
+A third length, 20,000 per pixel with half life 1,000: mean of 4 seeds 3.19 (T0 2e6), 2.89 (3e6), **2.79** (5e6), 2.81 (7e6), 2.99 (1e7). The best T0 per half life per pixel is then about 6e6 at 1,000, 3e6 at 4,000 and 1.3e6 at 16,000, close to **T0 = 3e6 * sqrt(4,000 / half life per pixel)** for 20 half lives at 512x512, radius 16. This also bears on the feedback controlled temperature idea: a controller's main job would be to find this, which the rule now does for this configuration.
