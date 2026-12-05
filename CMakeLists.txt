@@ -38,7 +38,8 @@ target_link_libraries(core PUBLIC ZLIB::ZLIB)
 
 # The CPU sorting kernels, which the judge reuses
 add_library(cpu_kernels STATIC src/cpu/cpu_sort.cpp src/score.cpp)
-target_link_libraries(cpu_kernels PUBLIC core)
+find_package(OpenMP REQUIRED)
+target_link_libraries(cpu_kernels PUBLIC core OpenMP::OpenMP_CXX)
 
 add_library(cpu_sorter STATIC src/cpu/cpu_sorter.cpp)
 target_link_libraries(cpu_sorter PUBLIC cpu_kernels)

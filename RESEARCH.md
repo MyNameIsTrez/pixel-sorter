@@ -6,7 +6,6 @@ Running notes on what was tried, measured and read, so that the next attempt doe
 
 Older queues further down are partly done or overtaken. Checked against later sections by searching, not by rereading everything.
 
-- Multithreaded CPU sorter, so that the CUDA speedup claim is fair (asked for in "Planned investigations"; the sorter is still single threaded). The options of the CUDA sorter were ported on 2026-12-05.
 - 8 byte records (average plus palette index) for at most 65,536 colors, checked by byte identical output. Speed only.
 - Whole color exchanges, only for images where colors repeat many times (such as the tiled palette input). Untried. They cannot help the Cortex palette itself: each of its 255 colors occurs once, except one twice, so there they are plain pixel swaps, and that palette was already annealed at length (2026-12-04, below).
 - A distance weighted kernel, and feedback controlled temperature (both the owner's ideas): check the later kernel and annealing sections before starting.
@@ -2925,3 +2924,28 @@ Profile of one 2560x1600 render at effort 0.1 (`cProfile`, 140 s; output byte id
 ### The grain pass on the GPU (2026-12-05)
 
 `src/cuda/grain.cu` (`build/pixel-grain`) runs the loop of `tools/dither_prototype.py`; Python still converts colors and draws the random offsets, from the same generator. On a 1280x800 image: 1.9 s against 19.1 s on the CPU, and no pixel differs between the two outputs. A whole 2560x1600 render at effort 0.1 differs in 34 of 4 million pixels from the CPU grain pass one (rounding) and took 87 s against 178 s (the 178 s with video playing, so the gain is partly that); the loop itself printed 6 s. Pixel check passed. `compute-sanitizer` memcheck and racecheck (64x64, 30 rounds): clean. What is left of a render is mostly the GPU sort, the color ordering (about 15 s) and placement (about 9 s).
+
+## Multithreaded CPU sorter (2026-12-05)
+
+`--threads N` (default 1). Above 1, the pairs of a majority step are consecutive elements of the CUDA sorter's Feistel permutation, so they are disjoint and need no locks, and every random number comes from the pair's index. The box passes are split by rows and column strips (OpenMP). Minority mode stays single threaded. One thread draws pairs as before, with byte-identical output (checked with mirrored borders, which disables the timed switch to minority).
+
+Power saver, one unrelated process keeping a core busy, milliseconds for the same attempts (4096x4096 all colors, radius 128, 400e6 attempts; threads 1, 4, 8, 12, 16, 22):
+
+| | 1 | 4 | 8 | 12 | 16 | 22 |
+| --- | --- | --- | --- | --- | --- | --- |
+| mirrored | 17778 | 11768 | 11083 | 11625 | 12072 | 13000 |
+| annealing at T 1 (majority only) | 17508 | 8741 | 8226 | 8228 | 8544 | 9163 |
+
+The outputs of 2, 8 and 24 threads were identical at 512x512, and of 4 and 24 at 4096x4096. Gains stop at about 4 to 8 threads. Guess: the box passes are limited by memory bandwidth (in the 8 thread profile they take about a third of the samples). 24 threads at 512x512 with the core already busy took 22 s instead of 6 s, because libgomp's waiting threads spin; leave a core free.
+
+Quality per attempt is the same (judge, seeds 1 / 2, default options):
+
+| image, attempts | 1 thread | 8 threads | time, 1 and 8 |
+| --- | --- | --- | --- |
+| 512x512, 1e8 | 21.53 / 21.53 | 21.98 / 21.47 | 2.4 s, 1.0 to 1.7 s |
+| 512x512, 1e9 | 6.88 / 6.77 | 7.04 / 6.73 | 19.1 s, 17.0 s |
+| 4096x4096, 4e8 | 118.57 / 118.57 | 117.09 / 117.05 | 20 s, 13 s |
+
+Long runs on small images gain little, since they spend their time in minority mode. Also found: the mirrored totals allocated and zeroed their padded buffers every step. Keeping them took the single threaded mirrored run above from 34.3 s to 17.8 s with identical output.
+
+So a CPU against GPU comparison should use about 8 threads. The README graph has not been redone.

@@ -25,6 +25,7 @@ public:
 	int lightness_weight;
 	bool mirror_borders;
 	int passes;
+	int threads;
 	std::string cuda_radius_schedule;
 	double plateau_percent;
 	double plateau_seconds;

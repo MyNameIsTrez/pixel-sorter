@@ -5,7 +5,7 @@
 #include <iostream>
 
 Args::Args(int argc, char *argv[])
-	: seconds_between_prints(1), seconds_between_saves(10), kernel_radius(128), no_overwriting_output(false), saved_image_leading_zero_count(4), has_seed(false), seed(0), cheat_tile_size(0), cuda_blur(false), cuda_blur_fraction(0.15), cuda_blur_fraction_end(0.3), cuda_swap_schedule(), cuda_block_pairing(0), lightness_weight(1), mirror_borders(false), passes(1), cuda_radius_schedule(), plateau_percent(1), plateau_seconds(10), anneal_temperature(0), anneal_half_life(0), max_attempted_swaps(0), input_npy_path(), output_npy_path()
+	: seconds_between_prints(1), seconds_between_saves(10), kernel_radius(128), no_overwriting_output(false), saved_image_leading_zero_count(4), has_seed(false), seed(0), cheat_tile_size(0), cuda_blur(false), cuda_blur_fraction(0.15), cuda_blur_fraction_end(0.3), cuda_swap_schedule(), cuda_block_pairing(0), lightness_weight(1), mirror_borders(false), passes(1), threads(1), cuda_radius_schedule(), plateau_percent(1), plateau_seconds(10), anneal_temperature(0), anneal_half_life(0), max_attempted_swaps(0), input_npy_path(), output_npy_path()
 {
 	int c;
 
@@ -34,6 +34,7 @@ Args::Args(int argc, char *argv[])
 			{"cuda-mirror-borders", no_argument, 0, 'M'}, // The old name
 			{"passes", required_argument, 0, 'A'},
 			{"cuda-passes", required_argument, 0, 'A'}, // The old name
+			{"threads", required_argument, 0, 'j'},
 			{"anneal-temperature", required_argument, 0, 'T'},
 			{"cuda-anneal-temperature", required_argument, 0, 'T'}, // The old name
 			{"anneal-half-life", required_argument, 0, 'H'},
@@ -116,6 +117,10 @@ Args::Args(int argc, char *argv[])
 
 		case 'A':
 			passes = std::stoi(optarg);
+			break;
+
+		case 'j':
+			threads = std::stoi(optarg);
 			break;
 
 		case 'M':
@@ -203,6 +208,8 @@ void Args::print_help(char *program_name)
 		   "                        CUDA only, sort with kernel radius R1, then R2 and so on, overriding --kernel-radius; the next radius starts once the score at the current one improved by less than --plateau-percent (default: 1) over the last --plateau-seconds (default: 10), though not before the stage lowered it by a tenth (or ran for ten of those windows), and the sorter exits after the last one\n"
 		   "  --cuda-block-pairing RUN\n"
 		   "                        CUDA only, pair runs of RUN (0, or a power of two up to 32) consecutive pixels with a random other run, rotated by a random amount, instead of pairing single random pixels, which fills whole memory sectors (default: 0, off, see RESEARCH.md)\n"
+		   "  --threads N\n"
+		   "                        CPU only, sort with N threads. Above 1, pairs are drawn like the CUDA sorter draws them, so the output differs from 1 thread's, but is the same for every N above 1 while every step recalculates all neighbor totals (default: 1)\n"
 		   "  --lightness-weight W\n"
 		   "                        Count a squared lightness difference W times as much as one in the color channels, which looks calmer (default: 1, see RESEARCH.md)\n"
 		   "  --mirror-borders\n"

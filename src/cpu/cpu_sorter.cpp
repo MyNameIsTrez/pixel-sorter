@@ -23,6 +23,7 @@ public:
 		  // mersenne_twister_engine seeded with the seed
 		  // TODO: Profile whether a faster RNG function should be used
 		  rng(seed),
+		  permutation_rng(seed + 2),
 		  // Range [0, pixel_count)
 		  get_rand(0, problem.pixel_count - 1)
 	{
@@ -33,6 +34,13 @@ public:
 		const Args &args = problem.args;
 		mirror = args.mirror_borders;
 		passes = args.passes;
+		threads = args.threads;
+		permutation.n = problem.pixel_count;
+		permutation.half_bits = 1;
+		while ((uint64_t(1) << (2 * permutation.half_bits)) < permutation.n)
+		{
+			permutation.half_bits++;
+		}
 		start_temperature = args.anneal_temperature;
 		half_life = args.anneal_half_life;
 		acceptance.lightness_weight = args.lightness_weight;
@@ -62,7 +70,18 @@ public:
 			const double energy_before = probing ? get_energy() : 0;
 			const auto start = std::chrono::steady_clock::now();
 
-			sort_majority(pixels, neighbor_totals, neighbor_counts, width, pair_count, swaps, attempted_swaps, get_rand, rng, acceptance);
+			if (threads > 1)
+			{
+				for (uint32_t &key : permutation.keys)
+				{
+					key = permutation_rng();
+				}
+				sort_majority_threaded(pixels, neighbor_totals, neighbor_counts, width, pair_count, swaps, attempted_swaps, permutation, acceptance, threads);
+			}
+			else
+			{
+				sort_majority(pixels, neighbor_totals, neighbor_counts, width, pair_count, swaps, attempted_swaps, get_rand, rng, acceptance);
+			}
 
 			calculate_neighbor_totals();
 
@@ -99,11 +118,11 @@ private:
 	{
 		if (mirror)
 		{
-			get_mirrored_neighbor_totals(neighbor_totals, source, width, height, kernel_radius);
+			get_mirrored_neighbor_totals(neighbor_totals, source, width, height, kernel_radius, threads);
 		}
 		else
 		{
-			get_neighbor_totals(neighbor_totals, neighbor_totals_copy, source, width, height, kernel_radius);
+			get_neighbor_totals(neighbor_totals, neighbor_totals_copy, source, width, height, kernel_radius, threads);
 		}
 	}
 
@@ -117,6 +136,7 @@ private:
 		for (int pass = 1; pass < passes; pass++)
 		{
 			averages.resize(pixels.size());
+#pragma omp parallel for num_threads(threads)
 			for (size_t i = 0; i < pixels.size(); i++)
 			{
 				averages[i] = static_cast<uint16_t>(neighbor_totals[i] / neighbor_counts[i / 4]);
@@ -155,6 +175,7 @@ private:
 	{
 		double energy = 0;
 
+#pragma omp parallel for num_threads(threads) reduction(+ : energy)
 		for (size_t i = 0; i < neighbor_counts.size(); i++)
 		{
 			for (int channel = 0; channel < 3; channel++)
@@ -176,6 +197,8 @@ private:
 	bool can_use_minority = true;
 	bool mirror = false;
 	int passes = 1;
+	int threads = 1;
+	Permutation permutation = {};
 	double start_temperature = 0;
 	double half_life = 0;
 	Acceptance acceptance;
@@ -184,6 +207,7 @@ private:
 	uint64_t next_probe_step = 1;
 
 	std::mt19937 rng;
+	std::mt19937 permutation_rng;
 	std::uniform_int_distribution<std::mt19937::result_type> get_rand;
 
 	std::vector<Total> neighbor_totals;
@@ -204,6 +228,7 @@ std::unique_ptr<Sorter> make_cpu_sorter(SortProblem &problem, uint32_t seed)
 {
 	const Args &args = problem.args;
 	check(args.lightness_weight >= 1 && args.lightness_weight <= 1024, "--lightness-weight needs a whole number from 1 to 1024");
+	check(args.threads >= 1 && args.threads <= 1024, "--threads has to be from 1 to 1024");
 	check(args.passes >= 1 && args.passes <= 16, "--passes has to be from 1 to 16");
 	check(!args.mirror_borders || problem.kernel_radius < std::min(problem.width, problem.height), "--mirror-borders needs a kernel radius smaller than both sides of the image");
 	check(args.anneal_temperature == 0 || args.anneal_half_life > 0, "--anneal-temperature needs --anneal-half-life");

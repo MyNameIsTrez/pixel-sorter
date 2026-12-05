@@ -125,7 +125,7 @@ The sorters and the judge use Oklab.
 
 | Program | What it does |
 | --- | --- |
-| `build/pixel-sorter`, `build/pixel-sorter-cuda` | The CPU and GPU sorters. |
+| `build/pixel-sorter`, `build/pixel-sorter-cuda` | The CPU and GPU sorters. The CPU one takes `--threads N` (4 to 8 is about as fast as it gets). |
 | `build/judge` | Scores how sorted `.npy` files are. |
 | `build/pixel-convert` | Converts images to the `.npy` (Oklab, stored losslessly as integers) that the sorters read, and back; the file extensions pick the direction. `--colors W H out.npy` makes a shuffled image of evenly spread colors, `--all-colors out.npy` one of all 16.7 million, and `--self-test` checks the round trip. |
 | `tools/bench.py`, `tools/plot_progress.py` | Run a sorter and plot its score over time. |

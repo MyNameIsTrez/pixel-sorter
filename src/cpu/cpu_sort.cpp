@@ -120,20 +120,27 @@ static lab get_neighbor_average(const std::vector<Total> &neighbor_totals, const
 	return std::uniform_real_distribution<double>(0, 1)(acceptance.rng) < std::exp(-score_difference / acceptance.temperature);
 }
 
+// How much swapping the two pixels would raise the sum of their differences to the averages around them
 template <typename Total>
-static bool should_swap(const std::vector<Total> &neighbor_totals, const std::vector<float> &neighbor_counts, lab pixel1, lab pixel2, xy pos1, xy pos2, int width, Acceptance &acceptance)
+static double get_score_difference(const std::vector<Total> &neighbor_totals, const std::vector<float> &neighbor_counts, lab pixel1, lab pixel2, xy pos1, xy pos2, int width, int lightness_weight)
 {
 	lab i1_neighbor_average = get_neighbor_average(neighbor_totals, neighbor_counts, pos1, width);
-	double i1_old_score = get_color_difference(pixel1, i1_neighbor_average, acceptance.lightness_weight);
-	double i1_new_score = get_color_difference(pixel2, i1_neighbor_average, acceptance.lightness_weight);
+	double i1_old_score = get_color_difference(pixel1, i1_neighbor_average, lightness_weight);
+	double i1_new_score = get_color_difference(pixel2, i1_neighbor_average, lightness_weight);
 	double i1_score_difference = -i1_old_score + i1_new_score;
 
 	lab i2_neighbor_average = get_neighbor_average(neighbor_totals, neighbor_counts, pos2, width);
-	double i2_old_score = get_color_difference(pixel2, i2_neighbor_average, acceptance.lightness_weight);
-	double i2_new_score = get_color_difference(pixel1, i2_neighbor_average, acceptance.lightness_weight);
+	double i2_old_score = get_color_difference(pixel2, i2_neighbor_average, lightness_weight);
+	double i2_new_score = get_color_difference(pixel1, i2_neighbor_average, lightness_weight);
 	double i2_score_difference = -i2_old_score + i2_new_score;
 
-	double score_difference = i1_score_difference + i2_score_difference;
+	return i1_score_difference + i2_score_difference;
+}
+
+template <typename Total>
+static bool should_swap(const std::vector<Total> &neighbor_totals, const std::vector<float> &neighbor_counts, lab pixel1, lab pixel2, xy pos1, xy pos2, int width, Acceptance &acceptance)
+{
+	const double score_difference = get_score_difference(neighbor_totals, neighbor_counts, pixel1, pixel2, pos1, pos2, width, acceptance.lightness_weight);
 
 	if (score_difference < 0)
 	{
@@ -193,17 +200,20 @@ std::vector<uint64_t> get_neighbor_totals_slow_reference(const std::vector<uint1
 
 // Walks row by row with one running sum per column, since walking down a column jumps width * 32 bytes per pixel
 template <typename Total>
-static void vertical_pass(std::vector<Total> &neighbor_totals, const std::vector<Total> &row_totals, int width, int height, int kernel_radius)
+static void vertical_pass(std::vector<Total> &neighbor_totals, const std::vector<Total> &row_totals, int width, int height, int kernel_radius, int left, int right)
 {
 	const size_t row_size = static_cast<size_t>(width) * 4;
-	std::vector<Total> window(row_size, 0);
+	// This call only does the columns from left up to right
+	const size_t first = static_cast<size_t>(left) * 4;
+	const size_t size = static_cast<size_t>(right - left) * 4;
+	std::vector<Total> window(size, 0);
 
 	// The rows above the radius of the first row
 	for (int y = 0; y < std::min(kernel_radius, height); y++)
 	{
-		for (size_t i = 0; i < row_size; i++)
+		for (size_t i = 0; i < size; i++)
 		{
-			window[i] += row_totals[y * row_size + i];
+			window[i] += row_totals[y * row_size + first + i];
 		}
 	}
 
@@ -211,27 +221,28 @@ static void vertical_pass(std::vector<Total> &neighbor_totals, const std::vector
 	{
 		if (py + kernel_radius < height)
 		{
-			const Total *added = &row_totals[(py + kernel_radius) * row_size];
-			for (size_t i = 0; i < row_size; i++)
+			const Total *added = &row_totals[(py + kernel_radius) * row_size + first];
+			for (size_t i = 0; i < size; i++)
 			{
 				window[i] += added[i];
 			}
 		}
 		if (py - kernel_radius - 1 >= 0)
 		{
-			const Total *subtracted = &row_totals[(py - kernel_radius - 1) * row_size];
-			for (size_t i = 0; i < row_size; i++)
+			const Total *subtracted = &row_totals[(py - kernel_radius - 1) * row_size + first];
+			for (size_t i = 0; i < size; i++)
 			{
 				window[i] -= subtracted[i];
 			}
 		}
-		std::copy(window.begin(), window.end(), neighbor_totals.begin() + py * row_size);
+		std::copy(window.begin(), window.end(), neighbor_totals.begin() + py * row_size + first);
 	}
 }
 
 template <typename Total>
-static void horizontal_pass(std::vector<Total> &neighbor_totals, const std::vector<uint16_t> &pixels, int width, int height, int kernel_radius)
+static void horizontal_pass(std::vector<Total> &neighbor_totals, const std::vector<uint16_t> &pixels, int width, int height, int kernel_radius, [[maybe_unused]] int threads)
 {
+#pragma omp parallel for num_threads(threads)
 	for (int py = 0; py < height; py++)
 	{
 		int pyi = py * width * 4;
@@ -368,11 +379,16 @@ static void horizontal_pass(std::vector<Total> &neighbor_totals, const std::vect
 // 1 [2 3]
 // 4 [5 6]
 template <typename Total>
-void get_neighbor_totals(std::vector<Total> &neighbor_totals, std::vector<Total> &neighbor_totals_copy, const std::vector<uint16_t> &pixels, int width, int height, int kernel_radius)
+void get_neighbor_totals(std::vector<Total> &neighbor_totals, std::vector<Total> &neighbor_totals_copy, const std::vector<uint16_t> &pixels, int width, int height, int kernel_radius, int threads)
 {
 	// The vertical pass reads rows it has already overwritten, so the row sums need their own buffer
-	horizontal_pass(neighbor_totals_copy, pixels, width, height, kernel_radius);
-	vertical_pass(neighbor_totals, neighbor_totals_copy, width, height, kernel_radius);
+	horizontal_pass(neighbor_totals_copy, pixels, width, height, kernel_radius, threads);
+	// Each thread takes a strip of columns
+#pragma omp parallel for num_threads(threads)
+	for (int strip = 0; strip < threads; strip++)
+	{
+		vertical_pass(neighbor_totals, neighbor_totals_copy, width, height, kernel_radius, static_cast<int64_t>(width) * strip / threads, static_cast<int64_t>(width) * (strip + 1) / threads);
+	}
 }
 
 // Draws pairs of positions ahead of when they are used, and prefetches what judging them reads, since the random
@@ -452,40 +468,143 @@ void sort_majority(std::vector<uint16_t> &pixels, std::vector<Total> &neighbor_t
 	});
 }
 
+static uint32_t mix(uint32_t x)
+{
+	x ^= x >> 16;
+	x *= 0x7feb352dU;
+	x ^= x >> 15;
+	x *= 0x846ca68bU;
+	x ^= x >> 16;
+	return x;
+}
+
+// The same random permutation of [0, n) as the CUDA sorter's: a Feistel network, which is a bijection however its round
+// function looks, and cycle walking, which skips the outputs that are >= n
+static uint32_t permute(const Permutation &perm, uint32_t i)
+{
+	const uint32_t mask = (1u << perm.half_bits) - 1;
+
+	do
+	{
+		uint32_t left = i >> perm.half_bits;
+		uint32_t right = i & mask;
+
+		for (int round = 0; round < 4; round++)
+		{
+			const uint32_t new_right = left ^ (mix(right ^ perm.keys[round]) & mask);
+			left = right;
+			right = new_right;
+		}
+
+		i = (left << perm.half_bits) | right;
+	} while (i >= perm.n);
+
+	return i;
+}
+
+// Like sort_majority(), but the pairs are the consecutive elements of a permutation, so no two of them share a pixel and
+// the threads need no locks. Every random number comes from the pair's index, so the thread count doesn't change the output
+template <typename Total>
+void sort_majority_threaded(std::vector<uint16_t> &pixels, const std::vector<Total> &neighbor_totals, const std::vector<float> &neighbor_counts, int width, int pair_count, uint64_t &swaps, uint64_t &attempted_swaps, const Permutation &perm, const Acceptance &acceptance, [[maybe_unused]] int threads)
+{
+	static const int BATCH = 16;
+	const int pairs = (pair_count + 1) / 2;
+	uint64_t accepted = 0;
+
+#pragma omp parallel for num_threads(threads) reduction(+ : accepted)
+	for (int start = 0; start < pairs; start += BATCH)
+	{
+		const int size = std::min(BATCH, pairs - start);
+		int indices[BATCH][2];
+
+		// Prefetching a whole batch lets its loads overlap
+		for (int j = 0; j < size; j++)
+		{
+			for (int side = 0; side < 2; side++)
+			{
+				const int index = permute(perm, 2 * (start + j) + side);
+				indices[j][side] = index;
+				__builtin_prefetch(&pixels[static_cast<size_t>(index) * 4], 1);
+				__builtin_prefetch(&neighbor_totals[static_cast<size_t>(index) * 4]);
+				__builtin_prefetch(&neighbor_counts[index]);
+			}
+		}
+
+		for (int j = 0; j < size; j++)
+		{
+			const xy pos1 = get_pos(indices[j][0], width);
+			const xy pos2 = get_pos(indices[j][1], width);
+
+			const lab pixel1 = get_pixel(pixels, pos1, width);
+			const lab pixel2 = get_pixel(pixels, pos2, width);
+
+			const double score_difference = get_score_difference(neighbor_totals, neighbor_counts, pixel1, pixel2, pos1, pos2, width, acceptance.lightness_weight);
+
+			bool swap = score_difference < 0;
+			if (!swap && acceptance.temperature > 0)
+			{
+				const double u = (mix(perm.keys[3] ^ (static_cast<uint32_t>(start + j) * 0x9e3779b1U)) + 0.5) * (1.0 / 4294967296.0);
+				swap = u < std::exp(-score_difference / acceptance.temperature);
+			}
+
+			if (swap)
+			{
+				set_pixel(pixels, pos1, width, pixel2);
+				set_pixel(pixels, pos2, width, pixel1);
+				accepted++;
+			}
+		}
+	}
+
+	swaps += accepted;
+	attempted_swaps += pairs;
+}
+
 // Like get_neighbor_totals(), but every window is full, since the image is mirrored at its edges
 template <typename Total>
-void get_mirrored_neighbor_totals(std::vector<Total> &neighbor_totals, const std::vector<uint16_t> &pixels, int width, int height, int kernel_radius)
+void get_mirrored_neighbor_totals(std::vector<Total> &neighbor_totals, const std::vector<uint16_t> &pixels, int width, int height, int kernel_radius, int threads)
 {
 	const int padded_width = width + 2 * kernel_radius;
 	const int padded_height = height + 2 * kernel_radius;
 	const auto mirrored = [](int i, int size) { return i < 0 ? -1 - i : i >= size ? 2 * size - 1 - i : i; };
 
-	std::vector<uint16_t> padded(static_cast<size_t>(padded_width) * padded_height * 4);
+	// Kept between calls, since allocating and zeroing hundreds of MB every step took longer than the passes themselves
+	static std::vector<uint16_t> padded;
+	static std::vector<Total> totals;
+	static std::vector<Total> scratch;
+	padded.resize(static_cast<size_t>(padded_width) * padded_height * 4);
+	totals.resize(padded.size());
+	scratch.resize(padded.size());
+	// The threads would otherwise each see their own empty buffers
+	uint16_t *const to = padded.data();
+
+#pragma omp parallel for num_threads(threads)
 	for (int y = 0; y < padded_height; y++)
 	{
 		for (int x = 0; x < padded_width; x++)
 		{
 			const size_t from = static_cast<size_t>(mirrored(y - kernel_radius, height)) * width + mirrored(x - kernel_radius, width);
-			std::copy_n(&pixels[from * 4], 4, &padded[(static_cast<size_t>(y) * padded_width + x) * 4]);
+			std::copy_n(&pixels[from * 4], 4, &to[(static_cast<size_t>(y) * padded_width + x) * 4]);
 		}
 	}
 
-	std::vector<Total> totals(padded.size());
-	std::vector<Total> scratch(padded.size());
-	get_neighbor_totals(totals, scratch, padded, padded_width, padded_height, kernel_radius);
+	get_neighbor_totals(totals, scratch, padded, padded_width, padded_height, kernel_radius, threads);
 
+	const Total *const computed = totals.data();
+#pragma omp parallel for num_threads(threads)
 	for (int y = 0; y < height; y++)
 	{
 		const size_t from = static_cast<size_t>(y + kernel_radius) * padded_width + kernel_radius;
-		std::copy_n(&totals[from * 4], static_cast<size_t>(width) * 4, &neighbor_totals[static_cast<size_t>(y) * width * 4]);
+		std::copy_n(&computed[from * 4], static_cast<size_t>(width) * 4, &neighbor_totals[static_cast<size_t>(y) * width * 4]);
 	}
 }
 
 // The totals are 32 bit wherever they fit, which halves what the sorter reads and writes, and 64 bit otherwise
 #define INSTANTIATE(Total)                                                                                                                                            \
-	template void get_neighbor_totals(std::vector<Total> &, std::vector<Total> &, const std::vector<uint16_t> &, int, int, int);                                         \
-	template void get_mirrored_neighbor_totals(std::vector<Total> &, const std::vector<uint16_t> &, int, int, int);                                                    \
+	template void get_neighbor_totals(std::vector<Total> &, std::vector<Total> &, const std::vector<uint16_t> &, int, int, int, int);                                         \
+	template void get_mirrored_neighbor_totals(std::vector<Total> &, const std::vector<uint16_t> &, int, int, int, int);                                                    \
 	template void sort_minority(std::vector<uint16_t> &, std::vector<Total> &, const std::vector<float> &, int, int, int, int, uint64_t &, uint64_t &, std::uniform_int_distribution<std::mt19937::result_type> &, std::mt19937 &, Acceptance &); \
+	template void sort_majority_threaded(std::vector<uint16_t> &, const std::vector<Total> &, const std::vector<float> &, int, int, uint64_t &, uint64_t &, const Permutation &, const Acceptance &, int); \
 	template void sort_majority(std::vector<uint16_t> &, std::vector<Total> &, const std::vector<float> &, int, int, uint64_t &, uint64_t &, std::uniform_int_distribution<std::mt19937::result_type> &, std::mt19937 &, Acceptance &);
 
 INSTANTIATE(uint32_t)
