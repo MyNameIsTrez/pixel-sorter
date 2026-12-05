@@ -151,6 +151,7 @@ Once the Sander color model (RESEARCH.md, fitted to what the owner can see) says
 ## Invariants of the sorters
 
 - True unbiased stochastic sorting: no tiling or sectioning in the real algorithms.
+- Relaxed on 2026-12-05 for layout steering: the owner only wanted global swaps to avoid bias and in the belief that they give the most sorted images. Now that bias is wanted (clumped colors, no edges or snakes), local swaps or other biased moves are allowed where they help. Compare against global swapping rather than assuming either is better.
 - After changing the CUDA sorter or the grain pass, check with `build/judge --reference input.npy output.npy` that the output still holds the input's pixels: CI never runs CUDA code. Run it with every option whose code path the change touches (for example `--cuda-passes 3`, mirrored borders, annealing).
 - CUDA pairs come from a 4-round Feistel permutation with cycle walking, so consecutive elements form disjoint pairs and no locks are needed (it is not Philox).
 - Neighbor totals are stale uint32 sums recomputed after each step. The sorter exits with a message if the radius overflows 32-bit totals.
