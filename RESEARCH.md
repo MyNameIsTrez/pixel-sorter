@@ -2877,3 +2877,5 @@ GPU safety check (2026-12-05, after the option renames): `compute-sanitizer` mem
 The flag also reaches `pixel-convert` and `judge`: with and without it, the converted test images (`--colors 512 512`, `--all-colors`, the elephant) and PNGs written back are byte identical and the box score of an unsorted 512x512 image matches in all printed digits; the blur score differs in the seventh digit (32.0518361 against 32.0518343). Earlier records stay comparable.
 
 The scripts of this night (`night.py` searches, `wheel.py` to `wheel3.py`, the local swap runs and `validate.py`, which `night.py` reads) are in commit 254a6dc under `tools/night_2026-12-05/`. They expect to be run from the repository with their files in the bench directory.
+
+Checked at full size (`local/moire_check.png`, native pixels): the swirls of the 128 tile image are in the file, fingerprint-like rings near the left edge, and it also has a brownish patch in the teal that the global run with a tenth of the swaps does not show. The cause of either is still unknown.
