@@ -12,8 +12,6 @@ The sorter repeatedly picks two random pixels and swaps them if that puts both n
 
 <p align="center"><img src="media/background.jpg" alt="The sorted desktop background" width="640"></p>
 
-A downscaled copy of that background. The original is 2560x1600, with 4,096,000 different colors.
-
 ## Quick start
 
 You need a C++17 compiler, CMake, zlib and libpng. CUDA (GPU sorter) and OpenCV (camera demo) are optional.
