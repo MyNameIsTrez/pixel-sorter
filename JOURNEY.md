@@ -25,7 +25,7 @@ Some things we learned that way:
 - Black must never sit in the middle. No score noticed this. I did, instantly.
 - Leaving out awkward colors would make a smoother image, but then it would no longer be sorting the pixels of the input.
 
-## My background
+## The wallpaper
 
 What mattered most turned out to be the starting layout, since the sorter hardly moves large areas afterwards. So layouts got their own tools: climbing, combining the good half of one with the good half of another, rotating a spike, and finally pushing the whole picture rightwards to get rid of some blue. A short grain pass cleans up the speckle.
 
