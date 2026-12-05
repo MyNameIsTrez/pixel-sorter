@@ -4,10 +4,6 @@
 	Sorts the pixels of an image by color, without losing a single one.
 </p>
 
-<p align="center">
-	<a href="https://github.com/MyNameIsTrez/pixel-sorter/actions/workflows/ci.yml"><img src="https://github.com/MyNameIsTrez/pixel-sorter/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
-</p>
-
 The sorter repeatedly picks two random pixels and swaps them if that puts both next to more similar colors. This project served to generate a desktop background.
 
 <p align="center"><img src="media/background.jpg" alt="The sorted desktop background" width="640"></p>
