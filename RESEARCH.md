@@ -2980,3 +2980,17 @@ The rule predicts 4.6e7 and 2.3e7. It holds for the longer run; for the shorter 
 The CUDA sorter at 60 FPS: 235 steps, 2.3. The demo's default is now 8 threads.
 
 Later runs of 8 threads at 60 FPS were bimodal: about 41 steps per frame (score 5.5) in two runs and 65 to 71 (4.9) in three, with and without `--threads 8` given. The cause is not known; guesses: which cores the threads land on, or the other process that kept one core busy.
+
+## README graph (redone 2026-12-06)
+
+From the 2026-12-05 runs above. To reproduce:
+
+```bash
+build/pixel-convert --colors 512 512 c512.npy
+bench="--input c512.npy --kernel-radius 16 --seconds 60 --save-seconds 1 --log"
+python tools/bench.py cpu $bench
+python tools/bench.py greedy $bench --bin build/pixel-sorter-cuda
+python tools/bench.py annealed $bench --bin build/pixel-sorter-cuda -- --anneal-temperature 3000000 --anneal-half-life 6000000000
+python tools/plot_progress.py --input c512.npy --kernel-radius 16 --log --output media/progress.svg \
+	"CPU=build/bench/cpu/run_frames.csv" "CUDA greedy=build/bench/greedy/run_frames.csv" "CUDA annealed=build/bench/annealed/run_frames.csv"
+```
