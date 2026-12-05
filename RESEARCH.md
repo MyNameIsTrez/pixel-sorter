@@ -2,6 +2,20 @@
 
 Running notes on what was tried, measured and read, so that the next attempt doesn't repeat it. Scores are from `build/judge` (lower is better). Timings are from an RTX 4060 Laptop on power saver, so only compare numbers from the same session.
 
+## Open items (list made 2026-12-05)
+
+Older queues further down are partly done or overtaken. Checked against later sections by searching, not by rereading everything.
+
+- Multithreaded CPU sorter, so that the CUDA speedup claim is fair (asked for in "Planned investigations"; the sorter is still single threaded). The options of the CUDA sorter were ported on 2026-12-05.
+- 8 byte records (average plus palette index) for at most 65,536 colors, checked by byte identical output. Speed only.
+- Whole color exchanges and exact relabeling of colors, for repeated palettes such as the Cortex Command one. Untried.
+- A distance weighted kernel, and feedback controlled temperature (both the owner's ideas): check the later kernel and annealing sections before starting.
+- Wallpaper: measures that see snakes and edges; layout steering inside the CUDA sorter; softening the green ridge of the current background. Paused: the owner is happy with it.
+- Unexplained: the swirls and brownish patch with local swaps; why slow cooling hurts long runs.
+- Not attempted and optional: proofs in Lean, NP-hardness.
+
+Done since it was queued: comparison with a published method ("Blur, reassign, shrink").
+
 ## Measured
 
 | Question | Result |
