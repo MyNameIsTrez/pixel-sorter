@@ -2856,4 +2856,4 @@ The CPU sorter now has the CUDA sorter's `--lightness-weight`, `--mirror-borders
 
 Adding them changed the default output. Cause: `-Ofast` let GCC divide the neighbor totals by their count through a reciprocal, estimated (`vrcpps`) or exact (`1/c`, then a multiply), depending on how the code happened to vectorize, so the truncated average could be off by one. `-mrecip=none` and `-fno-reciprocal-math` did not stop the estimate (GCC 16.2.1); `-fno-unsafe-math-optimizations` did. With that flag in both builds and mode switching off, old and new code give byte identical outputs (512x512, radius 8 and 64, 19 and 76 attempts per pixel), at the same speed (2.3 s for 1e8 attempts).
 
-Found on the way: a CPU run long enough to leave majority mode is not reproducible in general, because the switch is decided by timing. The unchanged old build gave different outputs on 128x128 when the switch landed on step 64 instead of 128.
+Found on the way: a CPU run that leaves majority mode is not reproducible in general, because the switch is decided by timing. The unchanged old build gave different outputs on 128x128 when the switch landed on step 64 instead of 128.
