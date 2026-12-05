@@ -2815,3 +2815,9 @@ Blind 39, 1280x800 (the owner cancelled the full size render): right30 against s
 Blind 39 answer (key A=right30 B=swap38): the owner says "The new one, B, looks better", though ideally the dark color now at the top middle gets pushed into a corner, top left or bottom right.
 
 A letter board and moves on it (`tools/ascii_map.py`, `tools/layout.py board` and `move`; the owner's chess idea). The board of the flow2 swap38 map itself looks very unlike its sorted result (bottom half especially), as does a quick placement without sorting, so moves on that map would not do what the board shows. Using the sorted picture shrunk to 96x96 as the map (`board/` in the bench directory) and rendering it at 1280 gives the same board in all but a handful of squares. So moves start from the shrunk sorted picture.
+
+How moves survive the sorter (2026-12-05, all from the shrunk sorted picture of flow2 swap38):
+- Swapping two similar neighboring board squares (J10, K10) changed their sorted colors by at most one level.
+- Swapping two distant 3x3 blocks (C5 to E7 with L3 to N5) was also largely undone. Guess at the cause: the exchanged colors are torn from their surroundings, and the sorter's neighborhood (W/10, wider than a square) pulls them back.
+- 320x200 renders predict 1280x800 ones: board squares differ by 0.8 to 1.6 levels of 255 on average (max 5 to 14) over five maps, 22 s each (`board/small/` in the bench directory).
+- Smooth circulations of a large region do stick, and repeated ones add up (`chess/steps.py`: four steps, each from the sorted result before). One step of the full height variant carried the top middle black to the top right corner, three steps carried it to rows 3 of columns O and P, but the blue came along down the right side. A single large smooth move works too (the blue push was one warp and one sort).
