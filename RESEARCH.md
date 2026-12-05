@@ -6,14 +6,14 @@ Running notes on what was tried, measured and read, so that the next attempt doe
 
 Older queues further down are partly done or overtaken. Checked against later sections by searching, not by rereading everything.
 
-- 8 byte records (average plus palette index) for at most 65,536 colors, checked by byte identical output. Speed only. Left on 2026-12-05: a large change for speed, which is no longer where the gains are.
-- Threads for the CPU sorter's minority mode, without which small images gain nothing from `--threads`.
-- The live demo's `--cpu` sorter still uses one thread. Needs the camera to test, so it waits for the owner.
-- Whole color exchanges, only for images where colors repeat many times (such as the tiled palette input). Untried. They cannot help the Cortex palette itself: each of its 255 colors occurs once, except one twice, so there they are plain pixel swaps, and that palette was already annealed at length (2026-12-04, below).
-- Feedback controlled temperature (the owner's idea): untried. At 512x512 a rule for the starting temperature now covers much of what it was for (see the end). Its check at 4096x4096 (see the end) fits only the longer run.
-- Wallpaper: measures that see snakes and edges; layout steering inside the CUDA sorter; softening the green ridge of the current background. Paused: the owner is happy with it.
-- Unexplained: the swirls and brownish patch with local swaps.
-- Not attempted and optional: proofs in Lean, NP-hardness.
+Nothing is being worked on. On 2026-12-05 these were dropped (the owner agreed to the first two and left the rest to Claude):
+
+- 8 byte records and threads for the CPU sorter's minority mode: speed only, which is no longer where the gains are.
+- Whole color exchanges: only for images where colors repeat many times, which is no current goal.
+- Feedback controlled temperature: the rule for the starting temperature covers much of what it was for.
+- The swirls with local swaps: local swaps gave no speedup, and their code is gone.
+- Wallpaper (measures for snakes and edges, layout steering in the CUDA sorter, the green ridge): the owner is happy with the current one. Pick these up if the owner returns to it.
+
 
 Done since it was queued: comparison with a published method ("Blur, reassign, shrink").
 
@@ -704,16 +704,6 @@ Research on this (2026-12-02, by a subagent; nothing found that matches it, whic
 - [Large neighborhood search for quadratic assignment](https://pubsonline.informs.org/doi/10.1287/ijoc.1060.0201) (snippet): multi-item exchanges beat pairs.
 
 Proposed move to test (the subagent's derivation, not verified): take a group of similar colors and exactly the positions they occupy; compute `h = (I-K)^T (I-K) x`; sort positions by `-h.d` and colors by their projection on an axis `d`, and match by rank (damped, for example only a random fraction of the group); keep it only if the exact score drops. Test on a stalled greedy result at 1024x1024 first, with group sizes and fractions, against continued pair swaps.
-
-**Formal proofs in Lean** (idea from the repo owner). Everything so far is empirical, but simpler cases may be provable. Candidates, smallest first, none attempted:
-- Exchanging two pixels `p1, p2` with averages `a1, a2` held fixed changes the squared distance to the averages by `2 (p1 - p2).(a1 - a2)`, so the swap rule is exact for that surrogate. It is not exact for the judge, whose averages move; a small counterexample is worth stating too.
-- A greedy sorter that only accepts strict decreases of the true score terminates (finitely many arrangements). This does not cover the current rule with stale or moving averages, where termination is open.
-- The Feistel permutation with cycle walking is a bijection, so the pairs of one pass are disjoint and the histogram is kept without locks.
-- The 32-bit neighbor totals cannot overflow within the accepted radii.
-- Harder and more interesting: a lower bound on the score for a given histogram, which would say how far from optimal the best runs are. Start with two colors in one dimension.
-- Very hard: proving how to tune temperature and radius schedules. Known theory (from memory, check before relying on it): Hajek, "Cooling schedules for optimal annealing" (1988), shows logarithmic cooling reaches a global optimum if its constant is at least the depth of the worst local minimum, which says nothing about the best schedule for a few minutes of run time. A reachable start would be optimal schedules for a tiny exact case, computed numerically from the Markov chain before attempting any proof.
-
-**Is it NP-hard?** (suspicion of the repo owner, unproven). The objective is a quadratic function minimized over permutations, a special case of quadratic assignment. Quadratic assignment being NP-hard says nothing about this special case, which needs its own reduction with the box kernel on a grid and arbitrary colors as input. With only two colors an instance is just width, height, radius and a count, polynomially many per image size, so by Mahaney's theorem (from memory) that case cannot be NP-hard unless P = NP. Hardness would have to come from the variety of colors, so a reduction from a number partitioning problem is the first thing to try.
 
 **Curve fitting instead of guessing values** (suggested by the repo owner). Schedule settings (stage lengths, temperature, half life) are guessed so far.
 - Record score against attempted swaps for each stage and fit `floor + a * t^-b` (compare other forms by their residuals and by predicting held out later points).
@@ -2977,3 +2967,14 @@ Check at 4096x4096, all colors, radius 128, seed 1, 20 half lives (judge radius 
 | 1,360 per pixel, half life 68 | 8.89 | **8.83** | 8.90 | 9.47 | 10.30 |
 
 The rule predicts 4.6e7 and 2.3e7. It holds for the longer run; for the shorter one it is too hot (2% worse than 2.3e7). So it does not carry over as is: here the best T0 hardly moves with the length, and 2e7 to 3e7 serves both. The earlier 4096 recipe (T0 1e8) used radius 512, lightness weight 16 and mirrored borders, so it is not comparable.
+
+## Threads in the camera demo (2026-12-05)
+
+`pixel-sorter-demo --cpu --threads N --frames 200`, 320x180, camera pointed at the ceiling at night, power saver, two runs each. Steps per frame / score:
+
+| threads | 1 | 2 | 4 | 8 | 16 |
+| --- | --- | --- | --- | --- | --- |
+| 60 FPS | 16 and 22 / 6.5, 6.0 | 22 / 6.1 | 50 / 5.2 | 72 / **4.9** | 56 / 5.1 |
+| 30 FPS | 50 / 5.6, 5.1 | 62 / 5.0 | 104 / 4.5 | 176 / **4.0** | 140 / 4.2 |
+
+The CUDA sorter at 60 FPS: 235 steps, 2.3. The demo's default is now 8 threads.

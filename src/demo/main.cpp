@@ -40,11 +40,13 @@ struct DemoOptions
 	bool use_cpu = false;
 	bool blur = false;
 	int frames = 0;
+	// More than 8 got through fewer steps, and one core has to stay free for the rest of the demo
+	int threads = std::max(1, std::min(8, static_cast<int>(std::thread::hardware_concurrency()) - 1));
 };
 
 static void print_usage(const char *program_name)
 {
-	std::cerr << "Usage: " << program_name << " [--fps N] [--width W] [--height H] [--camera INDEX] [--kernel-radius R] [--scale S] [--blur] [--cpu] [--frames N]\n\n"
+	std::cerr << "Usage: " << program_name << " [--fps N] [--width W] [--height H] [--camera INDEX] [--kernel-radius R] [--scale S] [--blur] [--cpu] [--threads N] [--frames N]\n\n"
 			  << "  --fps N              Frames per second to show, which gives every frame 1000 / N milliseconds of sorting (default: 30)\n"
 			  << "  --width W, --height H  The camera image is downscaled to this size before sorting (default: 320x180)\n"
 			  << "  --camera INDEX       Which camera to use (default: 0)\n"
@@ -52,7 +54,8 @@ static void print_usage(const char *program_name)
 			  << "  --blur               Sort for the blur score instead (CUDA only, needs an image of at least 64x64, and ignores --kernel-radius)\n"
 			  << "  --scale S            How many times bigger the window is than the image (default: 3)\n"
 			  << "  --frames N           Quit after N frames and print the average FPS, steps per frame and score (default: 0, which runs until you quit)\n"
-			  << "  --cpu                Sort on the CPU, even when this was built with CUDA\n\n"
+			  << "  --cpu                Sort on the CPU, even when this was built with CUDA\n"
+			  << "  --threads N          With the CPU sorter, how many threads sort (default: 8, or one fewer than the cores if that is less)\n\n"
 			  << "Press q or escape to quit.\n";
 }
 
@@ -92,6 +95,10 @@ static DemoOptions parse_options(int argc, char *argv[])
 		else if (arg == "--frames" && has_value)
 		{
 			options.frames = std::stoi(argv[++i]);
+		}
+		else if (arg == "--threads" && has_value)
+		{
+			options.threads = std::stoi(argv[++i]);
 		}
 		else if (arg == "--blur")
 		{
@@ -253,6 +260,8 @@ int main(int argc, char *argv[])
 	// The sorters read their settings from the command line arguments, which this fakes
 	const std::string radius = std::to_string(options.kernel_radius);
 	std::vector<char *> fake_argv = {const_cast<char *>("demo"), const_cast<char *>("--kernel-radius"), const_cast<char *>(radius.c_str()), const_cast<char *>("input"), const_cast<char *>("output")};
+	const std::string threads = std::to_string(options.threads);
+	fake_argv.insert(fake_argv.begin() + 1, {const_cast<char *>("--threads"), const_cast<char *>(threads.c_str())});
 	if (options.blur)
 	{
 		fake_argv.insert(fake_argv.begin() + 1, const_cast<char *>("--cuda-blur"));
