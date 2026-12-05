@@ -116,6 +116,8 @@ My understanding from their reactions, not a specification. Correct it when they
 
 Later on 2026-12-05 the owner doubted the weight of this goal: their current background (`flow/right30.npy`) has blue, magenta and yellow in several patches and still looks prettier than every layout from the night's patch count searches, so "maybe the patch count doesn't matter as much as I thought". White in the middle is not by itself a way to a prettier image either. Judge candidates against the current background by eye, not by stray.
 
+What they like about that background (2026-12-05): there is no solid black anywhere, because the dark colors are spread into three main spots that still have color (blue and red dithered at the top of the blue area at the top left, a magenta, blue and purple top right corner, a magenta, pink and red bottom right area), and the rest is nice and bright (green in the center, orange, yellow and cyan near it). They have no concrete idea how to beat it.
+
 ## Judging a result by eye
 
 When the owner reports what they see, answer every observation separately: look at that spot in the image, then say whether you agree, partly agree or cannot see it, with a red circled copy. Recording their ranking alone is not an answer.
