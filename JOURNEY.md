@@ -10,7 +10,7 @@ Then, in December 2026, came a few days with about 550 commits.
 
 ## Faster, then slower to be better
 
-First the sorters got fast: profiling the GPU, shaving bytes off memory reads, threading the camera demo. Simulated annealing, which accepts some bad swaps on purpose, ended well below the greedy sorter.
+First the sorters got fast: profiling the GPU, shaving bytes off memory reads, threading the camera demo. Simulated annealing, which accepts some bad swaps on purpose, ended up sorting better than the greedy sorter, which only accepts swaps that help.
 
 At some point speed stopped being the problem. Runs converged quickly; they just converged to something that could look better. The question changed from "how fast can the score drop?" to "is the score even measuring the right thing?"
 
