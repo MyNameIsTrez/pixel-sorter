@@ -2948,4 +2948,4 @@ Quality per attempt is the same (judge, seeds 1 / 2, default options):
 
 Long runs on small images gain little, since they spend their time in minority mode. Also found: the mirrored totals allocated and zeroed their padded buffers every step. Keeping them took the single threaded mirrored run above from 34.3 s to 17.8 s with identical output.
 
-So a CPU against GPU comparison should use about 8 threads. The README graph has not been redone.
+The README comparison (512x512, radius 16, 60 s, 2026-12-05): 1 thread ends at 4.73, 8 threads at 4.78, with the same time to each level, and the CUDA runs at 3.26 greedy and 2.40 annealed. Both CPU runs switch to minority mode early, so the graph was left as it is, with a note in the README. To gain there, minority mode would need threads.

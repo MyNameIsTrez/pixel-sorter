@@ -80,6 +80,7 @@ A shuffled 512x512 image of 262,144 different colors, sorted for 60 s with kerne
 | CUDA, greedy | 3.2 |
 | CUDA, simulated annealing | **2.4** |
 
+- More CPU threads don't help at this size: `--threads 8` also ends at 4.8, since the CPU sorter soon switches to a mode that runs on one thread. At 4096x4096 it makes early sorting 1.5 to 2 times faster.
 - The greedy CUDA sorter passes the CPU's final score within 2 s.
 - Simulated annealing also accepts some swaps that make things worse, less and less often as time passes. It trails the greedy sorter at first and overtakes it after about 16 s.
 - The annealing schedule is counted in attempted swaps, so it has to be matched to how long you plan to run.
