@@ -23,7 +23,7 @@ Some things we learned that way:
 - Hard lines are far worse than harsh gradients.
 - Spreading black around as fine dither looked much worse to me than leaving it in solid patches.
 - Black must never sit in the middle. No score noticed this. I did, instantly.
-- Leaving out awkward colors would make a smoother image, but to me that is cheating.
+- Leaving out awkward colors would make a smoother image, but then it would no longer be sorting the pixels of the input, so I treated that as cheating.
 
 ## My background
 
