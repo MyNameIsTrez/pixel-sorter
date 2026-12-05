@@ -161,3 +161,7 @@ Once the Sander color model (RESEARCH.md, fitted to what the owner can see) says
 - About 15 GB of RAM. Run big jobs serially. Since 2026-12-03 `earlyoom` kills a large process when memory and zram swap run low (before that the whole desktop session died). If a run dies, check `journalctl -u earlyoom`, and never hide a sorter's exit status behind a pipe: a killed run leaves its last periodic save, which looks like a result.
 - `gnome-session-inhibit <command>` exits 0 even when the command is killed (seen when `earlyoom` stopped a script, 2026-12-04): check that the expected output is all there.
 - Put task directories under `~/agent-workspaces/`, scratch files in the session scratchpad.
+
+## Goal of the color patches
+
+The owner (2026-12-05): every color should end up as one clumped patch, with smooth gradients everywhere, and the balance between those is left to the agent. A "snake" (a thin patch winding across the image, connected yet not clumped) is a flaw. `tools/grouping.py` counts stray patches but does not see snakes, so look for them by eye.
