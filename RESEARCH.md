@@ -8,7 +8,7 @@ Older queues further down are partly done or overtaken. Checked against later se
 
 - 8 byte records (average plus palette index) for at most 65,536 colors, checked by byte identical output. Speed only.
 - Whole color exchanges, only for images where colors repeat many times (such as the tiled palette input). Untried. They cannot help the Cortex palette itself: each of its 255 colors occurs once, except one twice, so there they are plain pixel swaps, and that palette was already annealed at length (2026-12-04, below).
-- Feedback controlled temperature (the owner's idea): untried. At 512x512 a rule for the starting temperature now covers much of what it was for (see the end). Check that rule at 4096x4096.
+- Feedback controlled temperature (the owner's idea): untried. At 512x512 a rule for the starting temperature now covers much of what it was for (see the end). Its check at 4096x4096 (see the end) fits only the longer run.
 - Wallpaper: measures that see snakes and edges; layout steering inside the CUDA sorter; softening the green ridge of the current background. Paused: the owner is happy with it.
 - Unexplained: the swirls and brownish patch with local swaps.
 - Not attempted and optional: proofs in Lean, NP-hardness.
@@ -2966,3 +2966,12 @@ The best starting temperature falls as the half life grows. At T0 3e6 the long h
 Consequence: retune T0 whenever the half life changes. Tuned, four times the time with four times the half life (2.05) ties four times the time with a longer greedy tail (2.06 to 2.08), both about 7% below the short run. Not tested at 4096x4096.
 
 A third length, 20,000 per pixel with half life 1,000: mean of 4 seeds 3.19 (T0 2e6), 2.89 (3e6), **2.79** (5e6), 2.81 (7e6), 2.99 (1e7). The best T0 per half life per pixel is then about 6e6 at 1,000, 3e6 at 4,000 and 1.3e6 at 16,000, close to **T0 = 3e6 * sqrt(4,000 / half life per pixel)** for 20 half lives at 512x512, radius 16. This also bears on the feedback controlled temperature idea: a controller's main job would be to find this, which the rule now does for this configuration.
+
+Check at 4096x4096, all colors, radius 128, seed 1, 20 half lives (judge radius 128):
+
+| T0 | 1e7 | 2.3e7 | 4.6e7 | 9e7 | 1.8e8 |
+| --- | --- | --- | --- | --- | --- |
+| 340 per pixel, half life 17 | 21.11 | **20.83** | 21.30 | 22.56 | 22.98 |
+| 1,360 per pixel, half life 68 | 8.89 | **8.83** | 8.90 | 9.47 | 10.30 |
+
+The rule predicts 4.6e7 and 2.3e7. It holds for the longer run; for the shorter one it is too hot (2% worse than 2.3e7). So it does not carry over as is: here the best T0 hardly moves with the length, and 2e7 to 3e7 serves both. The earlier 4096 recipe (T0 1e8) used radius 512, lightness weight 16 and mirrored borders, so it is not comparable.
