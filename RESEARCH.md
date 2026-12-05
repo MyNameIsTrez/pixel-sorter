@@ -2871,3 +2871,5 @@ Blind 45 (`blind45/`, 1280x800 with the grain pass, pixel checks passed): the bl
 The pages of the click game (`tools/transition_test.py`) and of the tile tracing (`tools/trace_tiles.py`) were removed on 2026-12-05, with their results recorded above; commit 654201e still holds them.
 
 A further 20 minutes from chain 4 (chain 6, seed 106) kept 1 of 556 tries (stray 0.0208 to 0.0197). All three wheel searches level off near 0.019 to 0.020, so more random moves of this kind are not worth running (2026-12-05).
+
+GPU safety check (2026-12-05, after the option renames): `compute-sanitizer` memcheck on whole runs and racecheck on the first 6 launches matching `swap`, 64x64, radius 8, with the default, with mirrored borders, 3 passes, lightness weight 4 and annealing together, and with `--cuda-blur`: no errors or hazards, and the judge pixel check passed each time.
