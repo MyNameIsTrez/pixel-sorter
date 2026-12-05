@@ -2791,3 +2791,7 @@ Pushing blue to the top left (`blue/` in the bench directory, `make.py`; 1280x80
 Blind 37 answer: B, the rot180 layout, "because the small orange area in the bottom-left got merged into the large orange area on the right, which is exactly the kind of moving we're trying to do for the blue in the top-right corner". Both predictions held. Merging a color's patches (the second goal) is what won.
 
 The owner had the rot180 layout set as their background: `~/Backgrounds/pixel_sorted_merged_spike_2560x1600.png`.
+
+Second push (`blue2/`): blue widened to hue up to 142 and value over 50 (17% of colors), start sigma 2, 3, 4, 6. Worse, by Claude's eye: the violet now counted as blue forms a new area at the top middle, cut off from the other violets, with sharp borders; push 3 and 4 also break up the bottom left that blind 37 had improved. The dark red does join the right side. Forcing one color family into a region of a finished map does not give one area per color.
+
+The owner's predictions (2026-12-05): every primary and secondary color can have a single area; possibly "no hard edges" is a corollary of "one patch per color". Claude: the first is likely, the second only partly (a single area can still hold a crease, like the green diagonal, or be a thin tendril).
